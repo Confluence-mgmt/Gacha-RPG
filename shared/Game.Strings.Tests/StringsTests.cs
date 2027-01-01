@@ -192,7 +192,7 @@ namespace Game.Strings.Tests
 
             var events = Regex.Match(part, @"eight small events \(([^)]+)\) keep their ids and get war names: ([^.]+)\.");
             Assert.Equal(events.Groups[2].Value.Split(", "), events.Groups[1].Value.Split(", ").Select(id => table.Name("event.ev_" + id + "_01")));
-            Assert.Equal(new[] { "Warding Seal", "Worn Warding Seal", "Polished Warding Seal" }, new[] { "", "worn_", "polished_" }.Select(kind => table.Name("item.eq_" + kind + "warding_bell")));
+            Assert.Equal(new[] { "Warding Seal", "Old Warding Seal", "Polished Warding Seal" }, new[] { "", "worn_", "polished_" }.Select(kind => table.Name("item.eq_" + kind + "warding_bell")));
             Assert.Equal("War Market", table.Name("shop.sh_market"));
         }
 

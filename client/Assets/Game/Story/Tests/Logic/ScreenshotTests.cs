@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.Menu;
 using Game.Menu.Tests;
 using Game.Quests;
 using Game.Quests.Tests;
@@ -33,6 +34,8 @@ namespace Game.Story.Tests
                         menu.Start();
                         menu.Desk.Go(new PreparePage("s1_4"));
                         menu.Pass(1500);
+                        Assert.IsTrue(menu.Tap(MenuFrame.Main)); // first the team, then the story
+                        menu.Pass(900);
                         menu.WritePieces(plain ? "Story-plain" : "Story-scene", name);
 
                         // Skip and the tick stay on the glass, and the finger that wants the next line does not meet them.

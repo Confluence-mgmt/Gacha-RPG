@@ -52,7 +52,7 @@ namespace Game.Equip.Tests
             for (var i = 1; i < 4; i++) Assert.Less(menu.Place(i == 2 ? "Free/2" : "Member/" + i).X, 270f * i + 20);
             Assert.Less(menu.Place("Member/0").X, menu.Place("Member/1").X);
             Assert.Less(menu.Place("Member/1").X, menu.Place("Member/3").X);
-            Assert.AreEqual("Worn Breach Spear", menu.Part("Slot/0/0").Text);
+            Assert.AreEqual("Old Breach Spear", menu.Part("Slot/0/0").Text);
             Assert.AreEqual("Up to 4 stars", menu.Part("Slot/0/1").Text);
             Assert.AreEqual("horn", menu.Part("Slot/0/1").Icon, "what goes in is a picture, not only a color");
             Assert.AreEqual("+24", menu.Part("Value/0/1/Worn").Text, "ATK of what it wears");

@@ -68,7 +68,10 @@ public sealed class EquipmentService(
     public async UnaryResult<EquipStep> Equip(EquipRequest request) => await ChangeAsync("Equipment.Equip", request, async change =>
     {
         var plan = await AllowedAsync(change, request.Seen, source => reader.PlanAsync(source, request), source => reader.NowAsync(source, request));
+        // One that lay in the box until now. Moving one about, and putting the same one back on where it is, is no new piece.
+        var fresh = request.ItemId != 0 && (await EquipmentReader.ItemsAsync(new(change.Command, change.Cancel), [request.ItemId]))[0]!.Worn is null;
         await box.WearAsync(change, plan.Change!);
+        if (fresh) await missions.ReportAsync(change, MissionKinds.ItemWorn);
         return plan.Step!;
     });
 
@@ -125,7 +128,9 @@ public sealed class EquipmentService(
         await unlocks.NeedAsync(change, Progress.Feature.EquipmentUpgrade);
         var done = plan.Change!;
         var before = (await EquipmentReader.ItemsAsync(new(change.Command, change.Cancel), [item]))[0]!.State;
-        await missions.ReportAsync(change, MissionKinds.UnitGrown, Math.Max(0, done.After.Level - before.Level) + Math.Max(0, done.After.Breaks - before.Breaks));
+        var steps = Math.Max(0, done.After.Level - before.Level) + Math.Max(0, done.After.Breaks - before.Breaks);
+        await missions.ReportAsync(change, MissionKinds.UnitGrown, steps);
+        await missions.ReportAsync(change, MissionKinds.ItemGrown, steps);
         if (done.Used.Count > 0) await box.UseUpAsync(change, request, call, [.. done.Used.Select(copy => Thing.Item(copy.Id))]);
         var balances = done.Costs.Count > 0 ? await wallet.TakeAsync(change, request, call, Amounts(done.Costs)) : await wallet.GiveAsync(change, request, call, []);
         await box.SaveAsync(change, request, call, item, done.After);

@@ -329,7 +329,7 @@ namespace Game.Menu.Tests
             menu.Tap("Close");
             menu.Pass(300);
             menu.Tap("Tabs/Shop");
-            Assert.AreEqual("It opens when you have won Under the Wall.", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            Assert.AreEqual("Win the stage \"Under the Wall\" to open it.", ((MessagePopUp)menu.Desk.PopUp!).Says);
             menu.Tap("Close");
             menu.Pass(300);
             Assert.IsEmpty(_made);

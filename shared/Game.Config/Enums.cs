@@ -48,7 +48,7 @@ namespace Game.Config
     /// <summary>Once: for each account, without an end.</summary>
     public enum MissionTime { Daily, Weekly, Once }
     /// <summary>What a mission can count. The server knows the same words: MissionKinds.</summary>
-    public enum MissionCount { Login, StageWon, BossWon, CoopWon, ArenaPlayed, Summoned, UnitGrown }
+    public enum MissionCount { Login, StageWon, BossWon, CoopWon, ArenaPlayed, Summoned, UnitGrown, ItemWorn, ItemGrown }
     public enum EffectKind
     {
         Status, Cleanse, Heal, Barrier, Cover, GaugePerSecond, GaugeGift,

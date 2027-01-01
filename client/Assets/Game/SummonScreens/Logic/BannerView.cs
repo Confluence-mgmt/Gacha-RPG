@@ -97,6 +97,7 @@ namespace Game.SummonScreens
             // The counter to the sure one, at the place of the counter for the exchange. With a free choice it is that one.
             var choice = _info.Choice;
             var (now, end, sign) = choice.After > 0 && !choice.Taken ? (choice.Ready ? choice.After : Math.Min(choice.After, _info.Counters.Pulls), (long)choice.After, "gift") : (_info.Counters.SinceBest, _info.SureAt, "summon");
+            if (end == 1 && sign == "summon") end = 0; // always sure: nothing to count
             if (end > 0)
                 yield return Make.Part("Counter", "second-button", "bottom", 545, 1600, 240, 124, e =>
                 {

@@ -1,6 +1,6 @@
 {
   "first_session.next.story": "{stage}",
-  "first_session.next.gear": "Your items help first",
+  "first_session.next.gear": "First put on better items",
   "first_session.next.grow": "Your books help first",
   "first_session.next.yard": "Win books: {stage}",
   "first_session.next.goals": "Goals left: {stage}",

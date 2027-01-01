@@ -111,7 +111,7 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(3, menu.Part("Dots").Max, "poster, moves and values of the one it is about");
             StringAssert.StartsWith("Kaeda Voss", menu.Part("Stage/Title").Text);
             Assert.AreEqual("Your next summon: Ascended 1.63 %", menu.Part("Stage/Line/0").Text);
-            Assert.AreEqual("Ascended for sure by summon 73 since the last one", menu.Part("Stage/Line/1").Text);
+            Assert.AreEqual("Ascended for sure at least every 73 summons", menu.Part("Stage/Line/1").Text);
             Assert.AreEqual("Kaeda Voss for sure within 146 summons", menu.Part("Stage/Line/2").Text, "the worst case, on the banner itself");
             Assert.AreEqual("Limited", menu.Part("Title").Text, "the kind of summon");
             Assert.AreEqual("Units 4/1,000", menu.Part("Room").Text);
@@ -499,7 +499,7 @@ namespace Game.SummonScreens.Tests
             Assert.IsEmpty(lines.Where(l => l.Number != "" && !sent.Contains(l.Number)));
             var words = lines.Select(l => l.Words).ToArray();
             CollectionAssert.Contains(words, "Your next summon, number 13");
-            CollectionAssert.Contains(words, "Ascended for sure by summon 73 since the last one");
+            CollectionAssert.Contains(words, "Ascended for sure at least every 73 summons");
             CollectionAssert.Contains(words, "Kaeda Voss for sure within 146 summons");
             CollectionAssert.Contains(words, "Of all Ascended, 51.30 % are Kaeda Voss");
             CollectionAssert.Contains(words, "Everybody, from summon 61 on");

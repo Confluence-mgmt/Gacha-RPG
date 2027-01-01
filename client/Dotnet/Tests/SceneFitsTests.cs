@@ -35,7 +35,7 @@ namespace Game.Client.Tests
             var file = Real;
             var scene = file.Scenes.Single(s => s.Id == id);
             var stage = scene.Stage;
-            foreach (var (name, glass) in PaperMenu.Glasses)
+            foreach (var (name, glass) in NewPlayerPicturesTests.Glasses)
             {
                 using var menu = new PaperMenu(glass);
                 menu.Start();
