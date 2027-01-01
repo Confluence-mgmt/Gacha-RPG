@@ -124,9 +124,9 @@ class Player:
         return way
 
     def swipe(self, x, y, to_x, to_y, words=""):
-        """A thumb flicks. A mouse, as in BlueStacks, presses, rests and then pulls slowly, and the game has to understand both."""
+        """A thumb flicks. A mouse, as in BlueStacks, presses, rests and then pulls slowly. And somebody only taps. The game has to understand all three."""
         ends = f"{x:.0f} {y:.0f} {to_x:.0f} {to_y:.0f}"
-        self.do(f"swipe {ends} 150" if self.hand == "thumb" else f"drag {ends} 600 900", words)
+        self.do({"thumb": f"swipe {ends} 150", "mouse": f"drag {ends} 600 900", "tap": f"tap {x:.0f} {y:.0f}"}[self.hand], words)
 
     # ---- what the kit can tell
 

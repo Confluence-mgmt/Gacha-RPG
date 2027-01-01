@@ -209,6 +209,15 @@ class Play(unittest.TestCase):
         green, report, taps, _ = self.play(pages, hand="mouse")
         self.assertTrue(green, report); self.assertEqual(2, taps.count("the card, up"))
 
+    def test_the_first_fight_is_played_with_each_hand(self):
+        for hand, lesson, tried in (("thumb", {"swipe": "Between 2"}, "swipe 40 150 40 130 150"), ("mouse", {"drag": "Between 2"}, "drag 40 150 40 130 600 900"), ("tap", {"tap": "Between 2"}, "tap 40 150")):
+            with self.subTest(hand):
+                pages = first_days(); del pages["Lesson 2"]["swipe"]; pages["Lesson 2"] |= lesson
+                green, report, taps, out = self.play(pages, script="first_fight", hand=hand)
+                self.assertTrue(green, report); self.assertIn(f", with a {hand}", report)
+                self.assertRegex(taps, rf"{tried} +the card, up +Lesson 2  ->  Between 2"); self.assertNotIn("Hero/u08", taps)
+                self.assertTrue(list((out / "pictures").glob("*first-fight-is-over.png")))
+
     def test_a_page_with_nothing_on_it_is_one(self):
         pages = first_days(); pages["Portal"]["ways"] = {}
         green, report, *_ = self.play(pages)
