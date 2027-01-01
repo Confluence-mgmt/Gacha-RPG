@@ -21,7 +21,7 @@
 4. Teams use their room (find 21). ~~Growing pages (find 20)~~ Done by T-250: bar and material follow the values, and on a tall glass the figure stands further to the front (`TeamStrip.Stage`, "amid")
 5. The person's list of 28 December for the team page holds: red for Ascended, level, light of the element, Material list, Crests, Sell -> report with pictures
 6. Fresh blind judges (pictures only, before and after in changed order): after is better on every changed page, at least 12 of 14 or only an artist's skin missing
-7. The team strip lives on all three pages that show it: each hero plays the idle it has in the fight, started a little apart; a hero without one rises and sinks by 2 pixels; off with the calm setting -> `TeamStripTests.NobodyStandsStill` (`docs/tickets/round-2-feel.md`, find 1); values that may still grow pulse (find 14). Kaeda sinks too: in the fight her face changes from drawing to drawing. At least 8 % of the glass is another within 2 s (`docs/pictures/T-245`)
+7. The team strip lives on all three pages that show it: each hero plays the idle it has in the fight, started a little apart; a hero without one rises and sinks by 2 pixels; off with the calm setting -> `TeamStripTests.NobodyStandsStill` (`docs/tickets/round-2-feel.md`, find 1); values that may still grow pulse (find 14). Kaeda takes the two of her four that have her standing pose. At least 8 % of the glass is another within 2 s (`docs/pictures/T-245`)
 
 **Must-hold:** 1, 3, 5, 7
 

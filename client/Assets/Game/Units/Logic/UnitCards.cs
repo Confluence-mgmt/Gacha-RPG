@@ -16,7 +16,7 @@ namespace Game.Units
         {
             Part = "unit-card",
             Form = "list",
-            Art = HeroArt.Painted.Contains(unit.Unit) ? Things.Head(unit.Unit) : Things.Face(unit.Unit), // close up: in a cell this small the face is what one knows him by. Who is not painted keeps his own shadow
+            Art = Face(unit.Unit),
             Icon = Things.ElementOf(desk.Config, unit.Unit),
             Text = desk.Words.Text(TextIds.Level, ("level", unit.Level)),
             Count = Math.Max(0, unit.Tier - (int)Tier.Star5),
@@ -34,6 +34,9 @@ namespace Game.Units
 
         /// <summary>Such as "Awakened", or "4 stars".</summary>
         public static string TierName(MenuDesk desk, int tier) => desk.Words.Text(TextIds.Tier + tier);
+
+        /// <summary>The picture on a card of the list, close up: in a cell this small the face is what one knows him by. Who is not painted keeps his own shadow.</summary>
+        public static string Face(string unit) => HeroArt.Painted.Contains(unit) ? Things.Head(unit) : Things.Face(unit);
 
         /// <summary>And the role of the config behind it: attacker, breaker and so on. In the words that the first session brought.</summary>
         public const string RoleOf = "first_session.role.";

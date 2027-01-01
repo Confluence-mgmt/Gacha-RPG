@@ -22,7 +22,6 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Game.Units",
-        "Game.Units.Tests",
         "Game.Comfort"
     ],
     "overrideReferences": true,

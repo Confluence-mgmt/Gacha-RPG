@@ -111,7 +111,7 @@ namespace Game.Units
                     (e.Icon, e.Text) = ("plus", desk.Words.Text(TextIds.Free));
                     return;
                 }
-                (e.Art, e.Icon, e.Value) = (Figure(unit.Unit) + (life.IsOut(at) ? BreathedOut : null), Things.ElementOf(desk.Config, unit.Unit) is var element && element != "neutral" ? element : null, Aside(team, at));
+                (e.Art, e.Icon, e.Value) = (Figure(unit.Unit) + Drawings[life.Drawing(at)], Things.ElementOf(desk.Config, unit.Unit) is var element && element != "neutral" ? element : null, Aside(team, at));
                 (e.Text, e.Text2) = (desk.Words.Text(TextIds.Level, ("level", unit.Level)), desk.Words.Text(TextIds.LuckOf, ("luck", unit.Luck)));
                 if (at == 0) (e.Flag, e.FlagTint) = (desk.Words.Text(TextIds.Leader), "support");
             });
@@ -120,8 +120,8 @@ namespace Game.Units
         /// <summary>As he stands in a fight, pixel for pixel. Tamsin has a shadow of her own, and who has no figure yet is nobody's.</summary>
         public static string Figure(string unit) => "stand_" + (unit == "u06" || HeroArt.Painted.Contains(unit) ? unit : HeroArt.Nobody);
 
-        /// <summary>The same figure a little lower, as the second half of a breath in the fight has it. Preview~/idle.py cuts it out.</summary>
-        public const string BreathedOut = "_1";
+        /// <summary>What the name of a figure ends with: breathed in, half, and wholly out, as he does it in the fight. Preview~/idle.py cuts them out.</summary>
+        public static readonly string[] Drawings = { "", "_1", "_2" };
 
         /// <summary>How far a figure goes to the left and to the right of its middle. It is data of the pictures and lies beside them: a new figure needs no change here. One that is not in it stands in the middle.</summary>
         public static IReadOnlyDictionary<string, (int Left, int Right)> Reach { get; private set; } = new Dictionary<string, (int, int)>();
