@@ -41,7 +41,17 @@ namespace Game.Equip
         public override Way Way => Way.Fade;
         public override bool HasBack => false;
 
-        private int Number => With is int number ? number : 1;
+        private readonly int? _number;
+
+        public ColumnsPage() { }
+
+        /// <summary>The glowing button of Home leads here, before a hard fight: Auto equip is the main button, and then Finish, behind which the fight lies.</summary>
+        public ColumnsPage(int beforeTheFight) => _number = beforeTheFight;
+
+        private int Number => _number ?? (With is int number ? number : 1);
+
+        /// <summary>Auto equip is what he came for, and it is not done yet.</summary>
+        private bool Leads => _number != null && _better != false;
         private UnitInfo?[] Team => UnitsPage.TeamOf(Desk, Number);
 
         public override async Task LoadAsync()
@@ -137,12 +147,12 @@ namespace Game.Equip
                     yield return at;
                 }
             }
-            yield return Make.Part("Auto", "second-button", "bottom", 16, 1826, 300, 118, e =>
+            yield return Make.Part("Auto", Leads ? "main-button" : "second-button", "bottom", 16, 1826, 300, 118, e =>
             {
                 (e.Text, e.State) = (words.Text(TextIds.Auto), _work != null ? State.Loading : State.Normal);
                 if (_work == null && _better == false) e.Tint = "off"; // a tap says why
             });
-            yield return Make.Part("Finish", "main-button", "bottom", 349, 1812, 382, 132, e => (e.Text, e.State) = (words.Text(TextIds.Finish), _work?.Leaves == true ? State.Loading : State.Normal));
+            yield return Make.Part("Finish", Leads ? "second-button" : "main-button", "bottom", 349, 1812, 382, 132, e => (e.Text, e.State) = (words.Text(TextIds.Finish), _work?.Leaves == true ? State.Loading : State.Normal));
             yield return Make.Part("Reset", "main-button", "bottom", 764, 1826, 300, 118, e =>
             {
                 (e.Text, e.State) = (words.Text(TextIds.Reset), _work?.Resets == true ? State.Loading : State.Normal);
