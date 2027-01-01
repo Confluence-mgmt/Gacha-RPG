@@ -97,7 +97,8 @@ namespace Game.UiKit
         }
 
         /// <summary>It goes within 0.2 s and takes no more taps. In the end it always says Closed.</summary>
-        public void Close() => _live.Close();
+        /// <param name="letsThrough">Fingers go to what lies behind it from now on. Not where a second tap would do harm there: a page over buttons swallows it.</param>
+        public void Close(bool letsThrough = false) => _live.Close(letsThrough);
 
         internal void ShowWords(bool on) => _surface.ShowWords(on);
 

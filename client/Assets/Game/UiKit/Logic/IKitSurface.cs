@@ -33,6 +33,9 @@ namespace Game.UiKit
         void Touch(string part, Box place, Hand hand);
         void Pose(string part, Pose pose);
 
+        /// <summary>No part takes a finger any more, and none of them keeps one from what lies behind this screen.</summary>
+        void LetThrough();
+
         /// <summary>Where the ring of light of the next tap comes up.</summary>
         void Light(string part, Box place);
 

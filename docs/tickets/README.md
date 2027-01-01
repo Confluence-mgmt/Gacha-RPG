@@ -269,6 +269,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-264 | An Arts looks finished | serial | T-258, T-259, T-269 | in flight |
 | T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | merged |
 | T-266 | The first ten minutes without what a player trips over | serial | T-254, T-265 | merged |
-| T-267 | Everything that is open early gives a new player something | serial | T-250, T-266 | in flight |
+| T-267 | Everything that is open early gives a new player something | serial | T-250, T-266 | merged |
 | T-268 | No gap in the fast check | serial | none | merged |
 | T-269 | Unity's run is whole again and quick | serial | none | in flight |
+| T-270 | The first swipe after the card counts | serial | T-266 | merged |

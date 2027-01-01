@@ -37,6 +37,7 @@
 - Three equal enemies are too small side by side on a low screen: the first stands there large, the names say the rest.
 - Not done: the giants in the story stay larger than the glass, and Oriel (chapter 2) is not whole when she stands at the left. Kaeda still smiles in a grave scene: there is no other painting of her.
 - T-250 is joined: what a thing does and from which rank it can be paid stand in the `About()` of its calmer window.
-- 29 signs are new (`Paint~/things.py`), put together from painted ones of ours or drawn by code: two things had one file under two names. Only the books, stones and fragments of the elements share one, each in the color of its element.
+- 31 signs are new (`Paint~/things.py`), put together from painted ones of ours or drawn by code: two things had one file under two names. Only the books, stones and fragments of the elements share one, each in the color of its element.
 - `item_worn` counts a piece that nobody was wearing, so one piece on and off counts twice. To count pieces never worn would need a new column for 500 gold that come once.
 - Shared with T-269, which owns the folder and is being built at the same time: four files in `client/Assets/Game/SummonScreens/Logic/` (`BannerView.cs`, `PullsBefore.cs`, `Say.cs`, `TextIds.cs`: words only) and two tests there (`RatesPageTests.cs`, `SummonScreenTests.cs`). Whoever is merged second joins them.
+- After the approval, in a pull request of its own: the Arena had the file of Equipment and the Shop that of the prize, so both have their own, and `ThingsTests` holds all signs of the kit. The chest stays in the Shop's sign, because the tab at the foot is painted with it. The seeds carry a cross, a sword or a shield, and the rope is light.
