@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.Menu;
 using Game.ShopScreens;
 using Game.UiKit;
@@ -28,18 +29,20 @@ namespace Game.Town
             public readonly float X, Y, Width, Height, NameX, NameY;
         }
 
-        /// <summary>The middles of the house and of its name as in the reference, measured from the top of its picture. The sizes are those of our pictures.</summary>
+        /// <summary>
+        /// The middle of the house, its size, and the middle of its name, drawn on a glass of 1080 x 2340. Sides and order are those of the reference; the houses are
+        /// larger than there, because they are what one can tap (T-249), and stand further apart for it.
+        /// </summary>
         private static readonly House[] Houses =
         {
-            new House(TownPlaces.Forge, TextIds.Forge, "town_forge", 0, 491, 755, 442, 378, 491, 928),
-            new House(TownPlaces.Alchemist, TextIds.Alchemist, "town_alchemist", 0, 174, 1020, 448, 355, 174, 1236),
-            new House("Arena", TextIds.Arena, "town_arena", 0, 900, 715, 317, 214, 897, 817),
-            new House("Guild", TextIds.GuildHouse, "town_guild", 0, 661, 1233, 475, 400, 674, 1417),
-            new House(TownPlaces.Shrine, TextIds.Shrine, "town_shrine", 1, 903, 477, 392, 300, 915, 684),
+            new House(TownPlaces.Forge, TextIds.Forge, "town_forge", 0, 390, 670, 620, 530, 390, 978),
+            new House(TownPlaces.Alchemist, TextIds.Alchemist, "town_alchemist", 0, 290, 1268, 590, 467, 290, 1545),
+            new House("Arena", TextIds.Arena, "town_arena", 0, 866, 800, 430, 290, 866, 988),
+            new House("Guild", TextIds.GuildHouse, "town_guild", 0, 745, 1618, 620, 522, 745, 1922),
+            new House(TownPlaces.Shrine, TextIds.Shrine, "town_shrine", 1, 540, 1000, 800, 612, 540, 1350),
         };
 
-        /// <summary>The islands hang a little higher than the middle of a house of the reference, so that the name stands clear of the house itself.</summary>
-        private const float Lifted = 26;
+        private const float NameWide = 320, NameHigh = 70;
 
         /// <summary>So much more of the picture, the tip of its rock, hangs out below, behind the name. As a share of the height of a house.</summary>
         private const float Hangs = .28f;
@@ -48,15 +51,21 @@ namespace Game.Town
         private const float Swing = 5200, Far = 4;
         private float _time;
 
-        /// <summary>The picture of the reference ends where its tabs begin. Ours is higher, and the houses keep their share of it.</summary>
-        private const float Top = Placing.DrawnAbove, Stretch = (2044 - Top) / 1668f;
+        /// <summary>Where the picture of the town begins and where the tabs do, as drawn.</summary>
+        private const float Top = Placing.DrawnAbove, End = 2044, ArrowY = 1180;
 
+        private readonly TownWaits _waits;
         private readonly SideWay _side = new SideWay();
         private int _part, _gone;
+
+        public TownPage(TownWaits waits) => _waits = waits;
 
         public override bool HasTopBar => false;
         public override bool HasBack => false;
         public override string? Ground => null;
+
+        /// <summary>So far above the glass the painted town begins that only its roofs stand over our houses.</summary>
+        private const float GroundAt = -515;
 
         /// <summary>Only parts where somebody lives.</summary>
         private static int[] Open => Houses.Where(h => MenuPlaces.Find(h.Place) != null).Select(h => h.Part).Distinct().OrderBy(p => p).ToArray();
@@ -73,40 +82,59 @@ namespace Game.Town
             if (_part < open[open.Length - 1]) yield return Arrow(After, 953, "icon_next");
         }
 
-        private static float At(float y) => Top + y * Stretch;
-
         private static Element Arrow(string id, float x, string art) =>
-            Make.Part(id, "art", "field", x - 45, At(928) - 50, 90, 100, e => (e.Art, e.Tint, e.HitNumbers) = (art, "ready", new[] { x - 70, At(928) - 70, 140, 140 }));
+            Make.Part(id, "art", "field", x - 45, ArrowY - 50, 90, 100, e => (e.Art, e.Tint, e.HitNumbers) = (art, "ready", new[] { x - 70, ArrowY - 70, 140, 140 }));
 
         /// <summary>How much of its drawn height the picture has on this glass: the islands get smaller with it, or they would touch their names.</summary>
-        private float Share => Desk.GlassHigh > 0 ? Math.Min(1, (Desk.GlassHigh - 196) / (2044 - Top)) : 1;
+        private float Share => Desk.GlassHigh > 0 ? Math.Min(1, (Desk.GlassHigh - 196) / (End - Top)) : 1;
 
         private static bool IsCalm => Still?.Invoke() == true;
 
         private IEnumerable<Element> Part(int part, float aside, bool walks)
         {
+            // Scenery: high up and less bright, so that the houses before it are what one sees first.
             // Wider than the glass, so that a tablet sees more of it and no edge shows while the parts slide.
-            yield return Make.Part("Ground/" + part, "art", "tall", -270 + aside, -200, 1620, 2340, e => (e.Art, e.Form, e.Held) = (part == 0 ? "town_ground1" : "town_ground2", "cover", true));
+            yield return Make.Part("Ground/" + part, "art", "tall", -270 + aside, GroundAt, 1620, 2140 - GroundAt, e => (e.Art, e.Form, e.Tint, e.Held) = (part == 0 ? "town_ground1" : "town_ground2", "cover", "faded", true));
+            // The roofs of the painted town lie in the dark, the clouds below it do not.
+            if (part == 0) yield return Make.Part("Dark/" + part, "art", "tall", -270 + aside, -140, 1620, 1000, e => (e.Art, e.Turn, e.Held) = ("ground_fade", 180, true));
             foreach (var house in Houses.Where(h => h.Part == part))
             {
                 if (!(MenuPlaces.Find(house.Place) is { } place)) continue;
                 yield return Island(house, place, aside, walks);
             }
             foreach (var house in Houses.Where(h => h.Part == part && MenuPlaces.Find(h.Place) != null))
-                yield return Make.Part("Name/" + house.Place, "name-plate", "field", house.NameX - 130 + aside, At(house.NameY) - 28, 260, 56, e => (e.Text, e.Role, e.Still) = (Desk.Words.Text(house.Words), "label", walks));
+                yield return Name(house, aside, walks);
         }
+
+        private Element Name(House house, float aside, bool walks) =>
+            Make.Part("Name/" + house.Place, "name-plate", "field", house.NameX - NameWide / 2 + aside, house.NameY - NameHigh / 2, NameWide, NameHigh, e =>
+            {
+                (e.Text, e.Role, e.Still) = (Desk.Words.Text(house.Words), "button", walks);
+                // The red sign stands on the plate: the corner of the picture itself is bare air.
+                if (!Desk.Player.Loaded || !(MenuPlaces.Find(house.Place) is { } place) || Desk.WhyNot(place) != null) return;
+                e.Mark = place.Mark?.Invoke(Desk.Player) ?? (_waits.In(Desk.Server.Player, house.Place) ? "!" : null);
+            });
 
         private Element Island(House house, MenuPlace place, float aside, bool walks)
         {
             var (wide, high) = (house.Width * Share, house.Height * Share);
             var swing = IsCalm ? 0 : Far * (float)Math.Sin((_time / Swing + house.X / 700) * 2 * Math.PI);
-            return Make.Part("House/" + house.Place, "icon-button", "field", house.X - wide / 2 + aside, At(house.Y) - Lifted * Share - high / 2 + swing, wide, high, e =>
+            return Make.Part("House/" + house.Place, "icon-button", "field", house.X - wide / 2 + aside, house.Y - high / 2 + swing, wide, high, e =>
             {
                 (e.Form, e.Art, e.Value, e.Swipe, e.Still) = ("picture", house.Art, Hangs, Side, walks);
-                // The light round it takes no tap.
-                e.HitNumbers = new[] { e.Numbers[0] + wide * .16f, e.Numbers[1] + high * .2f, wide * .68f, high * .8f };
+                // The air round it takes no tap, and its name does.
+                var (left, right) = (Math.Min(-wide * .34f, house.NameX - house.X - NameWide / 2), Math.Max(wide * .34f, house.NameX - house.X + NameWide / 2));
+                var foot = (house.NameY - house.Y) * Share + NameHigh / 2 + 3 * Far;
+                e.HitNumbers = new[] { house.X + aside + left, e.Numbers[1] + high * .2f, right - left, foot + high * .3f };
                 Desk.Sign(e, place);
+                e.Mark = null; // it stands on the name
             });
+        }
+
+        public override async Task LoadAsync()
+        {
+            await _waits.LoadAsync(Desk);
+            if (!_side.Walks) Show();
         }
 
         public override void Tapped(string id)

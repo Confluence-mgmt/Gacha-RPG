@@ -1,0 +1,277 @@
+{
+  "schema": "asset.v1",
+  "kind": "drawings",
+  "unit": "u02",
+  "name": "motion",
+  "tool": {
+    "name": "tools/art/post and tools/motion, our own"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "that of each large picture, in the asset.json beside it",
+  "date": "2026-12-29",
+  "licence": "ours, under the terms named in the asset.json of each large picture",
+  "cost": {
+    "usd": 0,
+    "state": "part of the large pictures"
+  },
+  "about": "Maren's 18 drawings of 256 x 256 (T-240): tools/motion split.py, tools/art/post grid with her still, then mend_u02.py. The staff in them is still the one the seller drew; staff.py with weapon_u02.json takes it out and lays the one of her still in, before packing.",
+  "pretend": false,
+  "exceptions": {
+    "sweep": "hair 32",
+    "hurt": "hair 30",
+    "win": "hair 32, but the face fits the still at .93 in size 1.00",
+    "recoil": "hair 31, face .87 in size .90: chin lifted, below .9 the face is no proof. To the eye a little smaller than the still",
+    "bring": "hair 31, face .87 in size .93: head bent 23 degrees. To the eye as large as the still",
+    "why": "The still has 36, the limit is 3 more or less and stays. Kept by the orchestrator on 2026-12-29 for eight drawings; raise, hip and float have had the head of command since 1 January 2027 and need no exception any more; in sweep the face is that of the still to the pixel. The blind judges look at it later. win, recoil and bring: subject to those judges."
+  },
+  "drawings": {
+    "raise": {
+      "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
+      "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "6a42ca72273f18f05f0ac4474f7c13d7fe9929dd385042b0a61c130228d25982",
+      "mended": "her own head, the same pixels as in command, and the scarf tabs of her still (tools/motion/mend_u02.py)",
+      "head_from": "art-src/units/u02/still/motion_d/level-0-1/generated.png, part 2 (command)"
+    },
+    "hip": {
+      "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
+      "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "the framed window in the cape closed, a loose gold patch over the right hand gone, her own head, the same pixels as in command (tools/motion/mend_u02.py)",
+      "file_sha256": "12ca067d517f1ebe2be46441914336eac186da9b64118e3a7a413b22aa5403dd",
+      "head_from": "art-src/units/u02/still/motion_d/level-0-1/generated.png, part 2 (command)"
+    },
+    "thrust": {
+      "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
+      "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "hair spike gone, the staff passes behind the shoulder and shows its end, her own head, the same pixels as in command (tools/motion/mend_u02.py)",
+      "file_sha256": "03c986d30fc44cdeb819b816002ccd2fb653efed5f82267bb8923cd01bbdc653",
+      "head_from": "art-src/units/u02/still/motion_d/level-0-1/generated.png, part 2 (command)"
+    },
+    "float": {
+      "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
+      "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "hair spike gone, a round boot, her own head with open eyes, the same pixels as in command, in place of another woman, and the scarf tabs of her still; read with --lift 9 (tools/motion/mend_u02.py)",
+      "file_sha256": "dac97f1206c14e48fcb1f9860182a7bc7b9528e235b9be33c796f88797192265",
+      "head_from": "art-src/units/u02/still/motion_d/level-0-1/generated.png, part 2 (command)"
+    },
+    "run": {
+      "from": "art-src/units/u02/still/motion_b/level-0-1/generated.png",
+      "sha256": "1336cec769929df3be44183ecacc7e87392797ca457426dc802f588c92b6838f",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "1f975894fec915b3542daa3c3a82315378be02aa6de9965dc63819e5240a824e"
+    },
+    "run_b": {
+      "from": "art-src/units/u02/still/motion_b/level-0-1/generated.png",
+      "sha256": "1336cec769929df3be44183ecacc7e87392797ca457426dc802f588c92b6838f",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "3c783803d955f22d64908bb60f9c30690028c594049e19ef26ad4d0cb62cccfe"
+    },
+    "sweep": {
+      "from": "art-src/units/u02/still/motion_b/level-0-1/generated.png",
+      "sha256": "1336cec769929df3be44183ecacc7e87392797ca457426dc802f588c92b6838f",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "b025d8553d65771278e4d5a8d7ddfea97b185b37adc24d0612174296819b770a"
+    },
+    "hurt": {
+      "from": "art-src/units/u02/still/motion_b/level-0-1/generated.png",
+      "sha256": "1336cec769929df3be44183ecacc7e87392797ca457426dc802f588c92b6838f",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "588321556256b1e15a877485795eb6569b79a49d433824f560d8225f7e7716bb"
+    },
+    "kneel": {
+      "from": "art-src/units/u02/still/motion_c/level-0-1/generated.png",
+      "sha256": "797ec2bba3a813d3b8ad958a2d56f3b759436fe89839ac69893c4bc01bcdea6f",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "5b593b6c74864d7e88bc767b17ca0dd55b1d15514122a56d5aae1adcbeb2e806"
+    },
+    "lying": {
+      "from": "art-src/units/u02/still/motion_c/level-0-1/generated.png",
+      "sha256": "797ec2bba3a813d3b8ad958a2d56f3b759436fe89839ac69893c4bc01bcdea6f",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "two round boots for a block, a closed lid for a black bar (tools/motion/mend_u02.py)",
+      "file_sha256": "b6dbd50015275ef9bb651a3c2c43f5a36770dd74cc7e9858959fd5d6a3fdcd42"
+    },
+    "calm": {
+      "from": "art-src/units/u02/still/motion_c/level-0-1/generated.png",
+      "sha256": "797ec2bba3a813d3b8ad958a2d56f3b759436fe89839ac69893c4bc01bcdea6f",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "the pattern of her still on the rim of the hood and on the hem, folds, the lining turned over at both sides, a sliver of cheek turned to hair (tools/motion/mend_u02.py)",
+      "file_sha256": "4578c98d1c5f442c32444df7150093264f6032789a32385437d139fa439aa4f2"
+    },
+    "win": {
+      "from": "art-src/units/u02/still/motion_c/level-0-1/generated.png",
+      "sha256": "797ec2bba3a813d3b8ad958a2d56f3b759436fe89839ac69893c4bc01bcdea6f",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "5a866108f5657c0687c9a4016a8a36ae759b73c4533dd79afd16b8b2edcea2ec"
+    },
+    "press": {
+      "from": "art-src/units/u02/still/motion_d/level-0-1/generated.png",
+      "sha256": "c5571b457541fe83f8b64fe9f12c54b9c287d08973dda6c8b7db0d7deb0d0f99",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "2fbc1b005c45521303d9749abefa2176d72f9f43c915487eb709ed461a4f53ea"
+    },
+    "command": {
+      "from": "art-src/units/u02/still/motion_d/level-0-1/generated.png",
+      "sha256": "c5571b457541fe83f8b64fe9f12c54b9c287d08973dda6c8b7db0d7deb0d0f99",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "a0a9551ce8d9de82cd45ae2efa40c8a77233a0eb1f08697f570c9b5cdfe40282"
+    },
+    "recoil": {
+      "from": "art-src/units/u02/still/motion_d/level-0-1/generated.png",
+      "sha256": "c5571b457541fe83f8b64fe9f12c54b9c287d08973dda6c8b7db0d7deb0d0f99",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "3bed4920fac3f55205fbd41e93018de7ad4cde91d05f7235db772f88c52184f1"
+    },
+    "sink": {
+      "from": "art-src/units/u02/still/motion_d/level-0-1/generated.png",
+      "sha256": "c5571b457541fe83f8b64fe9f12c54b9c287d08973dda6c8b7db0d7deb0d0f99",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "dd14f3f3050e57ada238581abe8383e0a7c83965a9f9626f744f56e52c414c41"
+    },
+    "high": {
+      "from": "art-src/units/u02/still/motion_e/level-0-1/generated.png",
+      "sha256": "c062514650123ef04b58bbced3a5ca57800cbea150efcfe8c73ed95b4536f7fe",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "3dd7796bfbadd3300dca7a7d35cf4ad762bc5e830155d5ff5ada6a7229c6aab0"
+    },
+    "bring": {
+      "from": "art-src/units/u02/still/motion_e/level-0-1/generated.png",
+      "sha256": "c062514650123ef04b58bbced3a5ca57800cbea150efcfe8c73ed95b4536f7fe",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "23b201e493767de487bf905429ff8be2ae6726f403cc3353fd462e3acf963f21"
+    }
+  },
+  "measures": {
+    "how": "hair: width of the hair, tools/motion/lineup.py --hair violet, still 36. likeness, size, turned: the face of the still laid over the drawing, tools/motion/face.py; only from likeness .9 on does size prove something. lying and calm (from behind) can only be judged by eye. The search of face.py was made finer after command had come out at .94: before .90 and .94, after .91 and .97. After the review: this measure is honest for size only. The hair stays the limit, and who she is the eye decides. Proof: raise, hip, thrust and float carry the very same head, and it says .77, .91, .91 and .86, because the sleeve and the staff behind the face count too.",
+    "raise": {
+      "hair": 33,
+      "likeness": 0.77,
+      "size": 0.95,
+      "turned": -1
+    },
+    "hip": {
+      "hair": 33,
+      "likeness": 0.91,
+      "size": 0.97,
+      "turned": -2
+    },
+    "thrust": {
+      "hair": 33,
+      "likeness": 0.91,
+      "size": 0.97,
+      "turned": -2
+    },
+    "float": {
+      "hair": 33,
+      "likeness": 0.86,
+      "size": 0.93,
+      "turned": -1
+    },
+    "run": {
+      "hair": 33,
+      "likeness": 1.0,
+      "size": 1.0,
+      "turned": 0
+    },
+    "run_b": {
+      "hair": 33,
+      "likeness": 1.0,
+      "size": 1.0,
+      "turned": 0
+    },
+    "sweep": {
+      "hair": 32,
+      "likeness": 1.0,
+      "size": 1.0,
+      "turned": 0
+    },
+    "hurt": {
+      "hair": 30,
+      "likeness": 0.75,
+      "size": 0.96,
+      "turned": 28
+    },
+    "kneel": {
+      "hair": 38,
+      "likeness": 0.78,
+      "size": 0.9,
+      "turned": -15
+    },
+    "lying": {
+      "hair": 38,
+      "likeness": 0.56,
+      "size": 0.88,
+      "turned": 1
+    },
+    "calm": {
+      "hair": 10,
+      "likeness": 0.56,
+      "size": 0.81,
+      "turned": -16
+    },
+    "win": {
+      "hair": 32,
+      "likeness": 0.93,
+      "size": 1.0,
+      "turned": 0
+    },
+    "press": {
+      "hair": 34,
+      "likeness": 0.83,
+      "size": 0.88,
+      "turned": -8
+    },
+    "command": {
+      "hair": 33,
+      "likeness": 0.91,
+      "size": 0.97,
+      "turned": -2
+    },
+    "recoil": {
+      "hair": 31,
+      "likeness": 0.87,
+      "size": 0.9,
+      "turned": 10
+    },
+    "sink": {
+      "hair": 33,
+      "likeness": 0.76,
+      "size": 0.82,
+      "turned": -11
+    },
+    "high": {
+      "hair": 33,
+      "likeness": 0.82,
+      "size": 0.94,
+      "turned": 10
+    },
+    "bring": {
+      "hair": 31,
+      "likeness": 0.87,
+      "size": 0.93,
+      "turned": -23
+    }
+  }
+}
