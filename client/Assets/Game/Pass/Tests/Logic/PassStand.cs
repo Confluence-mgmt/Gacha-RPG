@@ -115,10 +115,13 @@ namespace Game.Pass.Tests
     /// <summary>Home with the button of the pass, as on a phone: the watch looks with every picture.</summary>
     public sealed class PassStand : IDisposable
     {
+        /// <summary>Of others, so that Home and the tabs look as they do.</summary>
+        private static readonly string[] Others = { "Units", "Equip", "Shop", "Summon", "Menu", "Quests", "Arena", "Exploring", "Town", "Join", "Raid", "News" };
+
         public PassStand(Glass? glass = null)
         {
             Watch = new PassWatch(() => 0);
-            Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, HomePlaces.All().Append(PassPlaces.Pass(Watch)).ToArray());
+            Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, HomePlaces.All().Append(PassPlaces.Pass(Watch)).Concat(Others.Select(id => new MenuPlace(id, _ => { }))).ToArray());
             Server = new FakePass(Menu.Player);
         }
 

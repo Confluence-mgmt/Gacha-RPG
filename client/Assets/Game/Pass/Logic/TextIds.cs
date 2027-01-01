@@ -10,6 +10,7 @@ namespace Game.Pass
         public const string Left = "pass.left";
         public const string Missions = "pass.missions";
         public const string Step = "pass.step";
+        public const string YourStep = "pass.your_step";
         public const string ToNext = "pass.to_next";
         public const string AllReached = "pass.all_reached";
         public const string NextPrize = "pass.next_prize";

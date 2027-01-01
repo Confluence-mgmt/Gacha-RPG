@@ -71,16 +71,16 @@ namespace Game.Pass.Tests
             stand.Start();
             stand.Tap("Pass");
             Assert.AreEqual("11 12 13 14 15", stand.Steps());
-            Assert.AreEqual(("12", "Step 12", "10/25 points to step 13", "19 d left"), (stand.Menu.Part("Now/Number").Text, stand.Menu.Part("Now/Step").Text, stand.Menu.Part("Now/Points").Text, stand.Menu.Part("Left").Text));
-            Assert.AreEqual(("x3", "At step 20"), (stand.Menu.Part("Prize/Count").Text, stand.Menu.Part("Prize/Step").Text), "the next crystals");
+            Assert.AreEqual(("12", "10/25 points to step 13", "19 d left"), (stand.Menu.Part("Now/Number").Text, stand.Menu.Part("Now/Points").Text, stand.Menu.Part("Left").Text));
+            Assert.AreEqual(("x3", "Step 20"), (stand.Menu.Part("Prize/Count").Text, stand.Menu.Part("Prize/Step").Text), "the next crystals");
             Assert.IsFalse(stand.Menu.Has("Main"), "nothing waits");
             stand.Tap("Next");
             Assert.AreEqual("16 17 18 19 20", stand.Steps());
             Assert.AreEqual("16 to 20", stand.Menu.Part("Pages").Text);
             for (var i = 0; i < 5; i++) stand.Tap("Before");
-            Assert.AreEqual(("1 2 3 4 5", State.Disabled), (stand.Steps(), stand.Menu.Part("Before").State));
+            Assert.AreEqual(("1 2 3 4 5", "off"), (stand.Steps(), stand.Menu.Part("Before").Tint));
             for (var i = 0; i < 9; i++) stand.Tap("Next");
-            Assert.AreEqual(("26 27 28 29 30", State.Disabled), (stand.Steps(), stand.Menu.Part("Next").State));
+            Assert.AreEqual(("26 27 28 29 30", "off"), (stand.Steps(), stand.Menu.Part("Next").Tint));
         }
 
         [Test]
