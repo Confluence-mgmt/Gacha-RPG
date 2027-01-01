@@ -104,8 +104,7 @@ namespace Game.FirstSession.Tests
         }
 
         /// <summary>The first battle that gives something: empty places that say what belongs there, and the light for whoever does not know what to do.</summary>
-        [Test, TestCase(0), TestCase(1), TestCase(2)]
-        public void FirstFight(int size)
+        private static void ByHand(int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
             var party = "u08 u05 u14 u07".Split(' ').Select((id, i) => new Sim.FromConfig.PlayerUnit
@@ -127,7 +126,7 @@ namespace Game.FirstSession.Tests
                 hints.Pass(1f / 30);
             }
             Assert.GreaterOrEqual(hints.Column, 0);
-            Write(desk, "First-fight", name, glass, hints.Layout()!);
+            Write(desk, "First-lesson-by-hand", name, glass, hints.Layout()!);
         }
 
         /// <summary>The three lessons over a fight, as CoachScreen shows them. The field itself is drawn by Unity only: here stand the pictures of the look in its places.</summary>
@@ -157,6 +156,7 @@ namespace Game.FirstSession.Tests
                 for (var i = 0; i < 30; i++) desk.Pass();
                 Write(desk, "First-lesson-between", name, glass);
             }
+            ByHand(size); // the same light, over the cards of a fight that does not wait
         }
 
         private static void Write(OpeningDesk desk, string page, string name, Glass glass, ScreenLayout? over = null)
