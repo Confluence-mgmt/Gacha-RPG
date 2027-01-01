@@ -76,6 +76,12 @@ def battle(p, name):
         p.tap(look["id"])
 
 
+def last_page(p):
+    """What the session says at its very end, since 1 January 2027: "Your heroes know you now". An app from before goes straight to Home."""
+    look = p.until("Go", lambda look: "HomePage" in look["page"] and p.ways(look), what="end of the session")
+    if "ways" not in look: p.tap("Go")
+
+
 def play(p):
     age(p)
     fight(p, "first-fight", ("Skill", "Arts", "Break"))
@@ -96,6 +102,7 @@ def play(p):
     battle(p, "1-2")
     battle(p, "1-3")
     p.tap("Go")  # what Auto does
+    last_page(p)
     p.until(lambda look: "HomePage" in look["page"] and p.ways(look, "Continue"), what="Home")
     p.wait(2000)
     p.picture("home")

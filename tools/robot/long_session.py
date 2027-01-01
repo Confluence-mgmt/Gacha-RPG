@@ -57,5 +57,6 @@ def play(player):
     p.tap("Go"); p.wait(1500)
     first_session.battle(p, "1-2")
     first_session.battle(p, "1-3")
+    first_session.last_page(p)
     p.picture("handed-over")
     robot.by_hand(player, robot.DOOR)

@@ -190,6 +190,16 @@ class Play(unittest.TestCase):
         self.assertEqual(long_session.MOST, long_session.reading(page("word " * 200), way))
         self.assertEqual(long_session.DIGIT, long_session.reading(page("one"), {"screen": "s", "id": "year-1"}))
 
+    def test_the_last_page_of_the_session_is_read_and_left(self):
+        """An app from before has no such page: that is test_the_first_script_goes_all_the_way."""
+        pages = first_days()
+        pages["Home / EndPage 1-3 2"] = {"ways": {"Next": "Home / SessionPage at its end"}}; pages["Home / SessionPage at its end"] = {"ways": {"Go": "Home / HomePage"}}
+        watched = {"Closed portal": {"ways": {"Open": "Opens / RevealPopUp"}}, "Opens / RevealPopUp": {"ways": {"Close": None}, "wait": "Keep"}}
+        for script, more in (("first_session", {}), ("long_session", watched)):
+            with self.subTest(script), unittest.mock.patch.object(play, "by_hand"):
+                green, report, taps, _ = self.play(pages | more, script=script)
+                self.assertTrue(green, report); self.assertRegex(taps, r'"Go" +Home / SessionPage at its end  ->  Home / HomePage')
+
     def test_each_step_that_leads_nowhere_is_a_dead_end(self):
         for page, gone in (("Lesson 2", "swipe"), ("Starter", "ways"), ("Home / EndPage 1-2", "ways")):
             with self.subTest(page):
