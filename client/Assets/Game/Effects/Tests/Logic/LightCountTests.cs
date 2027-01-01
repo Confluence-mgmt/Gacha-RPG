@@ -32,7 +32,7 @@ namespace Game.Effects.Tests
             Judge("only small shapes", new PaintedStage(new[] { Element.Fire, Element.Water, Element.Light, Element.Earth }, isPainted: false), 60 * 25, (stage, picture) =>
             {
                 if (picture % 12 == 0) stage.Tap(picture / 12 % 4, Taps[1 + (picture / 48 % 3)]);
-            }, 15_000, 130_000); // 105,000 until T-258. Which picture has the most depends on when the blows fall, and those of an Arts now wait for each other: the same fight has 106,000 to 124,000 in its worst one, and no more than before on average.
+            }, 15_000, 130_000); // 105,000 until T-258. The newest effect has all of its light now and the blows of several Arts fall one after the other: the same fight needs 13,004 looks a picture on average, 11,808 before, and 124,000 in its worst one, 92,000 before.
 
         private static readonly InputAction[] Taps = { InputAction.Skill, InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts };
 

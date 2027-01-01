@@ -24,6 +24,11 @@ namespace Game.BattleOverlay
         /// <summary>So long a tap waits for a busy unit.</summary>
         public const float WaitSeconds = 1f;
 
+        /// <summary>
+        /// So long after its order an Arts may take to begin, in seconds in which the fight runs. In a fight together the server can say no, and nobody tells us: his hero would stand poised for ever.
+        /// </summary>
+        public const float ComesWithin = 1.5f;
+
         public const int Items = 3;
 
         private readonly Fight _fight;
@@ -108,6 +113,7 @@ namespace Game.BattleOverlay
                     c.SinceFlick += seconds;
                     if (c.SinceFlick >= AgainSeconds && (isPulled == null || !isPulled(i))) CastArts(i);
                 }
+                Expect(c, seconds);
                 if (!c.HasWish) continue;
                 if (Runs) c.WishAge += seconds;
                 TryWish(i);
@@ -145,7 +151,7 @@ namespace Game.BattleOverlay
             c.Level = Math.Min(most, LevelOf(column) + 1);
             if (OrderedLevel(c) > 0) c.HasWish = false; // it is raised before the sim has heard of it
             c.SinceFlick = 0;
-            c.IsCalled = true;
+            (c.IsCalled, c.IsOrdered) = (true, false); // this one counts now
             c.Calls++;
             Swiped?.Invoke(column);
             Called?.Invoke(column, Readiness.Arts(c.Level), ComesSoon(c.Unit));
@@ -168,6 +174,8 @@ namespace Game.BattleOverlay
         private void Forget(Column c)
         {
             (c.Level, c.HasWish) = (0, false);
+            c.IsCalled |= c.IsOrdered;
+            c.IsOrdered = false;
             Drop(c);
         }
 
@@ -176,6 +184,18 @@ namespace Game.BattleOverlay
             if (!c.IsCalled) return;
             c.IsCalled = false;
             Dropped?.Invoke(Array.IndexOf(_columns, c));
+        }
+
+        /// <summary>His Arts is ordered. It begins, or after <see cref="ComesWithin"/> it does not come any more.</summary>
+        private void Expect(Column c, float seconds)
+        {
+            if (!c.IsOrdered) return;
+            if (c.Unit.Action.Phase != ActionPhase.None && IsArts(c.Unit.Action.Slot) && c.Unit.Action.StartTick > c.PressedAt) c.IsOrdered = false;
+            else if (Runs && (c.OrderAge += seconds) > ComesWithin)
+            {
+                c.IsOrdered = false;
+                Dropped?.Invoke(Array.IndexOf(_columns, c));
+            }
         }
 
         /// <summary>The fight goes on in this picture.</summary>
@@ -267,7 +287,7 @@ namespace Game.BattleOverlay
                 return;
             }
             c.PressedAt = tick;
-            (c.PressedSlot, c.IsCalled) = (c.WishSlot, false);
+            (c.PressedSlot, c.IsCalled, c.IsOrdered, c.OrderAge) = (c.WishSlot, false, isArts && c.IsCalled, 0);
             var setup = c.Unit.Setup;
             _fight.Press(new BattleInput(0, setup.PlayerSlot, setup.UnitSlot, InputOf(c.WishSlot), c.WishTarget));
         }
@@ -306,7 +326,8 @@ namespace Game.BattleOverlay
             public float WishAge;
             public int PressedAt = -1;
             public ActionSlot PressedSlot;
-            public bool IsCalled;
+            public bool IsCalled, IsOrdered;
+            public float OrderAge;
             public int Calls;
         }
     }

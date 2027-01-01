@@ -137,6 +137,92 @@ namespace Game.Impact.Tests
             }
         }
 
+        /// <summary>He is in the middle of something long. The swipe waits for him, however long that takes, and his Arts comes after it.</summary>
+        [Test]
+        public void ABusyHeroLosesNoSwipe()
+        {
+            var stage = Ready(ArtsStage.Giant, 4, 300_000);
+            var started = new List<ActionSlot>();
+            stage.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < stage.Fight.Events.Count; i++)
+                    if (stage.Fight.Events[i] is { Type: BattleEventType.ActionStarted, Source: 1 } e && ImpactRows.IsArts((ActionSlot)e.Kind)) started.Add((ActionSlot)e.Kind);
+            };
+            for (var k = 0; k < 3; k++)
+            {
+                stage.Flick(1);
+                stage.Next();
+            }
+            for (var k = 0; k < 600 && started.Count == 0; k++) stage.Next();
+            Assert.That(started, Is.EqualTo(new[] { ActionSlot.SuperArts }));
+            stage.Fill(1, 100_000);
+            stage.Flick(1);
+            stage.Next();
+            Assert.That(stage.Hands.Waits(1), "he is busy, and his swipe is kept");
+            for (var k = 0; k < 60 * 15 && started.Count < 2; k++) stage.Next();
+            Assert.That(started, Is.EqualTo(new[] { ActionSlot.SuperArts, ActionSlot.Arts }));
+        }
+
+        /// <summary>
+        /// In a fight together the server can refuse an Arts, because his skill began a moment before the order came, and nobody tells us. He stood poised until his next one, and that had no cut-in.
+        /// </summary>
+        [Test]
+        public void ARefusedArtsLetsHimGo([Values] bool comes)
+        {
+            var server = new Late(comes ? 9 : int.MaxValue);
+            var stage = new ArtsStage(ArtsStage.Giant, 6, source: server);
+            for (var k = 0; k < 200; k++) stage.Next();
+            stage.Fill(1, 100_000);
+            var (dropped, started) = (0, 0);
+            stage.Hands.Dropped += _ => dropped++;
+            stage.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < stage.Fight.Events.Count; i++)
+                    if (stage.Fight.Events[i] is { Type: BattleEventType.ActionStarted, Source: 1 } e && ImpactRows.IsArts((ActionSlot)e.Kind)) started++;
+            };
+            stage.Flick(1);
+            stage.Next();
+            Assert.That(stage.Show.Casting.Casts(1) && stage.Fight.Figures[1].Poised != null, "he answers at once");
+            for (var k = 0; k < 60 * 5; k++) stage.Next();
+            Assert.That((started, dropped), Is.EqualTo(comes ? (1, 0) : (0, 1)));
+            if (comes) return;
+            Assert.That(stage.Show.Casting.Casts(1), Is.False);
+            Assert.That(stage.Fight.Figures[1].Poised, Is.Null);
+            server.Delay = 9;
+            stage.Fill(1, 100_000);
+            stage.Flick(1);
+            stage.Next();
+            Assert.That(stage.Show.CutIn.IsOn && stage.Show.CutIn.Unit == 1, "and the next one has its cut-in");
+        }
+
+        /// <summary>A server that hears every order so many ticks later.</summary>
+        private sealed class Late : IFightSource
+        {
+            private readonly List<(int At, BattleInput Input)> _under = new List<(int, BattleInput)>();
+            private readonly List<BattleInput> _inputs = new List<BattleInput>();
+            private float _time;
+
+            public Late(int delay) => Delay = delay;
+
+            public int Delay { get; set; }
+            public int Tick => (int)(_time * SimInfo.TicksPerSecond);
+            public IReadOnlyList<BattleInput> Inputs => _inputs;
+            public ulong? HashAfter(int tick) => null;
+            public void Begins(Fight fight) { }
+            public void Differs(int tick) => throw new InvalidOperationException("tick " + tick);
+            public void Press(BattleInput input)
+            {
+                if (Delay < 1000) _under.Add((Tick + Delay, input));
+            }
+
+            public void Pass(float seconds)
+            {
+                _time += seconds;
+                foreach (var (_, one) in _under.Where(u => u.At <= Tick)) _inputs.Add(new BattleInput(Tick + 1, one.PlayerSlot, one.UnitSlot, one.Action, one.TargetSlot));
+                _under.RemoveAll(u => u.At <= Tick);
+            }
+        }
+
         internal static ArtsStage Ready(string place, ulong seed, int gauge, CutInMode mode = CutInMode.Full)
         {
             var stage = new ArtsStage(place, seed, mode: mode);

@@ -25,4 +25,6 @@
 
 **Must-hold:** 3, 5
 
+**Not met to the letter:** Of point 3: with the ways of T-259 a caster is hidden by more than 15% in 10.9% of the pictures (27.1% on main before). Of 1,000 paintings that were called 35 are never seen, most of them u14 and u05 (91 on main before). Both go to T-264.
+
 **Notes:** The person played the real app on 1 January 2027: the swipe feels horrible, heroes overlap themselves on each other's abilities, nothing is in flow. The overlap as such is wanted: several abilities at once stay possible. Real delay and real smoothness only Unity and a phone can show.
