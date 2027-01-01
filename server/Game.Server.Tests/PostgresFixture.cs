@@ -10,6 +10,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     private string _home = "";
     private TestServer? _server;
     private StuckWatch? _stuck;
+    private StoodWatch? _stood;
 
     /// <summary>The database most tests share. They do not disturb each other: every test makes its own players.</summary>
     public string Shared { get; private set; } = "";
@@ -19,6 +20,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        _stood = new StoodWatch();
         // setsid: a Ctrl-C or a time limit that ends the tests must not end the script before it has cleaned up.
         var start = new ProcessStartInfo("bash")
         {
@@ -55,6 +57,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         if (_server is not null) await _server.DisposeAsync();
         if (_stuck is not null) await _stuck.DisposeAsync();
         NpgsqlConnection.ClearAllPools();
+        _stood?.Dispose();
         if (_postgres is null) return;
         _postgres.StandardInput.Close();
         await _postgres.WaitForExitAsync();
