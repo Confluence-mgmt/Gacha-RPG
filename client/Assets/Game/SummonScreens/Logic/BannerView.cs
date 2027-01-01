@@ -35,6 +35,9 @@ namespace Game.SummonScreens
         /// <summary>The stage: wider than a phone, so that a tablet has no edge either.</summary>
         private const float Wide = 1440, Top = 523, Bottom = 1506;
 
+        /// <summary>How high the stage is on the glass the pages are drawn for. A taller one shows more ground.</summary>
+        public const float StageHigh = Bottom - Top;
+
         private const string New = "Stage/", Old = "Before/", Swipe = "Stage";
 
         /// <summary>Set by the feature that brings it, by a test in the test. Null: the place stays free.</summary>
