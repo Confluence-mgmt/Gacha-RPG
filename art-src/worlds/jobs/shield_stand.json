@@ -1,0 +1,23 @@
+{
+ "kind": "still",
+ "unit": "en_shield",
+ "name": "stand",
+ "prompt": "True pixel art: one battle figure of a game for phones, a grid of 256 by 256 large flat squares, seen from the side and a little from the front. It faces RIGHT.\nPicture 1 is a rough plan of colored blocks. It says only the size, the place, the proportions and the direction: copy these exactly, the feet on the same line, nothing larger and nothing smaller, and redraw every part as a finished figure. Picture 2 is another figure of the same game. Take from it only the finish: the size of the squares, the dark outline one square wide, three clear steps of shading for each material, few calm shapes. Take nothing else from it: no face, no hair, no clothes, no weapon.\nThe figure: a stocky siege soldier behind a tower shield as high as his chin, a dark iron kettle hat with a round bowl and a broad flat crimson brim, a crimson cloth around the neck, the face in shadow with one orange slit of eyes under the brim, dark padded coat with a crimson front and a black belt, one crimson shoulder plate, heavy boots with heel and toe, a short mace in the hand at the left, its steel head has four broad blunt flanges around a short core and lies wholly inside the picture. That hand is a closed fist in a dark grey glove, thumb and four fingers wrap all around the black handle. One real man, no doll, no ball joints, no stacked tubes: the upper arm is thick, the wrist narrow with a cuff. The shield is crimson steel with a dark frame and one broad stripe of red hot orange down its middle.\nThe pose: the soldier stands braced behind his shield and looks over its edge to the right. the shield stands upright on the ground at the right, the mace hangs low at the left. feet wide apart and flat on the ground, hips low behind the shield.\nLight comes from above and a little from the left. It must be read at once when it is small and on a dark ground: the large shapes are lighter than black and a thin lighter edge lies just inside the outline.\nEvery square is one flat color, hard edges, no blur, no half squares, at most 40 colors. The background stays the flat green of picture 1 everywhere.\nNo light and no effects: no glow around it, no flame that leaves the body, no smoke, no sparks, no slash, no trail, no shadow on the ground, no ground, no text.",
+ "references": [
+  "art-src/units/en_shield/still/guide_3/guide_3.png",
+  "art-src/units/u01/still/battle/level-0-4/generated.png"
+ ],
+ "model": "google/nano-banana-3/edit",
+ "resolution": "2K",
+ "shape": "1:1",
+ "trial": "motion",
+ "level": 0,
+ "drawings": [
+  {
+   "name": "stand",
+   "shows": "the soldier stands braced behind his shield and looks over its edge to the right",
+   "weapon": "the shield stands upright on the ground at the right, the mace hangs low at the left",
+   "stands": "feet wide apart and flat on the ground, hips low behind the shield"
+  }
+ ]
+}

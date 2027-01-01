@@ -15,6 +15,7 @@ namespace Game.ShopScreens
         public const string NewIn = "shop.new_in";
         public const string SoldOut = "shop.sold_out";
         public const string Thing = "shop.thing";
+        public const string Which = "shop.which";
         public const string AndMore = "shop.and_more";
         public const string Buy = "shop.buy";
         public const string Pay = "shop.pay";

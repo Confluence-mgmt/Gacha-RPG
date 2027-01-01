@@ -46,8 +46,15 @@ namespace Game.Impact.Tests
             }
         }
 
+        /// <summary>For the drawn enemies, who read the fight itself. Null: they stay plain shapes.</summary>
+        public Fight? Fight { get; set; }
+
+        /// <summary>The knights of this stage are captains.</summary>
+        public bool HasCaptain { get; set; }
+
         public bool Put(Glass glass, Figure figure, FigurePlace place, double time, ((float Right, float Up) Aside, int Shade, float Alpha)? flat)
         {
+            if (_isWhole && Enemy(glass, figure, place, time, flat)) return true;
             var isGiant = PaintedGiant.StandsFor(figure);
             var hero = _isWhole && !figure.IsEnemy ? Hero(figure.Id) : null;
             if (!isGiant && hero == null) return false;
@@ -92,6 +99,31 @@ namespace Game.Impact.Tests
 
             (float, float, float, float) Shaded((float Red, float Green, float Blue, float Alpha) seen) => flat is not { } one ? (seen.Red, seen.Green, seen.Blue, seen.Alpha * opacity)
                 : (Glass.Linear(FilmColor.PartOf(one.Shade, 0)), Glass.Linear(FilmColor.PartOf(one.Shade, 1)), Glass.Linear(FilmColor.PartOf(one.Shade, 2)), seen.Alpha * one.Alpha);
+        }
+
+        /// <summary>One enemy in his own drawings, as BattleView/EnemyLook shows him. False: he has none.</summary>
+        private bool Enemy(Glass glass, Figure figure, FigurePlace place, double time, ((float Right, float Up) Aside, int Shade, float Alpha)? flat)
+        {
+            if (Fight == null || !figure.IsEnemy || EnemyFigures.BodyOf(figure.Id) is not { } body) return false;
+            if (body == EnemyBody.Knight && HasCaptain) body = EnemyBody.Captain;
+            var file = Path.Combine(Fights.Project, "client/Assets/Art/Enemies/Resources", EnemyFigures.PictureOf(body, figure.Unit.Config.Element) + ".png");
+            if (!File.Exists(file)) return false;
+            var picture = Known.GetOrAdd(file, _ => Image.OfFile(file));
+            var late = time - figure.Late;
+            var opacity = figure.OpacityAt(late);
+            var (pose, forward, high) = EnemyMoves.Of(Fight, figure, body, figure.Pose, (float)Math.Max(0, late - figure.PoseSince));
+            var (left, top) = EnemyFigures.CellOf(pose);
+            var way = place.Flipped ? 1 : -1;
+            float x = place.X + figure.AsideX + (flat?.Aside.Right ?? 0) + (way * forward * FieldLayout.ArtPixel), y = place.FeetY + figure.AsideY - (flat?.Aside.Up ?? 0) - (high * FieldLayout.ArtPixel);
+            glass.Put((right, up) =>
+            {
+                int column = EnemyFigures.FeetX + (int)Math.Floor(right * way / FieldLayout.ArtPixel), row = EnemyFigures.FeetY - 1 - (int)Math.Floor(up / FieldLayout.ArtPixel);
+                if (column < 0 || column >= EnemyFigures.CellWide || row < 0 || row >= EnemyFigures.CellHigh) return default;
+                var (red, green, blue, there) = picture.Pixel(left + column, top + row);
+                if (flat is { } one) return (Glass.Linear(FilmColor.PartOf(one.Shade, 0)), Glass.Linear(FilmColor.PartOf(one.Shade, 1)), Glass.Linear(FilmColor.PartOf(one.Shade, 2)), there * one.Alpha);
+                return (red, green, blue, there * opacity);
+            }, (float)Math.Round(x), (float)Math.Round(y), 480, figure.Unit.Index);
+            return true;
         }
 
         private static Image? Hero(string unit)

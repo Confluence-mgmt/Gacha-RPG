@@ -57,6 +57,9 @@ namespace Game.Impact.Tests
         /// <summary>The place of the fight and its painted giant (T-214). Null: the plain ground, which is what all limits were measured on first.</summary>
         public IPaintedGlass? Painted { get; set; }
 
+        /// <summary>Whoever strikes stands before whom he strikes, as in the app (BodyShot.Order). For pictures to look at: what is measured keeps the rows alone.</summary>
+        public bool HasOrderOfBlows { get; set; }
+
         /// <summary>2: only every second pixel of every second row, for whoever looks at no other ones.</summary>
         public int Every { get; set; } = 1;
 
@@ -85,7 +88,7 @@ namespace Game.Impact.Tests
             Painted?.PutPlace(this, _layout);
             for (var i = 0; i < ImpactShow.BehindTheFigures && !isBare; i++) Put(show.Field[i]);
             var time = _fight.Clock.Time;
-            var figures = _fight.Figures.Where(f => f.OpacityAt(time - f.Late) > 0).OrderBy(f => _fight.Place(_layout, f).Order).ToArray();
+            var figures = _fight.Figures.Where(f => f.OpacityAt(time - f.Late) > 0).OrderBy(f => _fight.Place(_layout, f).Order + (HasOrderOfBlows ? bodies?.Of(f.Unit.Index)?.Order ?? 0 : 0)).ToArray();
             foreach (var figure in figures)
             {
                 var place = _fight.Place(_layout, figure);

@@ -186,12 +186,21 @@ namespace Game.BattleOverlay
                 float wide = ink.Width * n.Group.Scale, high = ink.Height * n.Group.Scale;
                 var y = n.Kind == NumberKind.Total ? layout.BandTop - TotalOver
                     : !figure.IsEnemy ? place.HeadY - high - OverHead
-                    : place.HeadY + place.Height * (figure.IsGiant ? .45f : Overlay.HeadHigh);
+                    : Math.Max(place.HeadY, place.FeetY - place.Height) + place.Height * (figure.IsGiant ? .45f : Overlay.HeadHigh); // on his body, however high his comb is
                 y += n.Kind == NumberKind.Healed ? -Math.Min(Moves, Rises * life) : n.Kind == NumberKind.Total ? 0 : Math.Min(Moves, Falls * life);
                 if (!n.HasRow) (n.HasRow, n.Row) = (true, RowFor(n, figure.IsEnemy ? ColumnDown : ReachUp));
                 y += figure.IsEnemy ? n.Row : -n.Row; // down his body, and up from our heads
                 n.Wants = new Box(place.X - wide / 2, y, wide, high);
+                n.Longer = Longer(figure, place);
             }
+        }
+
+        /// <summary>So far his drawing goes beyond the half of a usual body: beside a dog's shoulder or rump a number is still his.</summary>
+        private static float Longer(Figure figure, in FigurePlace place)
+        {
+            if (!figure.IsEnemy || EnemyFigures.BodyOf(figure.Id) is not { } body) return 0;
+            var (back, front) = EnemyFigures.EdgesOf(body, EnemyPose.Stand);
+            return Math.Max(0, (Math.Min(back, front) * place.Scale) - (place.Width / 2));
         }
 
         /// <summary>
@@ -220,7 +229,7 @@ namespace Game.BattleOverlay
                 var side = Math.Max(0, FromEdge - next.Wants.Width / 2 - all.X);
                 board.All = new Box(all.X + side, all.Y, all.Width - 2 * side, all.Height);
                 if (next.Kind != NumberKind.Total && !next.Berth.Stands(board, next.Wants)) Climb(next, board);
-                if (next.Berth.Put(board, next.Wants, now) is { } box)
+                if (next.Berth.Put(board, next.Wants, now, next.Longer) is { } box)
                 {
                     next.Seen = box;
                     var ink = next.Ink;
@@ -488,6 +497,7 @@ namespace Game.BattleOverlay
 
             /// <summary>On the glass: where it wants to be, and where it was seen last.</summary>
             public Box Wants, Seen;
+            public float Longer;
             public bool IsPut, GaveWay;
             public Berth Berth { get; } = new Berth(ReachAside, ReachUp, ReachDown, false);
 

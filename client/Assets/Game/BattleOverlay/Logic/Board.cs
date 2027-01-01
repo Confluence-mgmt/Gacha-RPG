@@ -61,26 +61,27 @@ namespace Game.BattleOverlay
         }
 
         /// <param name="spares">Nothing that is spared either.</param>
-        public bool IsFree(Box box, float air = Air / 2, bool spares = false) => FreeOf(box, air, spares);
+        public bool IsFree(Box box, float air = Air / 2, bool spares = false) => FreeOf(box, air, spares ? _sparedCount : 0);
 
         /// <summary>The nearest free place, for whoever cannot stay where he wants to be. False: there is none.</summary>
         /// <param name="near">Its middle stays in here, or nobody knows any more whose it is.</param>
-        public bool Find(Box wants, Box near, out float x, out float y)
+        /// <param name="mustSpare">Rather no place than one over something that is spared.</param>
+        public bool Find(Box wants, Box near, out float x, out float y, bool mustSpare = false)
         {
             var at = Inside(wants);
-            return Find(at, near, true, out x, out y) || Find(at, near, false, out x, out y);
+            return Find(at, near, _sparedCount, out x, out y) || (!mustSpare && Find(at, near, 0, out x, out y));
         }
 
         public Box Inside(Box box) => box.Moved(Math.Max(_all.X, Math.Min(_all.Right - box.Width, box.X)) - box.X, Math.Max(_all.Y, Math.Min(_all.Bottom - box.Height, box.Y)) - box.Y);
 
         /// <summary>Whatever is moved as little as can be ends beside something: so only the edges of the others are looked at.</summary>
-        private bool Find(Box wants, Box near, bool spares, out float x, out float y)
+        private bool Find(Box wants, Box near, int spares, out float x, out float y)
         {
             int xs = 0, ys = 0;
             Add(_xs, ref xs, wants.X, wants.Width, near.X, near.Right, _all.X, _all.Right);
             Add(_ys, ref ys, wants.Y, wants.Height, near.Y, near.Bottom, _all.Y, _all.Bottom);
             var around = near.Grown(Math.Max(wants.Width, wants.Height));
-            for (var i = 0; i < _count + (spares ? _sparedCount : 0); i++)
+            for (var i = 0; i < _count + spares; i++)
             {
                 var other = i < _count ? _taken[i] : _spared[i - _count];
                 if (other.Right < around.X || other.X > around.Right || other.Bottom < around.Y || other.Y > around.Bottom) continue;
@@ -111,11 +112,11 @@ namespace Game.BattleOverlay
             if (at + (size / 2) >= from && at + (size / 2) <= until && at >= first && at + size <= last) to[count++] = at;
         }
 
-        private bool FreeOf(Box box, float air, bool spares)
+        private bool FreeOf(Box box, float air, int spares)
         {
             for (var i = 0; i < _count; i++)
                 if (Meets(box, _taken[i], air)) return false;
-            for (var i = 0; spares && i < _sparedCount; i++)
+            for (var i = 0; i < spares; i++)
                 if (Meets(box, _spared[i], air)) return false;
             return true;
         }
@@ -130,13 +131,14 @@ namespace Game.BattleOverlay
         private const double WaitsTicks = 10;
 
         private readonly float _aside, _up, _down;
-        private readonly bool _goesBack;
+        private readonly bool _goesBack, _leavesFaces;
         private float _x, _y;
         private double _freeSince;
 
         /// <param name="aside">So far it may be from where it wants to be, or nobody knows any more whose it is.</param>
         /// <param name="goesBack">It belongs to its own place, as a name over a head. A number stays where it is read.</param>
-        public Berth(float aside, float up, float down, bool goesBack) => (_aside, _up, _down, _goesBack) = (aside, up, down, goesBack);
+        /// <param name="leavesFaces">It also goes when a face comes under it: the name of an enemy is there as long as the fight, and whoever strikes him stands under it. What is soon gone stays.</param>
+        public Berth(float aside, float up, float down, bool goesBack, bool leavesFaces = false) => (_aside, _up, _down, _goesBack, _leavesFaces) = (aside, up, down, goesBack, leavesFaces);
 
         public bool IsPlaced { get; private set; }
 
@@ -146,7 +148,9 @@ namespace Game.BattleOverlay
         public bool Stands(Board board, Box wants) => IsPlaced && board.IsFree(board.Inside(wants.Moved(_x, _y)));
 
         /// <summary>It is where it wants to be, or keeps its distance from there, or finds another place. Null: there is none, and it gives way.</summary>
-        public Box? Put(Board board, Box wants, double now)
+        /// <param name="longer">So much further aside it may be, because he to whom it belongs is longer than usual.</param>
+        /// <param name="lower">So much further down it may go to leave a face.</param>
+        public Box? Put(Board board, Box wants, double now, float longer = 0, float lower = 0)
         {
             var own = board.Inside(wants);
             var isAway = _x != 0 || _y != 0;
@@ -160,10 +164,17 @@ namespace Game.BattleOverlay
                     return Take(board, own);
                 }
             }
-            var near = new Box(own.MiddleX - _aside, own.MiddleY - _up, 2 * _aside, _up + _down);
+            var near = new Box(own.MiddleX - _aside - longer, own.MiddleY - _up, 2 * (_aside + longer), _up + _down);
             var at = board.Inside(wants.Moved(_x, _y));
-            if (IsPlaced && near.Holds(at.MiddleX, at.MiddleY) && board.IsFree(at)) return Take(board, at);
-            if (!board.Find(at, near, out var x, out var y)) return null;
+            if (IsPlaced && new Box(near.X, near.Y, near.Width, near.Height + lower).Holds(at.MiddleX, at.MiddleY) && board.IsFree(at, spares: _leavesFaces)) return Take(board, at);
+            float x, y;
+            if (_leavesFaces)
+            {
+                // Beside the face, else under his feet, else where it stands: it is never away because of a face.
+                var low = new Box(near.X, near.Y, near.Width, near.Height + lower);
+                if (!board.Find(at, near, out x, out y, true) && !board.Find(at, low, out x, out y, true) && !board.Find(at, near, out x, out y)) return null;
+            }
+            else if (!board.Find(at, near, out x, out y)) return null;
             (_x, _y, _freeSince) = (x - wants.X, y - wants.Y, now);
             return Take(board, new Box(x, y, wants.Width, wants.Height));
         }

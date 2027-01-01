@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Game.Menu;
 using Game.UiKit;
 using Game.UiKit.Tests;
 using Newtonsoft.Json.Linq;
@@ -53,6 +54,21 @@ namespace Game.Client.Tests
             bool Fits((string Screens, string Fault, string Why) known, string fault) => Regex.IsMatch(fault.Split(' ')[0], known.Screens) && Regex.IsMatch(fault, known.Fault);
             CollectionAssert.IsEmpty(faults.Where(f => !Known.Any(k => Fits(k, f))));
             CollectionAssert.IsEmpty(Known.Where(k => pages.Any(p => Regex.IsMatch(p.Name.Split(' ')[0], k.Screens)) && !faults.Any(f => Fits(k, f))).Select(k => k.Screens), "not needed any more, take it out");
+        }
+
+        /// <summary>The pages after a fight bring their ground themselves, so QuietGroundTests cannot ask them for it. They are to be read: the dark and soft one, over all of the glass.</summary>
+        [Test]
+        public async Task ResultsLieOnTheQuietGround()
+        {
+            var seen = 0;
+            foreach (var test in EveryPage.Tests().Select(t => (MethodInfo)t.Arguments[0]!).Where(t => EveryPage.FeatureOf(t) == "Results"))
+                foreach (var page in (await EveryPage.Of(test, false)).Values.Where(p => p.Name.StartsWith("Results-", StringComparison.Ordinal) && !p.Name.StartsWith("Results-stop ", StringComparison.Ordinal)))
+                {
+                    var grounds = page.Pieces.Where(p => p.Kind == PieceKind.Picture && p.Cover && p.Box.Width >= page.Glass.Width && p.Box.Height >= page.Glass.Height).Select(p => p.Picture).Distinct().ToArray();
+                    CollectionAssert.AreEqual(new[] { MenuPage.QuietGround }, grounds, page.Name);
+                    seen++;
+                }
+            Assert.GreaterOrEqual(seen, 30);
         }
 
         /// <summary>As the four heroes were before: each wider than his place.</summary>
