@@ -146,6 +146,18 @@ namespace Game.Impact
             }
         }
 
+        /// <summary>
+        /// Who throws has to have caught up before the next one leaves his hand, but for a tick. With eight blows in a row one hold came on top of the other, until what he threw was seen in one picture, still in his hand,
+        /// and had struck in the next (T-264).
+        /// </summary>
+        private float LongestFor(int figure, float loses)
+        {
+            var unit = _fight.Figures[figure].Unit;
+            if (unit.Config.Movement.Style is MovementStyle.Melee or MovementStyle.Dash || unit.Action.Phase != ActionPhase.Performing || unit.RunningAction is not { } does || unit.Action.NextHit >= does.Hits.Length) return float.PositiveInfinity;
+            var left = does.Hits[unit.Action.NextHit].AtTick - (_fight.State.Tick - unit.Action.StartTick);
+            return Math.Max(0, ((left * CatchesUp) + 1 - _fight.Figures[figure].Late) / (loses + CatchesUp));
+        }
+
         /// <summary>The time of the clock has passed: who lags, catches up. Before the figures are drawn.</summary>
         public void Pass()
         {
@@ -281,7 +293,7 @@ namespace Game.Impact
         private void Stop(int figure, StrikeRules row)
         {
             if (figure < 0) return;
-            _stop[figure] = Math.Max(_stop[figure], row.FreezeMs / TickMs);
+            _stop[figure] = Math.Max(_stop[figure], Math.Min(row.FreezeMs / TickMs, LongestFor(figure, 1 - (row.SlowBp / 10_000f))));
             _speed[figure] = row.SlowBp / 10_000f;
         }
 

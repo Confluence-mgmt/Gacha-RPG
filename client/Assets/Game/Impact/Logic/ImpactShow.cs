@@ -908,7 +908,7 @@ namespace Game.Impact
                 _guard.Change();
                 _dark = _aim = 0;
             }
-            var drawn = ReducedFlashes ? _dark == 0 || wanted > 0 || isSheet ? 1 : _drawn : isSheet ? SheetCovers : IsFlooded || _isFlood ? FloodIsDrawn / Math.Max(_dark, FloodCovers) : _dark == 0 || wanted > 0 ? PlainCovers : _drawn; // also where the dark was deeper before, and has no room to get lighter yet
+            var drawn = ReducedFlashes ? _dark == 0 || wanted > 0 || isSheet ? 1 : _drawn : isSheet ? SheetCovers : IsFlooded || _isFlood ? FloodIsDrawn / Math.Max(_dark, FloodIsDrawn) : _dark == 0 || wanted > 0 ? PlainCovers : _drawn; // also where the dark was deeper before, and has no room to get lighter yet
             _drawn = _dark == 0 ? drawn : drawn > _drawn ? Math.Min(drawn, _drawn + (seconds / SheetDarkIn)) : Math.Max(drawn, _drawn - (seconds / SheetDarkIn));
             var layout = _layout!;
             HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight + FieldLayout.GoesOnBelow - FieldLayout.GoesOnAbove) / 2, layout.Width + (2 * FieldLayout.GoesOnBeside),

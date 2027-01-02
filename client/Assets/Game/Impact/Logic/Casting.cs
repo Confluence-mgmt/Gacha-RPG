@@ -469,7 +469,8 @@ namespace Game.Impact
                 (next, soonest, isArts) = (i, left, arts);
             }
             // Between the blows of an Arts and between two of them nobody runs through with a plain attack: he strikes from his place.
-            if (!isArts && Lead >= 0 && figures[Lead].Unit.Alive && _seats[Lead].Casts) next = Lead;
+            // After his last one, with nobody waiting, the field is free again: who strikes then has the time to go there.
+            if (!isArts && Lead >= 0 && figures[Lead].Unit.Alive && _seats[Lead].Casts && (HasQueue || BattleOverlay.Climax.LastLeft(_fight, figures[Lead].Unit) != null)) next = Lead;
             if (Lead >= 0 && figures[Lead].Unit.Alive)
             {
                 if (next == Lead) _leadStays = Stays;
