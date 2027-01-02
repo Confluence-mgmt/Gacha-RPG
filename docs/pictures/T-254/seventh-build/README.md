@@ -1,6 +1,6 @@
 # The seventh build, 2 January 2027: fifteen minutes from a fresh install
 
-Build `a6c67350` (robot run 53294181442), 1080x2400. Times are of the whole play. First part; taps and double taps follow.
+Build `a6c67350` (robot run 53294181442), 1080x2400. Times are of the whole play. The fight at 2x by hand and the rest of the double taps follow.
 
 **Nowhere stuck in 15 min 40 s.** Home after 6 min 9 s, then 1-4 to 1-9 with Auto at 1x, with the story read, a weapon enhanced and the missions claimed. All fights won. No exception in the app's log. Gold and crystals agree with the pages each time. [The walk as a list](walk.md).
 
@@ -18,3 +18,19 @@ Known and already in repair, seen again: one empty picture after a cut-in at 1x,
 
 - The equipment page fills the tall phone: figures large and low, with the values under them.
 - The weapon list has its free places down the page, and no large sky with a foreign banner in it.
+
+## Taps
+
+**"Continue" 20 times at 20 different moments, also while Home slides: none lost.** 13 double taps on Continue, Quests, Missions, Town and Gifts: the second tap did nothing wrong.
+
+**A swiped Arts can be lost without a word.** In the fight with the giant (1-10, 1x, Auto off) 11 of 12 swipes of a ready Arts came. The twelfth did not, and the player has seen its painting ([pictures](04-arts-erased-by-a-tap.jpg)):
+
+| Time | What happened |
+|---|---|
+| 1142.60, 1142.70 | Pell and Sable are swiped, both are ready |
+| 1143.1 | Sable's painting "Bitter Brew" comes. Her Arts waits until Pell has struck |
+| 1143.93 | A tap on Sable's card, for her skill. Her skill comes |
+| 1144 to 1147 | Pell's Arts is over, and Sable does nothing. Her sign "Arts" is still lit, no shake of the card, no word |
+| 1147.07 | Swiped again: the painting comes a second time, and now her Arts too |
+
+The cause is in `Hands.Wish`: "The newest one counts: whoever taps again has changed his mind." That was right when an Arts went out at once. Now Arts wait for each other (`IsItsTurn`), after their painting, for up to some seconds. Whoever swipes all and goes on tapping cards, as one does in this kind of game, erases those that wait. The card does not even shake, for old and new wish have the same place. A way out: a tap for a skill never erases an Arts that has been called; the Arts goes first.
