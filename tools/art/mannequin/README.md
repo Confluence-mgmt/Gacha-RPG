@@ -37,11 +37,16 @@ One unit is ten centimetres. x goes to her left (right in the picture), y up, z 
 
 The face has to be free and lit: rays from chin, jaw, mouth, cheeks and eyes to the lens and to the main light, against arms, hands, plate, collar and sword. `draw` sends them once more against everything that is drawn, hair too: a spot of 1.2 cm (12 mm to each side) around chin, mouth, cheeks and each eye has to be free. `check` does not know the hair.
 
+**What a painter copies has to be seen** (T-263, R122). Three numbers ask it of every arm whose elbow and wrist lie in the picture: `forearm seen` (its length in the picture against the upper arm), `elbow seen` (the bend in the picture) and `forearm in sight` (not covered by the other arm).
+Kaeda's Super Arts was sound in space and was painted wrongly twice: .73, 32 degrees and .44. It is kept as `tests/u01_super_refused.json` and has to stay refused. Nine variants in three rounds, each judged by somebody who did not pose: `docs/pictures/T-263/super-poses-round-1.jpg` to `-3.jpg`. Taken: E2.
+A drawn bow points at the lens and would fail the first one: whoever poses an archer has to settle that first.
+
 The AAOS ranges for neck, spine and hip were read in the excerpt of a search only; the pages did not open. Whoever needs them exactly looks them up again.
 
 **What it does not see.** Look at these yourself, enlarged:
 
 - whether a pose is beautiful, or says what it should; whether she could stand like this without falling
+- thumbs behind a grip, and whether a hand looks as if it gripped hard: the judges of T-263 saw the upper hand as a little loose
 - clothes: coat, hair or collar that run through each other, through the sword or an arm. Only sword and body are measured (sword against clothes: in the test with Blender, for Kaeda's three)
 - the two hands and the two arms against each other, and shins against anything but the other leg
 - the fingers of a hand that grips: they close around the shaft and lie behind it, so the lens may see none of a finger. Count the digits yourself. A hand laid on the hip is measured: bend, difference between neighbours, and how much of each of the five the lens sees
@@ -60,6 +65,8 @@ Only a sword can be drawn. The hands for a bow and a shield work and are tested;
 ![Black shapes](pictures/kaeda_shapes.png)
 
 Arts, True Arts, Super Arts. A fresh judge who knew nothing of the game read this set (28 December) as "relaxed, cocky and sure of itself", "stern and composed" and "tense, either about to strike or posing in triumph". All three were told apart. Most alike, "by a small margin": Arts and Super Arts, because the sword lies at nearly the same slant; the hand on the hip and the wind part them. Super Arts was the most violent; the other two were "close", True Arts the calmer one.
+
+Super Arts was posed anew after that (T-263). Three more judges, one for each round, read its sword in the shape at once; the arms are one lump in every shape.
 
 Known and accepted: in the shape of True Arts the judge saw no weapon and no hands, because they lie before the body. Colour and light of the painted picture have to carry it: the blade brighter than coat and trousers, the hands apart from the chest.
 

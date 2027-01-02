@@ -16,12 +16,12 @@ namespace Game.Impact.Tests
     {
         private static readonly ActionSlot[] Levels = { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts };
 
-        /// <summary>Kaeda has her Arts. Her other two are painted when the person has approved the plan, and nothing stands in for them.</summary>
+        /// <summary>All ten have all three. Kaeda's are three paintings of her own (T-263).</summary>
         [Test]
         public void EveryHeroHasACutIn([ValueSource(typeof(Paintings), nameof(Paintings.Heroes))] string unit)
         {
             var book = Paintings.Of(unit);
-            foreach (var level in Levels) Assert.AreEqual(unit != "u01" || level == ActionSlot.Arts, book.Of(level) != null, $"{unit} {level}");
+            foreach (var level in Levels) Assert.IsNotNull(book.Of(level), $"{unit} {level}");
             var record = JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, $"client/Assets/Art/Units/{unit}/asset.json")));
             Assert.IsNotNull(record["showcases"], "law 8: where it comes from");
             foreach (var file in book.Files) StringAssert.Contains(file, record["showcases"]!["where"]!.ToString());
@@ -114,6 +114,21 @@ namespace Game.Impact.Tests
                 }
             }
             Assert.IsEmpty(wrong, string.Join("; ", wrong));
+        }
+
+        /// <summary>Kaeda's trueArts and superArts have clear room below her, so that her sword is seen over the bar of the name (T-263). Where she ends, the bar is before it, on every glass and in every moment.</summary>
+        [Test]
+        public void KaedaEndsBehindTheBar([Values(0, 1, 2)] int phone, [Values("true", "super")] string step)
+        {
+            var foot = (float)JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, "client/Assets/Art/Units/u01/asset.json")))["showcases"]![step]!["foot"]!;
+            var reel = Reel("u01", step == "true" ? ActionSlot.TrueArts : ActionSlot.SuperArts, LayoutOf(phone));
+            for (float ms = 0; ms < reel.LengthMs; ms += 1000f / 60)
+            {
+                reel.At(ms);
+                var (hero, bar) = (reel.Over[CutInShow.PaintAt], reel.Over[CutInShow.BandAt]);
+                if (hero.Alpha <= 0) continue;
+                Assert.Greater(hero.Y + ((foot - .5f) * hero.Height), bar.Y - (bar.Height / 2), $"at {ms:0}");
+            }
         }
 
         /// <summary>Each file is the very one that the record of this hero names, so nobody wears another one's painting and none is lost. Without Git LFS the file is a note with the same sum in it.</summary>
@@ -232,7 +247,7 @@ namespace Game.Impact.Tests
             var hers = Paintings.Of("u01").Of(ActionSlot.Arts)!;
             Assert.AreEqual((1f, .485f, .19f), (hers.Near, hers.FaceX, hers.FaceY));
             Assert.IsTrue(hers.Sign == null && hers.Aura == null);
-            CollectionAssert.AreEqual(new[] { "showcase_arts_figure" }, Paintings.Of("u01").Files);
+            CollectionAssert.AreEqual(new[] { "showcase_arts_figure" }, hers.All.Select(l => l.File));
         }
 
         [TestCase("\"near\":9", "from 0.5 to 2.5")]

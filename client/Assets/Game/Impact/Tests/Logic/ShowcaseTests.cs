@@ -367,7 +367,7 @@ namespace Game.Impact.Tests
             foreach (var level in Levels)
             {
                 var hasOne = Paintings.Shipped().Of(level) != null;
-                Assert.AreEqual(level == ActionSlot.Arts, hasOne, "the other two are painted later (R95). When one comes, say so here");
+                Assert.IsTrue(hasOne, "three paintings of her own (T-263)");
                 var (with, without) = (new SheetStage("u01", 0, mode: CutInMode.Full), new SheetStage("u01", 0, mode: CutInMode.Full));
                 with.Show.Hang("u01", Paintings.Shipped());
                 without.Show.Hang("u02", Paintings.AllThree());
@@ -409,6 +409,7 @@ namespace Game.Impact.Tests
             var all = JObject.Parse(Paintings.Json);
             all["true"] = all["arts"]!.DeepClone();
             all["true"]!["layers"]![0]!["file"] = "not_there";
+            all.Remove("super"); // a book of two steps, whatever is shipped
             var book = ShowcaseBook.Read(all.ToString(), "u01");
             CollectionAssert.AreEquivalent(new[] { "showcase_arts_figure", "not_there" }, book.Files);
             book.Without("not_there");
@@ -431,7 +432,7 @@ namespace Game.Impact.Tests
                 foreach (var from in JObject.Parse(json).Descendants().OfType<JProperty>().Where(p => p.Name == "from").Select(p => (string)p.Value!))
                 {
                     Assert.IsTrue(File.Exists(Path.Combine(Fights.Project, from)), from);
-                    foreach (var refused in new[] { "showcase_super", "showcase_true_3", "showcase_true_layer" }) StringAssert.DoesNotContain(refused, from, "refused by R95 and R96");
+                    foreach (var refused in Enumerable.Range(2, 8).Select(n => $"showcase_super_{n}/").Concat(new[] { "showcase_super/", "showcase_super_layer", "showcase_super_10/level-0-1", "showcase_super_10/level-0-2", "showcase_true_3", "showcase_true_layer" })) StringAssert.DoesNotContain(refused, from, "refused by R95 and R96");
                 }
             }
         }

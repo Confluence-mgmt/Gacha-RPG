@@ -25,3 +25,46 @@
 **Must-hold:** 2
 
 **Notes:** Bought from one place only, and the ledger is pushed after each purchase. Two pull requests: first the opening of the tool, then the pictures. The words are made from the briefs; `art-src/u01/showcase/job.py` shows them. No Blender here, so the poses are cut from `tools/art/mannequin/pictures/kaeda.png`, the picture of the poses the person chose.
+
+**What was bought (1 January 2027):** four tries with Sunburst, 1.3822 dollars held of 2. All tries of Super Arts are used.
+
+| Picture | Verdict |
+|---|---|
+| `showcase_true_4/level-0-1` | Stands. One blind judge, enlarged: nothing serious in eyes, hands, joints. Small: the first judge saw the sword after hair and coat, two fresh ones on the red field both named it in the first second. Blade and coat are close in colour |
+| `showcase_super_10/level-0-1` | Refused: the rear arm has its elbow right at the cuff, its forearm is far too short |
+| `showcase_super_10/level-0-2` | Refused for the same fault, and for a patch like a bare navel under the buckle. So back to brief and pose: the third try is not spent on the same words |
+| `showcase_super_10/level-0-3` | Stands. New pose and words. Two blind judges: nothing serious; eyes, fingers, thumb, sword and legs sound. Small: the rear forearm still reads a little short, the guard touches the hair at the brow, the waist is narrower and the cuffs are slimmer than in the other two |
+
+**Cause:** in the grey pose the rear forearm is seen at .73 of the upper arm, and the painted cuff hides most of it.
+
+**True Arts in the app:** `art-src/u01/showcase/bought.py true` does all of it, without a model:
+- cuts her off the blue and ends the coat, which flew out of the painting, in a drawn hem
+- lays our own light over the blade as a layer of its own: an even glow through the shell, bright edges, shade beside it
+- sets her smaller with clear room below, for since T-264 the name lies on a closed bar that hid the blade
+- writes the lines in `showcase.json` and the record
+
+`test_bought_showcases.py` holds R120, each with its planted fault: no blue anywhere in her, nothing missing and nothing left over against the bought file, no light that begins, ends or is cut off hard, none in steps. The one hard line that is there, where the painting ends below, lies behind the bar of the name. Checked on the code of T-264.
+
+| First glance at the game picture, two fresh judges each | The sword in the first second |
+|---|---|
+| Framed as the others are | Neither |
+| Smaller, the whole blade over the bar | Neither: pale blade beside a pale coat |
+| The blade glows (this one) | Both |
+
+Still said by judges: the even glow round her looks a little like a sticker (that is the aura of all heroes, in Impact); guard, pommel and the two gold bands of the sword differ from the Arts picture; the name "Out of the Shell" is not explained by the picture. One of the ten judges of this painting was loosely reminded of a character of another game, the others named none.
+
+Joined with T-264 on main: the tests say that two steps have a painting, and `KaedaEndsBehindTheBar` holds that her lower edge is never seen.
+
+Pictures: `docs/pictures/T-263/`. The glass of the fight is drawn, 1080 x 1483 of a tall phone; the panel below it is not.
+
+**Super Arts in the app:** `bought.py super`. The glow round her flames was painted over blue and stayed behind as mauve smoke; it is taken out as light (`shining`), and the test plants that fault too. The whole sword is on the glass from pommel to tip on every screen, and her lower edge lies behind the bar.
+
+| The three in the fight, one fresh judge, in mixed order | |
+|---|---|
+| Same person | Yes, at once |
+| From calm to strong | Arts, True Arts, Super Arts; 95% sure of the strongest |
+| Super Arts on a small phone, another judge | The burning sword in the first second |
+
+Also said: the name "White Blade" beside an orange fire, few flecks below the bar, the aura a little like a sticker. These are names and effects of Impact, for all heroes.
+
+Pictures: `fight-three-steps.jpg`, `super-in-the-fight-tall.jpg`, `super-moments-and-screens.jpg`, `super-cut-light-and-dark.jpg`.
