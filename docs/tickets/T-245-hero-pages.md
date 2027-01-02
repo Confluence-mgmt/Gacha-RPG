@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, rules of growth
 
-**Blocked by:** T-244, T-265, T-267
+**Blocked by:** T-244, T-265, T-267, T-276
 
 **Done when:**
 1. Names of Skill, Arts, True Arts and Super Arts stand beside their plates -> `UnitPageTests.EveryAbilityHasItsName`; Ascended is a red plate (find 5)
@@ -29,5 +29,5 @@
 
 ## Left over from T-244
 
-- The old sword sign still stands for copies on the page of a limit break, in the reveal of a summon, in drops, gifts and the tutorial. Use the pictures of T-244 (`Things`) in all of them.
-- The banner of the forge has torn flames and a black left half.
+- (1 January: gone from every page of Equip, Units and the forge. Left are the gifts and missions of Home, Results and the reveal, which belong to T-273, T-274 and T-276.) The old sword sign still stands for copies on the page of a limit break, in the reveal of a summon, in drops, gifts and the tutorial. Use the pictures of T-244 (`Things`) in all of them.
+- ~~The banner of the forge has torn flames and a black left half.~~ Cut anew from the same picture, `docs/pictures/T-245/README.md`.

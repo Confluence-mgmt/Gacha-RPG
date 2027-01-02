@@ -59,7 +59,7 @@ namespace Game.FirstSession.Tests
             var there = Directory.GetDirectories(Path.Combine(PaperMenu.Repo, "client/Assets"), "Pictures", SearchOption.AllDirectories).Where(d => d.Replace('\\', '/').EndsWith("Resources/Looks/Plain/Pictures"))
                 .SelectMany(d => Directory.GetFiles(d, "*.png")).Select(Path.GetFileNameWithoutExtension).ToHashSet();
             foreach (var unit in PaperMenu.Config.Tables.UnitTable.All)
-                foreach (var picture in new[] { Things.Face(unit.Id), Things.Head(unit.Id), Things.Bust(unit.Id), Things.Figure(unit.Id), Things.Fighter(unit.Id) })
+                foreach (var picture in new[] { Things.Face(unit.Id), Things.Head(unit.Id), Things.Bust(unit.Id), Things.Figure(unit.Id) })
                     Assert.IsTrue(there.Contains(picture), unit.Id + ": " + picture);
         }
 

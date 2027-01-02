@@ -109,6 +109,63 @@ namespace Game.UiKit
         /// </summary>
         [JsonProperty("turn")] public float Turn;
 
+        /// <summary>
+        /// Whose button this is, where its id says only a place: the card of an item is "Card/3" and sells this very item, whoever lies there next. Never seen. A page sets it for everything that stands at a
+        /// place and can be another one a moment later (SaysTheSame).
+        /// </summary>
+        [JsonIgnore] public string? Means;
+
+        /// <summary>What its page is about now: the hero, the team, how many. The menu sets it for everything on the page (MenuPage.Target).</summary>
+        [JsonIgnore] public string? Target;
+
+        /// <summary>
+        /// One thing can go from one of these places to the other by itself, as an offer of Home from the lower card to the upper one. The finger that is down on it follows what it Means, and presses it where
+        /// it is by then. Null: it follows nothing.
+        /// </summary>
+        [JsonIgnore] public string? Follows;
+
+        /// <summary>Its second line is a time that runs down: that changes by itself, and the button stays what it is.</summary>
+        [JsonIgnore] public bool Runs;
+
+        /// <summary>Its picture is one of several drawings of the same figure, which breathes. Means says who it is.</summary>
+        [JsonIgnore] public bool Lives;
+
+        /// <summary>
+        /// A finger that came down on the one and lifts from the other has pressed what it saw (T-278): the same id, target, words, price and picture, and it was no more dull than now. "Ready" that became
+        /// "Start" is another button.
+        /// </summary>
+        public bool SaysTheSame(Element other) => (Id == other.Id && (Means != null || !IsAPlace(Id)) || Means != null && Follows != null && Follows == other.Follows)
+            && Target == other.Target && Part == other.Part && Means == other.Means && Text == other.Text && (Runs && other.Runs || Text2 == other.Text2) && Text3 == other.Text3 && Tag == other.Tag
+            && (Lives && other.Lives || Art == other.Art) && Icon == other.Icon && Same(Icons, other.Icons) && On == other.On && Leads == other.Leads && Tint == "off" == (other.Tint == "off");
+
+        /// <summary>"Card/3", "Rule/1/Drop": a number between two lines says a place and not who stands there.</summary>
+        public static bool IsAPlace(string id)
+        {
+            var digits = 0;
+            for (var i = 0; i < id.Length; i++)
+            {
+                if (id[i] >= '0' && id[i] <= '9') digits++;
+                else if (id[i] == '/' || id[i] == ' ')
+                {
+                    if (digits > 0) return true;
+                }
+                else
+                {
+                    digits = 0;
+                    while (i + 1 < id.Length && id[i + 1] != '/' && id[i + 1] != ' ') i++;
+                }
+            }
+            return digits > 0;
+        }
+
+        private static bool Same(string[] a, string[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (var i = 0; i < a.Length; i++)
+                if (a[i] != b[i]) return false;
+            return true;
+        }
+
         public Box Rect => new Box(Numbers[0], Numbers[1], Numbers[2], Numbers[3]);
 
         public Element Copy() => (Element)MemberwiseClone();
@@ -133,6 +190,9 @@ namespace Game.UiKit
 
         public string Name { get; }
         public IReadOnlyList<Element> Elements { get; }
+
+        /// <summary>A list that ends long before its room does gets higher rows, up to so many times as high as drawn, so that no page ends in nothing (T-273). 1: as drawn. A list that goes on is never touched.</summary>
+        [JsonIgnore] public float MostStretch { get; set; } = 1;
 
         /// <summary>words: what {name:arts} and {text:boot.title} stand for. The words themselves live in strings/ only.</summary>
         public static ScreenLayout Parse(string json, Func<string, string, string> words)
@@ -209,8 +269,15 @@ namespace Game.UiKit
             _fieldEnd = layout.Elements.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight - DrawnBelow).Min();
             _listEnd = layout.Elements.Where(e => e.At == List).Select(e => e.Rect.Bottom).DefaultIfEmpty(0).Max();
             _floor = layout.Elements.Where(e => e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight).Min();
+            var rows = layout.Elements.Where(e => e.At == List && e.Rect.Width > 1).ToArray();
+            _firstRow = rows.Select(e => e.Rect.Y).DefaultIfEmpty(_fieldTop).Min();
+            _rowsTaller = letters > 1 && Larger.ListGrows(layout) ? letters : 1;
+            if (layout.MostStretch > 1 && rows.Length > 0 && Larger.ListGrows(layout))
+            {
+                float first = _fieldTop + (_firstRow - _fieldTop) * _rowsTaller, room = _fieldEnd + Down - Up - Air - first;
+                _stretch = Math.Max(1, Math.Min(layout.MostStretch, room / Math.Max(1, (_listEnd - _firstRow) * _rowsTaller)));
+            }
             if (letters <= 1) return;
-            ListTaller = Larger.ListGrows(layout) ? letters : 1;
             _middleTaller = MiddleRoom(layout, letters);
             _rooms = Larger.Rooms(layout);
         }
@@ -225,7 +292,7 @@ namespace Game.UiKit
         private float Down => _glass.Height - _glass.Below - (DrawnHeight - DrawnBelow);
 
         /// <summary>
-        /// Between what hangs at the top and what stands at the bottom. A list that goes on ends with a whole row: then it ends a little before the room there is, and under it stands an arrow. Where no row ends in the lower part of the room it takes all of it.
+        /// Between what hangs at the top and what stands at the bottom. A list that goes on ends with a whole row: then it ends a little before the room there is, and under it stands an arrow. Where no row ends in the last third of the room it takes all of it: a page with so much free at its foot would end in nothing (T-273).
         /// </summary>
         public Box Window
         {
@@ -236,7 +303,7 @@ namespace Game.UiKit
                 var rows = _layout.Elements.Where(e => e.At == List).SelectMany(Rows).ToArray();
                 if (rows.Length > 0 && Listed(_listEnd) + Up + Air > end)
                 {
-                    var whole = rows.Select(r => r.Bottom).Where(y => y <= end && y >= top + (end - top) * .55f && !rows.Any(r => r.Y < y - 1 && r.Bottom > y + 1)).DefaultIfEmpty(0).Max();
+                    var whole = rows.Select(r => r.Bottom).Where(y => y <= end && y >= top + (end - top) * .65f && !rows.Any(r => r.Y < y - 1 && r.Bottom > y + 1)).DefaultIfEmpty(0).Max();
                     if (whole > 0) end = whole + 2;
                 }
                 _window = new Box(0, top, _glass.Width, end - top);
@@ -257,8 +324,9 @@ namespace Game.UiKit
         /// <summary>How far a finger can push the list up.</summary>
         public float ListWay => Math.Max(0, Listed(_listEnd) + Up + Air - Window.Bottom);
 
-        /// <summary>How many times as high as drawn a list is, for larger words.</summary>
-        public float ListTaller { get; } = 1;
+        /// <summary>How many times as high as drawn a list is: for larger words, and while it is short.</summary>
+        public float ListTaller => _rowsTaller * _stretch;
+        private readonly float _rowsTaller = 1, _stretch = 1, _firstRow;
         private readonly float _middleTaller = 1;
         private readonly Dictionary<string, Box>? _rooms;
 
@@ -271,11 +339,11 @@ namespace Game.UiKit
             return box.Part(room.X - drawn.X, (room.Y - drawn.Y) * down, room.Width, room.Height * down);
         }
 
-        /// <summary>How many times as high as drawn this part is.</summary>
-        public float Taller(Element e) => !Larger.Grows(e) ? 1 : e.At == List ? ListTaller : e.At == "middle" ? _middleTaller : 1;
+        /// <summary>How many times as high as drawn this part is to be pulled. A banner of a place is not pulled when its list is short: it is built for its height, so that who stands on its edge still does.</summary>
+        public float Taller(Element e) => e.At == List ? (Larger.Grows(e) ? _rowsTaller : 1) * (Larger.IsPulled(e) ? _stretch : 1) : e.At == "middle" && Larger.Grows(e) ? _middleTaller : 1;
 
         /// <summary>A height of the list, as drawn, to where it is in a taller one.</summary>
-        private float Listed(float y) => _fieldTop + (y - _fieldTop) * ListTaller;
+        private float Listed(float y) => _fieldTop + (_firstRow - _fieldTop) * _rowsTaller + (y - _firstRow) * ListTaller;
 
         /// <summary>What stands in the middle grows to both sides, up to what hangs at the top and stands at the bottom.</summary>
         private float MiddleRoom(ScreenLayout layout, float letters)
@@ -303,7 +371,7 @@ namespace Game.UiKit
                 case "lid":
                 case "top": return new Box(x, r.Y + Up, width, r.Height);
                 case "amid": return new Box(x, r.Y + (Up + Down) / 2, width, r.Height);
-                case List: return Grown(e, x, Listed(r.MiddleY) + Up, width, ListTaller);
+                case List: return Grown(e, x, Listed(r.MiddleY) + Up, width, _rowsTaller, Larger.Fills(e) ? _stretch : 1);
                 case Sill: return new Box(x, Math.Min(Window.Bottom + r.Y, _fieldEnd + Down - r.Height), width, r.Height);
                 case "over":
                 case "bottom": return new Box(x, r.Y + Down, width, r.Height);
@@ -322,9 +390,9 @@ namespace Game.UiKit
         }
 
         /// <summary>Around its middle: as high as drawn, or taller if it has words that grow.</summary>
-        private static Box Grown(Element e, float x, float middle, float width, float taller)
+        private static Box Grown(Element e, float x, float middle, float width, float taller, float stretch = 1)
         {
-            var high = e.Rect.Height * (Larger.Grows(e) ? taller : 1);
+            var high = e.Rect.Height * (Larger.Grows(e) ? taller : 1) * stretch;
             return new Box(x, middle - high / 2, width, high);
         }
     }

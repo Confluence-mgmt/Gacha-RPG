@@ -41,7 +41,7 @@ namespace Game.Results.Tests
             var (keeper, first, runs) = (AfterTheFight.Keeper, MenuPlaces.First, ByItself.Keeper);
             try
             {
-                foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var (name, glass) in PaperMenu.WithoutHigh)
                 {
                     Draw(name, glass, true);
                     Draw(name, glass, false);
@@ -171,6 +171,9 @@ namespace Game.Results.Tests
             var lines = Wrap.Lines(notes.Text, 900, line => Letters.Width(line, role)).Count();
             Assert.LessOrEqual(menu.Place("Notes").Y + lines * role.Size * Wrap.Lead, menu.Place("Next").Y, lines + " lines on " + name);
             Assert.LessOrEqual(menu.Place("Rank").Bottom, menu.Place("Notes").Y + 8);
+            // He is seen to his hips also then: the goals were as high as with nothing to say, and covered him from his chest down on a low glass.
+            var hero = menu.Place("Hero");
+            Assert.GreaterOrEqual((menu.Place("Floor").Y - hero.Y) / hero.Height, .5f, name + ": so much of him is seen");
             if (!isFree) Assert.Less(menu.Place("Event/rope_strand").Bottom, menu.Place("Rank").Y + 20);
         }
 
@@ -272,6 +275,63 @@ namespace Game.Results.Tests
                         Assert.IsNull(at.Menu.Place(next).Within(at.Menu.Place(id)), $"{next} lies on {id}, {name}, letters {letters}");
             }
             finally { KitFiles.LetterScale = before; }
+        }
+
+        /// <summary>
+        /// Unity's picture of the small phone showed the rank bar under the edge of the glass: it opens a page on the tall one, gives it a smaller glass and lets nobody tell the page. A phone that is unfolded and
+        /// a tablet that is turned do tell it (MenuDesk.OtherGlass): then each part stands where it stands when the page is opened there.
+        /// </summary>
+        [Test]
+        public void OnAnotherGlassItStandsAsIfOpenedThere([Values(1, 2)] int other, [Values] bool isDrops, [Values] bool isAsleep)
+        {
+            Glass tall = PaperMenu.Glasses[0].Glass, low = PaperMenu.Glasses[other].Glass;
+            var high = low.Height - low.Above - low.Below;
+            ChestTests.Stand Open(Glass glass)
+            {
+                var at = new ChestTests.Stand(glass) { As = "s1_5" };
+                if (isDrops) at.ToTheDrops();
+                else at.Fight();
+                at.Menu.Tap(EndPage.Anywhere + (isDrops ? "/Up" : ""));
+                at.Menu.Pass(3000);
+                return at;
+            }
+            using var turned = Open(tall);
+            using var there = Open(low);
+            (string, float, float, float, float)[] Parts(ChestTests.Stand at) => at.Menu.Ids.Where(i => !i.StartsWith("Top", StringComparison.Ordinal) && !i.StartsWith("Air/", StringComparison.Ordinal) && !i.StartsWith("Hero", StringComparison.Ordinal) && !i.EndsWith("/Edge", StringComparison.Ordinal)) // these breathe
+                .Select(i => at.Menu.Part(i)).Where(e => e.At != "middle").Select(e => (e.Id, e.Rect.X, e.Rect.Y, e.Rect.Width, e.Rect.Height)).ToArray();
+            CollectionAssert.AreNotEqual(Parts(there), Parts(turned), "it stands elsewhere on a low glass");
+            turned.Menu.High = high;
+            // For Unity's pictures no time passes meanwhile (ILooksAgain).
+            if (isAsleep) for (var i = 0; i < 5; i++) turned.Menu.Pass(.02f);
+            else turned.Menu.Pass(2000);
+            CollectionAssert.AreEqual(Parts(there), Parts(turned));
+        }
+
+        /// <summary>He comes in from the side. Who wants less shaking finds him in his place from the first picture on, and it is the same place.</summary>
+        [Test]
+        public void HeStandsInHisPlaceAlsoWithoutMotion([Values(0, 1, 2)] int size)
+        {
+            var still = DropsPage.Still;
+            try
+            {
+                Box Stands(bool isStill, float after)
+                {
+                    DropsPage.Still = () => isStill;
+                    using var menu = new PaperMenu(PaperMenu.Glasses[size].Glass, Game.Quests.Tests.ScreenshotTests.Everything());
+                    menu.Start();
+                    var fight = new FightResult(Guid.NewGuid(), QuestCalls.Next, Array.Empty<long>(), new Contracts.FinishBattleRequest { RequestId = Guid.NewGuid(), Token = Guid.NewGuid() }, new[] { new UnitSums("u01", new long[] { 1, 0, 0, 0 }) });
+                    menu.Player.Server.Change<Contracts.FinishBattleRequest, Contracts.FinishBattleReply>("IBattleService/FinishBattle", _ => new Contracts.FinishBattleReply { Result = Contracts.BattleResult.Won, Loot = new Contracts.StageLoot() });
+                    menu.Desk.Go(new ResultPage(fight));
+                    for (var i = 0; i < 120 && !menu.Has("Hero"); i++) menu.Pass(PaperMenu.Picture);
+                    menu.Pass(after);
+                    return menu.Place("Hero");
+                }
+                var comes = Stands(false, 0);
+                var stands = Stands(false, 3000);
+                Assert.Greater(comes.MiddleX - stands.MiddleX, 100, "he comes from the side");
+                foreach (var after in new[] { 0f, 100, 3000 }) Assert.AreEqual(stands.MiddleX, Stands(true, after).MiddleX, .5f, "after " + after);
+            }
+            finally { DropsPage.Still = still; }
         }
 
         /// <summary>When everything stands he breathes, with his feet where they are, and sparks rise. Who wants less movement has a still page.</summary>

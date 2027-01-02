@@ -189,8 +189,7 @@ namespace Game.Units.Tests
             CollectionAssert.AreEqual(new[] { ("Physical 5 stars", (string?)null, false), ("Support 3 stars", "Support 4 stars", true), ("Defense 2 stars", "Defense 3 stars", true) }, Plates());
             menu.Tap("Main");
             menu.Pass(Shown);
-            CollectionAssert.AreEqual(new[] { ("Physical 5 stars", (string?)null, false), ("Support 4 stars", At(5, 5), false), ("Defense 3 stars", "Defense 4 stars", true) }, Plates(), "new numbers after the step");
-            Break(2);
+            CollectionAssert.AreEqual(new[] { ("Physical 5 stars", (string?)null, false), ("Support 4 stars", "Support 5 stars", true), ("Defense 3 stars", "Defense 5 stars", true) }, Plates(), "new numbers after the step, and the two breaks that are left lie there already");
             menu.Tap("Main");
             menu.Pass(Shown);
             CollectionAssert.AreEqual(new[] { ("Physical 5 stars", (string?)null, false), ("Support 5 stars", null, false), ("Defense 5 stars", null, false) }, Plates());

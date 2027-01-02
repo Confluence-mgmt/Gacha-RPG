@@ -14,6 +14,8 @@ namespace Game.Units
     /// </summary>
     public sealed class UnitsPage : MenuPage
     {
+        public override bool HasScene => true;
+
         private readonly TeamPower _power = new TeamPower();
         private readonly TeamLife _life = new TeamLife();
         private int _number;
@@ -27,6 +29,8 @@ namespace Game.Units
 
         /// <summary>The team that is shown, from 1.</summary>
         public int Number => _number;
+
+        public override string? Target => _number.ToString();
 
         private int Most => Desk.Config.Box?.Teams ?? 1;
 

@@ -88,6 +88,9 @@ namespace Game.Units
         public float Full { get; set; }
         public float FullThen { get; set; }
         public int Steps { get; set; }
+
+        /// <summary>The bar is the way to the next step and not to the last one: with each step it gets full and begins anew.</summary>
+        public bool Anew { get; set; }
         public string? Next { get; set; }
 
         public string PlacesTitle { get; set; } = "";

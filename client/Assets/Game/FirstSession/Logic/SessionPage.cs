@@ -106,6 +106,7 @@ namespace Game.FirstSession
 
         public override void Covered() => _said = null;
 
+        public override string? Target => View().Target;
         public override void Tapped(string id) => View().Tapped(id);
         public override void Swiped(string name, int way) => View().Swiped(way);
 
@@ -182,6 +183,9 @@ namespace Game.FirstSession
         public virtual Task LoadAsync() => Task.CompletedTask;
         public virtual void Tapped(string id) { }
         public virtual void Swiped(int way) { }
+
+        /// <summary>As MenuPage has it: "Battle" and "Keep them" stand at one place.</summary>
+        public virtual string Target => GetType().Name;
         public virtual void Tick(float milliseconds) { }
 
         /// <summary>The one place to tap is there.</summary>
@@ -255,7 +259,7 @@ namespace Game.FirstSession
         /// <summary>The figures of the fights are 720 x 864 and stand at their lower edge.</summary>
         protected Element Figure(string unit, float middleX, float footY, float size, float hop, string? swipe = null)
         {
-            var art = Things.Fighter(unit);
+            var art = Things.Figure(unit);
             var e = Picture("Figure", art, "field", middleX, footY - 432 * size - hop, 720 * size, 864 * size);
             if (swipe == null) return e;
             (e.Swipe, e.HitNumbers) = (swipe, new[] { middleX - 360 * size, footY - 864 * size, 720 * size, 864 * size });

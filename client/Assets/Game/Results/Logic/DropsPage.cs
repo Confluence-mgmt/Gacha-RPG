@@ -70,8 +70,7 @@ namespace Game.Results
             _counted = Drops.Own(_reply, Desk.Config).Concat(_reply.Loot?.Luck ?? Array.Empty<DropThing>()).Where(t => t.Kind == DropKind.Currency || t.Kind == DropKind.Material).GroupBy(t => t.Id).Take(5)
                 .Select(g => (g.Key, g.Sum(t => (long)t.Count))).ToArray();
             _open = _own.Length + _luck.Length == 0;
-            _high = Desk.GlassHigh;
-            FitIn((_high > 0 ? _high - 2100 : 0) + 1893 - 30 - (_beside.Length > 0 ? BesideHigh : 0));
+            FitTheGlass();
             if (_open) return;
             // The foot of the page hangs at the foot of the glass, and the show is measured from the top.
             var down = _high > 0 ? _high - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow) : 0;
@@ -80,6 +79,13 @@ namespace Game.Results
             _counts = _own.Concat(_luck).Select(CountOf).ToArray();
             _isShown = new bool[_counts.Length];
             _canvas = Canvas?.Invoke();
+        }
+
+        /// <summary>Once more when the glass is another one: a phone that is unfolded, a tablet that is turned. The show has ended by then (Tick).</summary>
+        private void FitTheGlass()
+        {
+            _high = Desk.GlassHigh;
+            FitIn((_high > 0 ? _high - 2100 : 0) + 1893 - 30 - (_beside.Length > 0 ? BesideHigh : 0) - (_reply.Sold != null ? SoldHigh : 0));
         }
 
         /// <param name="foot">Where the cards have to end.</param>
@@ -100,6 +106,7 @@ namespace Game.Results
         public override IEnumerable<Element> Parts()
         {
             Know();
+            if (_open && !Desk.GlassHigh.Equals(_high)) FitTheGlass();
             var words = Desk.Words;
             var ground = Place(false);
             Scenery.Lay(ground);
@@ -117,6 +124,7 @@ namespace Game.Results
             if (_isLarge)
                 for (var i = 0; i < _counts.Length; i++) yield return NameUnder(i);
             foreach (var e in Besides()) yield return e;
+            foreach (var e in Sold()) yield return e;
             foreach (var e in Totals()) yield return e;
             foreach (var e in Buttons()) yield return e;
             if (_open) yield break;
@@ -302,7 +310,7 @@ namespace Game.Results
                 yield return Make.Part(p.Id, "art", "top", p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height, e =>
                 {
                     (e.Art, e.Tint) = (p.Picture, p.Tint == "" ? null : p.Tint);
-                    if (p.Id == id) e.HitNumbers = new[] { at.X, at.Y, at.Width, at.Height };
+                    if (p.Id == id) (e.Means, e.HitNumbers) = (thing.Kind + " " + thing.Id, new[] { at.X, at.Y, at.Width, at.Height });
                 });
             yield return CountOn(id + "/Count", at, CountOf(thing));
         }
@@ -338,7 +346,7 @@ namespace Game.Results
         }
 
         private int _firsts;
-        private const float BesideHigh = 150, BesideAt = 1730;
+        private const float BesideHigh = 150, BesideAt = 1730, SoldHigh = 72;
 
         /// <summary>
         /// What came for the first win, and beside it what came for the goals: two groups, each with its name. It is no drop and has no chest, but it is his all the same, and the page before has counted it.
@@ -362,11 +370,20 @@ namespace Game.Results
                 {
                     var (thing, at) = (_beside[i], x + Edge + name + each * (i - from));
                     yield return Make.Part("More/" + i, "art", "bottom", at, BesideAt + 16, 72, 72, e =>
-                        (e.Art, e.Tint, e.HitNumbers) = ("icon_" + Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), new[] { at, BesideAt, each - 2, 104 }));
+                        (e.Means, e.Art, e.Tint, e.HitNumbers) = (thing.Id, "icon_" + Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), new[] { at, BesideAt, each - 2, 104 }));
                     yield return Make.Text("More/" + i + "/Count", "bottom", at + 78, BesideAt + 20, each - 80, 64, Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count, 100_000))), "number");
                 }
                 x += wide + Gap;
             }
+        }
+
+        /// <summary>The gold of copies that were sold. It is neither a drop nor a reward, and the page before has counted it into its gold and says so.</summary>
+        private IEnumerable<Element> Sold()
+        {
+            if (_reply.Sold == null) yield break;
+            var at = BesideAt - (_beside.Length > 0 ? SoldHigh : -BesideHigh + SoldHigh);
+            yield return Make.Part("Sold/Band", "panel", "bottom", 10, at, 1060, SoldHigh - 8);
+            yield return Make.Text("Sold", "bottom", 40, at + 3, 1000, SoldHigh - 14, Desk.Words.Text(TextIds.SoldGold, ("count", Written.Number(_reply.Sold.Items.Sum(i => i.Count))), ("gold", Written.Number(_reply.Sold.Gold))), "body", "center");
         }
 
         /// <summary>What the player holds of each thing that is counted: before it has flown down without what is in the chests.</summary>

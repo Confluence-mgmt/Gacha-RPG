@@ -144,6 +144,13 @@ namespace Game.UiKit
                 left += size + 12;
             }
             var two = e.Text2 != null;
+            // A line under the label may be two, when the page breaks it: then both stand closer.
+            if (two && e.Text2!.Contains('\n'))
+            {
+                p.Word("/Label", b.Part(left, 6 + sink, b.Width - left - right, b.Height * .38f), e.Text, e.Role ?? (painted ? "title" : role), color: ink);
+                p.Word("/Line", b.Part(left, b.Height * .42f + sink, b.Width - left - right, b.Height * .58f - 4), e.Text2, role + "Small", lines: true, color: ink);
+                return;
+            }
             p.Word("/Label", b.Part(left, (two ? 12 : 8) + sink, b.Width - left - right, two ? b.Height * .52f - 10 : b.Height - 16), e.Text, e.Role ?? (painted ? "title" : role), color: ink);
             if (two) p.Word("/Line", b.Part(left, b.Height * .54f + sink, b.Width - left - right, b.Height * .46f - 14), e.Text2, role + "Small", color: ink);
         }
@@ -478,6 +485,7 @@ namespace Game.UiKit
         private static void BannerCard(Pen p)
         {
             var b = p.Box;
+            if (p.E.Form == "waits") return; // beside the glass, until it is its turn: nothing is drawn of it
             if (p.E.Form == "place")
             {
                 PlaceBanner(p);
@@ -512,8 +520,11 @@ namespace Game.UiKit
             var room = b.Width * (b.Width < 700 ? .94f : .70f);
             if (p.E.Icon != null && p.State != State.Loading)
             {
-                var high = b.Height + 8;
-                var hero = b.Part(b.Width - high * 1.1f - (p.E.Text2 == null ? 40 : 200), b.Height - 10 - high, high * 1.1f, high);
+                // In one that a short list has made higher there is room under the flag for all of him, and he leaves the name its place.
+                var flagged = p.E.Text2 != null;
+                var grown = b.Height > p.E.Rect.Height * 1.25f;
+                var high = Math.Min(b.Height + (grown && flagged ? -70 : 8), grown ? Math.Max(p.E.Rect.Height + 8, b.Width * .38f) : p.E.Rect.Height + 8);
+                var hero = b.Part(b.Width - high * 1.1f - (flagged && !grown ? 200 : 40), b.Height - 10 - high, high * 1.1f, high);
                 p.Picture("/Hero", hero, p.E.Icon, "", "art");
                 room = hero.X - b.X + 40; // the hair and the sleeve reach less far than the picture
             }
@@ -577,7 +588,7 @@ namespace Game.UiKit
             }
             var two = e.Text2 != null;
             p.Word("/Name", b.Part(left, two ? b.Height / 2 - 54 : b.Height / 2 - 30, b.Width - left - right, 60), e.Text, "body", "left");
-            if (two) p.Word("/Line", b.Part(left, b.Height / 2 + 6, b.Width - left - right, 44), e.Text2, "quiet", "left");
+            if (two) p.Word("/Line", b.Part(left, b.Height / 2 + 6, b.Width - left - right, e.Role == null ? 44 : 60), e.Text2, e.Role ?? "quiet", "left"); // role: it is what the row is for, such as a reward
         }
 
         /// <summary>

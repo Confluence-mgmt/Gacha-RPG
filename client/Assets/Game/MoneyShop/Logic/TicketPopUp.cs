@@ -32,7 +32,7 @@ namespace Game.MoneyShop
                 var unit = units[i];
                 yield return Make.Part(Unit + unit, "unit-card", "middle", 104 + 222 * (i % 4), top + 156 + 310 * (i / 4), 206, 290, e =>
                 {
-                    (e.Form, e.Art, e.Icon, e.Text) = ("medium", Things.Face(unit), Things.ElementOf(Desk.Config, unit), Things.Name(words, unit).Split(' ')[0]);
+                    (e.Means, e.Form, e.Art, e.Icon, e.Text) = (unit, "medium", Things.Face(unit), Things.ElementOf(Desk.Config, unit), Things.Name(words, unit).Split(' ')[0]);
                     e.Count = e.Max = Desk.Config.Tables.UnitTable.TryFindById(unit, out var row) ? row.Stars : 5;
                     if (unit == _chosen) e.State = State.Selected;
                 });

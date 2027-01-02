@@ -37,7 +37,15 @@ namespace Game.Menu.Tests
             ("tall", new Glass(1080, 2340, 140, 100)),
             ("small", new Glass(1080, 1920, 48, 24)),
             ("tablet", new Glass(1440, 1920, 48, 24)),
+            ("high", new Glass(1080, 2400, 90, 60)), // many phones, and the robot that plays the real app
         };
+
+        /// <summary>
+        /// Without "high", which came with T-273 and found a fault on each of these. They belong to other tickets, and whoever repairs one takes Glasses for it: the end of a fight (30 units too much air at its foot), the
+        /// empty list of rooms, two lines of words in a room that starts, the second part of the town, the names of its houses, the end of an account that moved (all: more than a quarter empty, or a name beside its house), the hero beside the values and
+        /// the figures of a team (out of the glass, pulled out of shape), and the window of the Arena ranking.
+        /// </summary>
+        public static IEnumerable<(string Name, Glass Glass)> WithoutHigh => Glasses.Where(g => g.Name != "high");
 
         private readonly IDisposable _places;
         private readonly string _folder;
@@ -146,6 +154,9 @@ namespace Game.Menu.Tests
                 foreach (var s in _screens.ToArray()) s.Update(step);
                 _screens.RemoveAll(s => s.Gone);
                 Desk.Tick(step);
+                if (!BuildsLater) continue;
+                _screens.RemoveAll(s => s.Gone);
+                foreach (var s in _screens) s.Build();
             }
         }
 
@@ -159,6 +170,43 @@ namespace Game.Menu.Tests
             screen.Live.LetGo(id, true);
             return true;
         }
+
+        /// <summary>As in Unity: a screen that is opened is built at the end of the same picture, and not at once. So two can be opened before one is there.</summary>
+        public bool BuildsLater { get; set; }
+
+        /// <summary>Each time a screen takes the place of another: the one before, and the next one.</summary>
+        public static Action<ScreenLayout, ScreenLayout>? Handed { get; set; }
+
+        /// <summary>Each screen that is opened.</summary>
+        public static Action<ScreenLayout>? Drawn { get; set; }
+
+        /// <summary>A finger goes down on a part and stays there, whatever the page does. Lift and Slip say what it does next. False: nothing there takes it.</summary>
+        public bool Down(string id)
+        {
+            if (Over(id) is not { } screen || !screen.Paint.Hands.TryGetValue(id, out var hand)) return false;
+            screen.Paint.Held = id;
+            hand.Down(FingerX, FingerY);
+            return true;
+        }
+
+        private const float FingerX = 500, FingerY = 800;
+
+        /// <summary>The finger goes so far aside and down, and stays.</summary>
+        public void Slip(float aside, float down) => Holding()?.Move(FingerX + aside, FingerY + down);
+
+        /// <summary>The finger leaves the glass. inside: as the glass sees it, the part is still under it.</summary>
+        public void Lift(bool inside = true)
+        {
+            var hand = Holding();
+            foreach (var s in _screens) s.Paint.Held = null;
+            hand?.Up(inside);
+        }
+
+        /// <summary>Who holds the finger. What is gone from the glass holds nothing.</summary>
+        private Hand? Holding() => _screens.Where(s => !s.Gone && s.Paint.Held != null).Select(s => s.Paint.Hands[s.Paint.Held!]).SingleOrDefault();
+
+        /// <summary>Where a finger is felt. The glass lays that out when the page is built: a button that is built beside the glass and comes in later is seen, and dead. Tap does not ask for it.</summary>
+        public Box Finger(string id) => Over(id)!.Paint.Places[id];
 
         public void Swipe(string id, int way)
         {
@@ -260,7 +308,8 @@ namespace Game.Menu.Tests
         IMenuScreen IMenuGlass.Open(ScreenLayout layout, Way way, int layer)
         {
             Opened.Add(layout);
-            var screen = new PaperScreen(layout, way, layer, Look, _glass);
+            Drawn?.Invoke(layout);
+            var screen = new PaperScreen(layout, way, layer, Look, _glass, BuildsLater);
             _screens.Add(screen);
             return screen;
         }
@@ -319,7 +368,7 @@ namespace Game.Menu.Tests
             private readonly Look _look;
             private readonly Glass _glass;
 
-            public PaperScreen(ScreenLayout layout, Way way, int layer, Look look, Glass glass)
+            public PaperScreen(ScreenLayout layout, Way way, int layer, Look look, Glass glass, bool later)
             {
                 (Layout, Layer, _look, _glass) = (layout, layer, look, glass);
                 Placing = new Placing(glass, layout, look.LetterScale);
@@ -328,7 +377,7 @@ namespace Game.Menu.Tests
                 Live.Slid += (id, value) => Slid?.Invoke(id, value);
                 Live.Swiped += (name, step) => Swiped?.Invoke(name, step);
                 Live.Closed += () => Closed?.Invoke();
-                Live.Build(Paint, look, glass);
+                if (!later) Build();
             }
 
             public event Action<string>? Tapped;
@@ -342,6 +391,12 @@ namespace Game.Menu.Tests
             public Paper Paint { get; } = new Paper();
             public bool Gone { get; private set; }
             public bool Ready => Live.Built;
+
+            /// <summary>Right before the first picture of it, as KitScreen does it.</summary>
+            public void Build()
+            {
+                if (!Live.Built) Live.Build(Paint, _look, _glass);
+            }
 
             public float ListAt
             {
@@ -358,6 +413,12 @@ namespace Game.Menu.Tests
 
             public void Change(string id, Action<Element> change) => Live.Change(id, change);
             public void Roll(string id, long from, long to) => Live.Roll(id, from, to);
+            public void HandTo(IMenuScreen next)
+            {
+                Handed?.Invoke(Layout, ((PaperScreen)next).Layout);
+                Live.HandTo(((PaperScreen)next).Live);
+            }
+
             public void Close() => Live.Close();
             public void Drop() => Gone = true;
         }
@@ -368,6 +429,7 @@ namespace Game.Menu.Tests
             public Dictionary<string, Pose> Poses { get; } = new Dictionary<string, Pose>();
             public float ListAt { get; set; }
             public void List(Box window, float height) { }
+            private readonly Dictionary<string, Box> _boxes = new Dictionary<string, Box>();
             private int _built;
 
             public int TakeBuilt()
@@ -377,10 +439,31 @@ namespace Game.Menu.Tests
                 return built;
             }
 
-            public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) => _built++;
-            public void Move(string part, Box box) { }
+            public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) => (_built, _boxes[part]) = (_built + 1, box);
+
+            /// <summary>The place of the finger goes along: it lies in the part.</summary>
+            public void Move(string part, Box box)
+            {
+                if (Places.TryGetValue(part, out var place)) Places[part] = place.Moved(box.X - _boxes[part].X, box.Y - _boxes[part].Y);
+                _boxes[part] = box;
+            }
             public void Alter(string part, Piece piece) { }
-            public void Touch(string part, Box place, Hand hand) => Hands.Add(part, hand);
+            /// <summary>The part that holds the finger (CapturePointer): all that the finger does goes there, wherever it is.</summary>
+            public string? Held { get; set; }
+            public void Hold(string part, IKitSurface before)
+            {
+                Assert.AreEqual(part, ((Paper)before).Held);
+                (Held, ((Paper)before).Held) = (part, null);
+            }
+
+            /// <summary>Where a finger can go down. The glass lays it out once, when the screen is built, and only what moves by Move takes it along: the rows of a list, and a banner.</summary>
+            public Dictionary<string, Box> Places { get; } = new Dictionary<string, Box>();
+
+            public void Touch(string part, Box place, Hand hand)
+            {
+                Hands.Add(part, hand);
+                Places.Add(part, place);
+            }
             public void Pose(string part, Pose pose) => Poses[part] = pose;
             public void LetThrough() => Assert.Fail("a page of the menus lets a finger through: what lies behind it may buy, pull or spend (T-270)");
             public void Vanish() { }

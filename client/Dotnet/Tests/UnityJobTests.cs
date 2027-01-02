@@ -711,6 +711,20 @@ printf 200 > ""$said""; cat unity.tar.xz");
         }
 
         /// <summary>
+        /// The menu sleeps while its pages get one size after the other. It has to look at each new size all the same: the result of the small phone was measured as the tall one has it, with its rank bar under
+        /// the edge (run 53239786552). In each of the waits before a picture, or the screen that was before would stay under the new one.
+        /// </summary>
+        [Test]
+        public void WhoSleepsLooksAtEachSize()
+        {
+            var save = CSharpSyntaxTree.ParseText(ClientFolder.Read("Assets/Game/UiKit/Tests/Captures.cs")).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == "Save" && m.Modifiers.ToString() == "private static").ToString();
+            var before = save.Substring(0, save.IndexOf("var waiting = Others();", StringComparison.Ordinal));
+            Assert.AreEqual(3, Regex.Matches(before, @"LookAgain\(asleep\);").Count);
+            StringAssert.Contains("class MenuRoot : MonoBehaviour, ILooksAgain", ClientFolder.Read("Assets/Game/Menu/MenuRoot.cs"));
+            StringAssert.Contains("void ILooksAgain.LookAgain() => Desk?.Tick(0);", ClientFolder.Read("Assets/Game/Menu/MenuRoot.cs"));
+        }
+
+        /// <summary>
         /// The step that draws comes last and can break by itself. What a screen does is proven in the step before, so only a test that makes pictures
         /// has their category, and each that makes some has it.
         /// </summary>

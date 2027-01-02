@@ -23,7 +23,7 @@ namespace Game.Units
             for (var i = 0; i < _choices.Length; i++)
             {
                 var (word, chosen) = (_choices[i], i == _now);
-                yield return Make.Part("Choice/" + i, "tab", "middle", 160, top + 150 + 148 * i, 760, 124, e => (e.Text, e.State) = (word, chosen ? State.Selected : State.Normal));
+                yield return Make.Part("Choice/" + i, "tab", "middle", 160, top + 150 + 148 * i, 760, 124, e => (e.Means, e.Text, e.State) = (word, word, chosen ? State.Selected : State.Normal));
             }
             yield return Make.Part("Close", "second-button", "middle", 330, top + high - 165, 420, 130, e => e.Text = Desk.Words.Text(TextIds.Shut));
         }

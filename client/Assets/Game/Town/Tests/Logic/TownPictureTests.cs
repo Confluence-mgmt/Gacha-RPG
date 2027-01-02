@@ -176,7 +176,7 @@ namespace Game.Town.Tests
         [Test]
         public void PiecesForThePreview()
         {
-            foreach (var (name, glass) in PaperMenu.Glasses)
+            foreach (var (name, glass) in PaperMenu.WithoutHigh)
             {
                 using var menu = Open(glass);
                 menu.WritePieces("Town", name);

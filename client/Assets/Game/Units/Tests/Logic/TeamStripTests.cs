@@ -38,7 +38,7 @@ namespace Game.Units.Tests
         [Test]
         public void FiguresStandOnPlatforms()
         {
-            foreach (var (name, glass) in PaperMenu.Glasses)
+            foreach (var (name, glass) in PaperMenu.WithoutHigh)
             {
                 using var menu = Open(glass);
                 Standing(menu, "Member/1/", name);

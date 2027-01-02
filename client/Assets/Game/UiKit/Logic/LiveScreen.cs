@@ -19,6 +19,11 @@ namespace Game.UiKit
         private readonly Dictionary<string, Box> _at = new Dictionary<string, Box>(StringComparer.Ordinal);
         private readonly Dictionary<string, Pose> _shown = new Dictionary<string, Pose>(StringComparer.Ordinal);
         private readonly Dictionary<string, (long From, long To, float Since)> _rolling = new Dictionary<string, (long, long, float)>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Hand> _hands = new Dictionary<string, Hand>(StringComparer.Ordinal);
+
+        /// <summary>What stood there when the finger came down. An element that changes is a new one, so this one stays as it was.</summary>
+        private readonly Dictionary<string, Element> _pressed = new Dictionary<string, Element>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Box> _lights = new Dictionary<string, Box>(StringComparer.Ordinal);
         private readonly Dictionary<string, Box> _touched = new Dictionary<string, Box>(StringComparer.Ordinal);
         private readonly string[] _order;
         private readonly string? _jewel;
@@ -131,6 +136,7 @@ namespace Game.UiKit
             _drawn.Clear();
             _shown.Clear();
             _touched.Clear();
+            _hands.Clear();
             _placing = new Placing(glass, _layout, look.LetterScale);
             _motion = new Motion(look);
             _stage = new Stage(_motion, _layout.Elements.Select(e => _elements[e.Id]).ToArray(), _now, _way, glass.Width);
@@ -158,7 +164,11 @@ namespace Game.UiKit
                 Touched(with[i].Id)!.Hit = places[i];
             }
             if (!_letsThrough)
-                foreach (var e in touched) surface.Touch(e.Id, Touched(e.Id)?.Hit ?? _placing.Rect(e), HandFor(e));
+                foreach (var e in touched)
+                {
+                    _hands.Add(e.Id, HandFor(e));
+                    surface.Touch(e.Id, Touched(e.Id)?.Hit ?? _placing.Rect(e), _hands[e.Id]);
+                }
             if (list) surface.ListAt = Math.Min(_listAt * _placing.ListTaller, _placing.ListWay);
             if (_letsThrough) surface.LetThrough(); // the window of a list takes fingers too
             Show();
@@ -166,22 +176,57 @@ namespace Game.UiKit
 
         private Piece? Touched(string id) => _drawn[id].FirstOrDefault(p => p.Hit != null);
 
-        public bool Press(string id) => _stage.Press(id, _now);
+        public bool Press(string id)
+        {
+            _pressed[id] = _elements[id];
+            return _stage.Press(id, _now);
+        }
 
         public void LetGo(string id, bool inside)
         {
             if (!_stage.Release(id, _now, inside)) return;
             var e = _elements[id];
+            if (_pressed.TryGetValue(id, out var pressed) && !ReferenceEquals(pressed, e) && !pressed.SaysTheSame(e))
+            {
+                // It became another button under the finger. What was pressed may stand at the other place now.
+                if (pressed.Follows == null || !(_elements.Values.FirstOrDefault(pressed.SaysTheSame) is { } there)) return;
+                (id, e) = (there.Id, there);
+            }
             // What is dull says why it does not go. The dark behind a box is no button, and what is pulled has a sound of its own.
             if (e.Part != "scrim" && !e.Pull) Cues.Say(e.Tint == "off" && !e.Leads ? Cue.Refused : Cue.Tap);
             Tapped?.Invoke(id);
         }
 
+        /// <summary>
+        /// This screen goes, and the same page stands there anew. Each finger that is down goes along to the same part, with where it began and how long it presses: so no tap gets lost because a page changed
+        /// by itself (T-278). Where the next one has no such part, or is another page, the finger has pressed nothing; and when it says something else there, LetGo does nothing. Both are built.
+        /// </summary>
+        public void HandTo(LiveScreen next)
+        {
+            if (_surface == null) return;
+            foreach (var hand in _hands)
+            {
+                if (!hand.Value.IsDown) continue;
+                var id = hand.Key;
+                if (next._surface == null || next._closedAt != null || next.Name != Name || !next._hands.TryGetValue(id, out var there))
+                {
+                    hand.Value.Cancel();
+                    continue;
+                }
+                there.Take(hand.Value);
+                next._stage.Hold(id, _stage);
+                next._surface.Hold(id, _surface);
+                if (_pressed.TryGetValue(id, out var pressed)) next._pressed[id] = pressed;
+                if (_lights.TryGetValue(hand.Key, out var light)) next._surface.Light(id, next._lights[id] = light);
+                next.Show();
+            }
+        }
+
+        public string Name => _layout.Name;
+
         public void Dispose() => _surface?.Dispose();
 
 #if GAME_ROBOT || UNITY_EDITOR || !UNITY_5_3_OR_NEWER
-        public string Name => _layout.Name;
-
         /// <summary>
         /// For the robot (T-254): each part that answers a finger, and where that finger has to go down now. A row that is pushed out of the window of its list is not there.
         /// IsDull: it only says why it does not go. Nothing while the screen leaves.
@@ -213,7 +258,7 @@ namespace Game.UiKit
                 e.At == Placing.List,
                 (x, y) =>
                 {
-                    if (Press(id)) _surface!.Light(id, Ring(_placing.Rect(_elements[id]), x, y));
+                    if (Press(id)) _surface!.Light(id, _lights[id] = Ring(_placing.Rect(_elements[id]), x, y));
                 },
                 inside => LetGo(id, inside),
                 e.Part == "slider" ? x => Slide(id, x) : (Action<float>?)null,
@@ -253,10 +298,11 @@ namespace Game.UiKit
             var box = _placing.Rect(e);
             var pieces = Parts.Build(e, box, _look, e.At == Placing.List ? _placing.Window : (Box?)null, _placing.Taller(e), _placing.RoomFor(e), Below(e.Id), e.Id == _jewel).ToArray();
             float x = 0, y = 0;
-            if (_drawn.TryGetValue(e.Id, out var old) && e.At == Placing.List && !_at[e.Id].Equals(box))
+            if (_drawn.TryGetValue(e.Id, out var old) && (e.At == Placing.List || e.Part == "banner-card") && !_at[e.Id].Equals(box))
             {
                 (x, y) = (box.X - _at[e.Id].X, box.Y - _at[e.Id].Y);
                 _surface!.Move(e.Id, box);
+                if (_hands.TryGetValue(e.Id, out var hand)) hand.Moved();
             }
             var known = old != null && old.Length == pieces.Length;
             for (var i = 0; known && i < pieces.Length; i++) known = pieces[i].SameBuild(old![i], x, y);

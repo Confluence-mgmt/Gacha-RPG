@@ -57,7 +57,7 @@ namespace Game.Menu
         internal static ScreenLayout Page(MenuDesk desk, MenuPage page)
         {
             var parts = new List<Element>();
-            if (page.Ground != null) parts.Add(Make.Part("Place", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (page.Ground, "cover")));
+            if (page.Ground is { } ground) parts.Add(Make.Part("Place", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (ground == MenuPage.QuietGround ? GroundOf(page) : ground, "cover")));
             if (page.Title != null && page.Foot == MenuFoot.Quests) parts.Add(Make.Part(Title, "name-plate", "top", 225, 190, 630, 90, e => (e.Text, e.Role) = (page.Title, "title")));
             else if (HasStillPlate(page)) parts.Add(Make.Room("Title/Room", "top", 395, 84)); // the plate itself stands still
             var own = page.Parts().ToArray();
@@ -81,40 +81,51 @@ namespace Game.Menu
             if (page.Main != null) parts.Add(Make.Part(Main, "main-button", "over", 300, 1892, 480, 132, e =>
             {
                 e.Text = page.AsksAgain ? desk.Words.Text(TextIds.Retry) : page.Main;
+                e.Means = page.MainMeans;
                 if (!page.MainReady && !page.AsksAgain) e.Tint = "off";
             }));
-            return new ScreenLayout(page.GetType().Name, parts);
+            return Of(page, parts);
         }
 
         /// <summary>
-        /// What a short list can lead to, and what one sees of it: the picture, and what stands cut out before it. The house of the Alchemist is the one on the islands, before the quiet ground.
+        /// What a short list can lead to, and what one sees of it: the picture, and what stands cut out before it. The house of the Alchemist is the one on the islands, before the sky of the shops.
         /// And what must be open for it: a place may let everybody look (the ranking of the raid), and a banner still leads nobody to what he cannot do yet.
         /// </summary>
         public static readonly IReadOnlyDictionary<string, (string Art, string? Before, Unlock Needs)> Leads = new Dictionary<string, (string, string?, Unlock)>
         {
             ["Raid"] = (BannerArt.Raid, null, Unlock.WeeklyRaid),
             ["Missions"] = (BannerArt.Missions, null, Unlock.DailyMissions),
-            ["Alchemist"] = (BannerArt.Quiet, "town_alchemist", Unlock.Shop),
+            ["Alchemist"] = (BannerArt.GroundOf("hue_shop"), "town_alchemist", Unlock.Shop),
             ["Join"] = (BannerArt.Join, null, Unlock.Coop),
         };
 
-        private const float LeadHigh = 234, LeadAir = 40;
+        private const float LeadHigh = 234, LeadAir = 40, CardsLead = 420;
+
+        /// <summary>Under rows so high in all a banner comes: they fill less than half of their room. However far down a picture above them pushes them, that room is measured from where a list begins without one.</summary>
+        public static bool IsShort(float high, float first, float end = AboveBack) => high < (end - Math.Min(first, ListTop)) / 2;
+
+        private const float ListTop = 535;
+
+        /// <summary>The place that such a banner would lead to. Null: there is none, or it is not open.</summary>
+        public static MenuPlace? LeadPlace(MenuDesk desk, string to) =>
+            desk.Player.Loaded && MenuPlaces.FindThere(to) is { } place && desk.WhyNot(place) == null && !desk.Player.Progress.Unlocks.Any(u => u.What == Leads[to].Needs && !u.Open) ? place : null;
 
         /// <summary>The banner under a short list. Null: the list is long enough, still on its way, or nothing is open there.</summary>
         private static Element? LeadOf(MenuDesk desk, MenuPage page, List<Element> parts)
         {
-            if (page.LeadsTo is not { } to || !desk.Player.Loaded || MenuPlaces.FindThere(to) is not { } place || desk.WhyNot(place) != null) return null;
-            if (desk.Player.Progress.Unlocks.Any(u => u.What == Leads[to].Needs && !u.Open)) return null;
+            if (page.LeadsTo is not { } to || LeadPlace(desk, to) is not { } place) return null;
             var rows = parts.Where(e => e.At == Placing.List && e.Rect.Width > 1).ToArray();
             if (rows.Length == 0 || rows.Any(e => e.State == State.Loading)) return null;
             var end = parts.Where(e => e.At == "bottom").Select(e => e.Rect.Y).Min();
-            float first = rows.Min(e => e.Rect.Y), last = rows.Max(e => e.Rect.Bottom);
-            if (last - first >= (end - first) / 2 || last + LeadAir + LeadHigh > end) return null;
+            float first = page.RowsFrom ?? rows.Min(e => e.Rect.Y), last = rows.Max(e => e.Rect.Bottom);
+            if (!IsShort(last - first, first, end) || last + LeadAir + LeadHigh > end) return null;
             var word = TextIds.Lead + to.ToLowerInvariant();
             // As wide as the rows, and under cards as wide as a row would be.
             var wide = rows.OrderByDescending(e => e.Rect.Width).First().Rect;
             var (left, width) = wide.Width > 900 ? (wide.X, wide.Width) : (54, 972);
-            return Make.Part(Lead, "banner-card", Placing.List, left, last + LeadAir, width, LeadHigh, e =>
+            // Cards keep their size, so under a few of them the banner itself takes more of the room.
+            var high = wide.Width > 900 ? LeadHigh : Math.Max(LeadHigh, Math.Min(CardsLead, (end - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - desk.GlassHigh) - last - LeadAir) * .6f));
+            return Make.Part(Lead, "banner-card", Placing.List, left, last + LeadAir, width, high, e =>
             {
                 (e.Form, e.Art, e.Text, e.Text3) = ("place", Leads[to].Art, desk.Words.Text(word), desk.Words.Text(word + ".about"));
                 desk.Sign(e, place);
@@ -184,6 +195,9 @@ namespace Game.Menu
 
         private static bool HasStillPlate(MenuPage page) => page.Title != null && page.Foot != MenuFoot.Quests && page.Way == Way.Page;
 
+        /// <summary>The painted ground of the part of the app that a page belongs to.</summary>
+        public static string GroundOf(MenuPage page) => page.HasScene ? MenuPage.QuietGround : BannerArt.GroundOf(page.On?.Look.HueOf(page.GetType().Name));
+
         private static Element TitlePlate(MenuPage page) => Make.Part(Title, "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2, e.Tint) = (page.Title, page.TitleCount, page.On?.Look.HueOf(page.GetType().Name) is { Length: > 0 } hue ? hue : null));
 
         /// <summary>A pop-up lies over a dark sheet, which takes every tap beside it. Nobody is ever locked in: it always has a Close.</summary>
@@ -193,7 +207,15 @@ namespace Game.Menu
             popUp.FrameCloses = popUp.HasClose && parts.All(e => e.Id != Close);
             Soften(desk, popUp, parts);
             if (popUp.FrameCloses) parts.Add(Make.Part(Close, "second-button", "bottom", 330, 1893, 420, 112, e => e.Text = desk.Words.Text(TextIds.Close)));
-            return new ScreenLayout(popUp.GetType().Name, parts);
+            return Of(popUp, parts);
+        }
+
+        /// <summary>Each part knows what its page is about: a finger that is down on it is not handed to the next hero.</summary>
+        private static ScreenLayout Of(MenuPage page, List<Element> parts)
+        {
+            var target = page.Target;
+            foreach (var e in parts) e.Target = target;
+            return new ScreenLayout(page.GetType().Name, parts) { MostStretch = page.MostStretch };
         }
 
         private static IEnumerable<Element> QuestBar(MenuDesk desk)

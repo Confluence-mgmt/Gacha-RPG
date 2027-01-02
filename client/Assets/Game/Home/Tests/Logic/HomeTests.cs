@@ -174,6 +174,23 @@ namespace Game.Home.Tests
             Assert.AreEqual("Items", menu.Part("Title").Text);
         }
 
+        /// <summary>T-273: each kind of mission has its color, and says its name too: nobody has to tell colors apart.</summary>
+        [Test]
+        public void EachKindOfMissionHasItsColor()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            menu.Player.Missions.Add(FakePlayer.Mission("first_return", MissionRepeat.Once, 1, 2, ("gold", 500))); // the first steps have a page of their own
+            menu.Start();
+            menu.Desk.Go("Missions");
+            menu.Pass(1000);
+            var rows = new[] { "stage_won_daily", "login_weekly", "first_return" }.Select(id => menu.Part("Mission/" + id)).ToArray();
+            CollectionAssert.AreEqual(new[] { "Daily", "Weekly", "Once" }, rows.Select(r => r.Flag));
+            CollectionAssert.AllItemsAreUnique(rows.Select(r => r.Tint));
+            CollectionAssert.AllItemsAreUnique(rows.Select(r => r.FlagTint));
+            float Size(string id) { var p = menu.Pieces.Single(w => w.Id == id); return menu.Look.Role(p).Size; }
+            Assert.Greater(Size("Mission/stage_won_daily/Line"), Size("Mission/stage_won_daily/Name"), "what it brings is larger than what to do");
+        }
+
         [Test]
         public void GiftsAndMissions()
         {
@@ -226,12 +243,9 @@ namespace Game.Home.Tests
             // Missions: first what can be claimed, then the others with a way there.
             menu.Tap("Missions");
             menu.Pass(600);
-            CollectionAssert.AreEqual(new[] { "Mission/stage_won_daily", "Mission/login_weekly", "Mission/summoned_daily", "Mission/story_first" }, menu.Ids.Where(i => i.StartsWith("Mission/", StringComparison.Ordinal)));
+            CollectionAssert.AreEqual(new[] { "Mission/stage_won_daily", "Mission/login_weekly", "Mission/summoned_daily" }, menu.Ids.Where(i => i.StartsWith("Mission/", StringComparison.Ordinal)));
             Assert.AreEqual("Win stages: 3", menu.Part("Mission/stage_won_daily").Text);
             Assert.AreEqual("Gold x5,000", menu.Part("Mission/stage_won_daily").Text2);
-            Assert.AreEqual("1/10", menu.Part("Done/story_first").Text);
-            Assert.AreEqual("A task for you", menu.Part("Mission/story_first").Text, "one that nobody has words for");
-            Assert.IsFalse(menu.Has("Go/story_first"), "nobody knows where");
             menu.Tap("Claim/stage_won_daily");
             menu.Pass(1700);
             Assert.AreEqual("199,250", menu.Part("Top/Gold").Text);

@@ -34,6 +34,8 @@ namespace Game.Quests
         /// <summary>What waits behind the scene before the fight: the fight itself. First the team, then the story, and its last word leads into the battle (T-267).</summary>
         private Action? _behind;
 
+        public override string? Target => Number.ToString();
+
         public PreparePage(string stage) => _stage = stage;
 
         /// <summary>A Hard one has the name of its Normal one here: both words together are longer than the plate. "Hard" stands beside the level.</summary>

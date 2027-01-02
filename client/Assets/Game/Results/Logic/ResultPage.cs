@@ -324,7 +324,9 @@ namespace Game.Results
             var bar = NextAt - Math.Max(1, lines) * NoteLine - 86 - (lines > 0 ? 2 * NoteEdge + 20 : 0);
             var y = bar - NumberStep * (goods.Length > 0 ? 2 : 1) - 8;
             var hasGoals = Stages.Row(Desk, Fight.Stage)?.Story?.Goals is { Count: > 0 };
-            var top = hasGoals ? y - GoalStep * 4 - 8 : y;
+            // Where much is said and the glass is low the goals make room: they would cover him from his chest down.
+            (_goalHigh, _goalStep) = Desk.IsLow && lines > 2 ? (GoalHigh * .7f, GoalStep * .7f) : (GoalHigh, GoalStep);
+            var top = hasGoals ? y - _goalStep * 4 - 8 : y;
             // He ends behind one plate: between single rows slivers of his coat and his fire showed.
             if (Hero != null) yield return Make.Part("Floor", "panel", "top", 10, top - 12, 1060, bar - top + 8);
             if (hasGoals) foreach (var e in Goals(top)) yield return e;
@@ -352,24 +354,25 @@ namespace Game.Results
             if (goals == null) yield break;
             var his = Stages.Known(Desk, Fight.Stage);
             var all = _known;
+            var sign = Math.Min(70, _goalHigh - 10);
             foreach (var goal in goals)
             {
                 var info = _known ? his?.Goals.FirstOrDefault(g => g.Id == goal.Id) : null;
                 var done = info?.Done == true;
                 all &= done;
-                yield return Make.Part("Goal/" + goal.Id, "list-row", "top", 50, y, 980, GoalHigh, e => e.Form = "button");
-                yield return Make.Part("Goal/" + goal.Id + "/Sign", "art", "top", 66, y + 9, 70, 70, e => (e.Art, e.Tint) = (done ? "icon_done" : "icon_open", done ? "star" : "faded"));
+                yield return Make.Part("Goal/" + goal.Id, "list-row", "top", 50, y, 980, _goalHigh, e => e.Form = "button");
+                yield return Make.Part("Goal/" + goal.Id + "/Sign", "art", "top", 101 - sign / 2, y + (_goalHigh - sign) / 2, sign, sign, e => (e.Art, e.Tint) = (done ? "icon_done" : "icon_open", done ? "star" : "faded"));
                 var gets = info?.Rewards ?? goal.Gets.Select(g => new ItemCount { Item = g.Id ?? "", Count = g.Count });
                 yield return Words("/Asks", 156, 610, "body", "left", Stages.Asks(Desk, goal));
                 yield return Words("/Gets", 770, 236, "quiet", "right", string.Join(", ", gets.Select(g => Stages.Thing(Desk, g.Item, g.Count))));
-                Element Words(string id, float x, float wide, string role, string align, string text) => Make.Part("Goal/" + goal.Id + id, "text", "top", x, y + 12, wide, 64, e =>
+                Element Words(string id, float x, float wide, string role, string align, string text) => Make.Part("Goal/" + goal.Id + id, "text", "top", x, y + (_goalHigh - 64) / 2, wide, 64, e =>
                     (e.Text, e.Role, e.Align, e.State) = (text, role, align, _known ? State.Normal : State.Loading));
-                y += GoalStep;
+                y += _goalStep;
             }
             if (!all) yield break;
-            yield return Make.Part("All", "list-row", "top", 50, y, 980, GoalHigh, e => (e.Form, e.Tint) = ("button", "title"));
-            yield return Make.Part("All/Sign", "art", "top", 66, y + 9, 70, 70, e => (e.Art, e.Tint) = ("icon_star", "star"));
-            yield return Make.Text("All/Words", "top", 156, y + 12, 800, 64, Desk.Words.Text(TextIds.AllGoals), "body");
+            yield return Make.Part("All", "list-row", "top", 50, y, 980, _goalHigh, e => (e.Form, e.Tint) = ("button", "title"));
+            yield return Make.Part("All/Sign", "art", "top", 101 - sign / 2, y + (_goalHigh - sign) / 2, sign, sign, e => (e.Art, e.Tint) = ("icon_star", "star"));
+            yield return Make.Text("All/Words", "top", 156, y + (_goalHigh - 64) / 2, 800, 64, Desk.Words.Text(TextIds.AllGoals), "body");
         }
 
         /// <summary>What counts is larger than the words beside it.</summary>
@@ -388,6 +391,8 @@ namespace Game.Results
 
         /// <summary>Of the glass that is ours, where the word Next begins: everything stands on it.</summary>
         private float NextAt => 2130 + Math.Min(0, (Desk.GlassHigh > 0 ? Desk.GlassHigh : 2100) - 2100);
+
+        private float _goalHigh = GoalHigh, _goalStep = GoalStep;
 
         private const float GoalHigh = 88, GoalStep = 96, NumberStep = 92, NoteLine = 38, NoteEdge = 12;
 

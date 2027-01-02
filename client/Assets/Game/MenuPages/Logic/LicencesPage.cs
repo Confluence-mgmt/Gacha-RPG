@@ -35,7 +35,7 @@ namespace Game.MenuPages
             for (var i = 0; i < _all.Length; i++)
             {
                 var one = _all[i];
-                yield return Make.Part(Row + i, "list-row", "list", 60, Top + About + 20 + 166 * i, 960, 150, e => (e.Text, e.Text2) = (one.Name, one.By + ", " + one.Kind));
+                yield return Make.Part(Row + i, "list-row", "list", 60, Top + About + 20 + 166 * i, 960, 150, e => (e.Means, e.Text, e.Text2) = (one.Name, one.Name, one.By + ", " + one.Kind));
             }
         }
 

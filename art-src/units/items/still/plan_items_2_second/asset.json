@@ -1,0 +1,32 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "items",
+  "tool": {
+    "name": "art-src/items/guide.py"
+  },
+  "model": "none",
+  "prompt": "The plan for painted items: our own signs of today on flat green, laid out by art-src/items/guide.py (T-261). No model",
+  "date": "2027-01-02T02:05:20Z",
+  "terms": {
+    "page": "none needed, our own drawing",
+    "read_on": "2027-01-02"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "script": {
+    "path": "art-src/items/guide.py",
+    "sha256": "8fd51f98a6e3424d93c0590f23026090a6d45d5c4c5936a54cf7dd5bac460eee"
+  },
+  "file": {
+    "name": "plan_items_2_second.png",
+    "sha256": "4a84caa34aff204b13acbb2a5dba4d8ec188f906c157ca5a94ad5d872c0de1bc",
+    "bytes": 816445
+  }
+}

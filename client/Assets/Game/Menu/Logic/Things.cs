@@ -14,7 +14,7 @@ namespace Game.Menu
     {
         /// <summary>
         /// Each thing has a sign of its own on every page, in the shop too: no two things share a picture, not even under two names of one file (ThingsTests, ruling R120). Those that are not among
-        /// the painted ones of the kit come out of UiKit/Paint~/things.py. Books, stones and fragments have one file for each element, in its color and with its badge: whoever draws the sign cannot forget that (T-272). What this app does not know yet has the sign of its kind.
+        /// the painted ones of the kit come out of UiKit/Paint~/things.py, and since T-261 most of them out of painted sheets (art-src/items/into_app.py). Books, stones and fragments have one file for each element, in its color and with its badge: whoever draws the sign cannot forget that (T-272). What this app does not know yet has the sign of its kind.
         /// </summary>
         public static string Icon(string id) => id switch
         {
@@ -121,9 +121,6 @@ namespace Game.Menu
 
         /// <summary>The standing picture of a unit: his own, or a shadow when he is not painted yet (HeroArt).</summary>
         public static string Figure(string unit) => HeroArt.Of(HeroArt.Figure, unit);
-
-        /// <summary>Painted from head to foot, for pages on which he stands beside others: one way of painting for all of them. The whole picture of Halden is an arch that ends at his thighs (FirstSession/Preview~/whole.py).</summary>
-        public static string Fighter(string unit) => unit == "u14" ? "whole_u14" : Figure(unit);
 
         /// <summary>The same for his face.</summary>
         public static string Face(string unit) => HeroArt.Of(HeroArt.Face, unit);

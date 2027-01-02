@@ -42,6 +42,20 @@ public sealed class MissionTests
         Assert.Equal(DailyRefusal.NotFinished, SpecMission.Claim(all.After, "week_login", Noon).Refused);
     }
 
+    /// <summary>A page claims what it shows (T-276), and an older app, which names none, everything.</summary>
+    [Fact]
+    public void ClaimAllTakesOnlyWhatWasNamed()
+    {
+        var state = Do(Do(MissionState.Empty, Battle, 20, Noon), Login, 1, Noon);
+        var named = SpecMission.ClaimAll(state, Noon, ["week_win", "week_login", "nobody_knows", "week_win"]).Change!;
+        Assert.Equal(DailyRefusal.AlreadyClaimed, SpecMission.Claim(named.After, "week_win", Noon).Refused);
+        Assert.Equal(DailyRefusal.NothingToClaim, SpecMission.ClaimAll(named.After, Noon, ["week_win", "week_login"]).Refused);
+        Assert.Equal(DailyRefusal.NothingToClaim, SpecMission.ClaimAll(state, Noon, []).Refused);
+        Assert.NotNull(SpecMission.Claim(named.After, "day_win", Noon).Change);
+        var all = SpecMission.ClaimAll(state, Noon).Change!;
+        Assert.Equal(all.After.Rows.Count(row => row.Claimed), SpecMission.ClaimAll(named.After, Noon).Change!.After.Rows.Count(row => row.Claimed));
+    }
+
     [Fact]
     public void AnEventCountsOnce()
     {

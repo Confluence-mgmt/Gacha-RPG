@@ -84,7 +84,7 @@ namespace Game.FirstSession
             {
                 if (!(here[i] is { } unit)) continue;
                 var (x, y, wide, high) = row[at++];
-                yield return Make.Part("Member/" + (i + 1), "art", "bottom", x, y, wide, high, e => e.Art = Things.Fighter(unit.Unit));
+                yield return Make.Part("Member/" + (i + 1), "art", "bottom", x, y, wide, high, e => e.Art = Things.Figure(unit.Unit));
             }
             for (var i = 0; i < team.Length && i < 4; i++)
             {

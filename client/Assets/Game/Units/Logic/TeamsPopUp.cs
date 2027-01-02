@@ -25,6 +25,7 @@ namespace Game.Units
                 if (number == _now) continue;
                 var n = number;
                 var team = UnitsPage.TeamOf(Desk, n);
+                var whose = string.Join(" ", team.Select(u => u?.Id.ToString() ?? "free"));
                 // An empty one is a line and no box: what is there stands out, and more of them fit.
                 var empty = team.All(u => u == null);
                 var high = empty ? 140f : 234;
@@ -39,8 +40,8 @@ namespace Game.Units
                     yield return Make.Part("Row/" + n + "/Element " + i, "element-badge", "list", 72 + 128 * at, y + 70, 44, 44, e => e.Icon = Things.ElementOf(Desk.Config, unit.Unit));
                 }
                 // The last button of a row stands at its right edge, Save of an empty one where Load stands in the others.
-                yield return Make.Part("Save/" + n, "second-button", "list", empty ? 816 : 604, y + (empty ? 8 : 60), 200, 124, e => e.Text = words.Text(TextIds.Save));
-                if (!empty) yield return Make.Part("Load/" + n, "main-button", "list", 816, y + 60, 200, 124, e => e.Text = words.Text(TextIds.Load));
+                yield return Make.Part("Save/" + n, "second-button", "list", empty ? 816 : 604, y + (empty ? 8 : 60), 200, 124, e => (e.Means, e.Text) = (whose, words.Text(TextIds.Save)));
+                if (!empty) yield return Make.Part("Load/" + n, "main-button", "list", 816, y + 60, 200, 124, e => (e.Means, e.Text) = (whose, words.Text(TextIds.Load)));
                 y += high + 12;
             }
             yield return Make.Room("Teams/End", Placing.List, y, 10);

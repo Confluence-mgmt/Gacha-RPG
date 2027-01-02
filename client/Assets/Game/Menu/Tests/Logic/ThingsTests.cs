@@ -53,6 +53,18 @@ namespace Game.Menu.Tests
             }
         }
 
+        /// <summary>Which id shows which file, by a list made by hand (art-src/items/shown.json). That the painted thing of the list is in the file is asked by tools/art/post/tests/pictures.</summary>
+        [Test]
+        public void EachPaintedItemShowsWhatTheListSays()
+        {
+            var shown = ((JObject)JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, "art-src/items/shown.json")))["shown"]!).Properties().ToDictionary(p => p.Name, p => (string)p.Value[0]!);
+            // Also what nobody gives yet, as the fragments of two giants.
+            var all = Named().Concat(PaperMenu.Config.Tables.MaterialTable.All.Select(m => m.Id)).Concat(PaperMenu.Config.Tables.CurrencyTable.All.Select(c => c.Id)).Distinct().ToArray();
+            CollectionAssert.IsSubsetOf(shown.Keys, all, "the list names what the config has");
+            CollectionAssert.IsEmpty(shown.Where(s => Things.Picture(s.Key).Art != s.Value).Select(s => $"{s.Key} is drawn as {Things.Picture(s.Key).Art}, and the list says {s.Value}"));
+            CollectionAssert.IsEmpty(all.Where(id => !shown.ContainsKey(id) && shown.ContainsValue(Things.Picture(id).Art)), "a second thing with a painted picture, and not on the list");
+        }
+
         /// <summary>
         /// Ruling R120, by what is IN the files and not by their names: two names of one file are one picture. Not a family either: five kinds of stones in one gray file were five colors only on pages that asked for the color (T-272).
         /// </summary>
