@@ -229,6 +229,17 @@ namespace Game.Client.Tests
             for (var i = 0; i < 30; i++) scene.Pass();
             Save("numbers-" + name);
 
+            // A critical blow on somebody, and the sum of an Arts on the giant, each at rest (T-275).
+            desk.Fight.Clock.Set(Hold.CutIn, false);
+            while (desk.Overlay.Numbers.Shown.Any()) scene.Pass();
+            desk.Overlay.Numbers.Show(NumberKind.Dealt, giant, 1_129, Sim.HitFlags.Critical, desk.Fight.Clock.Time);
+            for (var i = 0; i < 12; i++) scene.Pass();
+            Save("critical-" + name);
+            while (desk.Overlay.Numbers.Shown.Any()) scene.Pass();
+            desk.Overlay.Numbers.Show(NumberKind.Total, giant, 8_460, Sim.HitFlags.Critical, desk.Fight.Clock.Time);
+            for (var i = 0; i < 12; i++) scene.Pass();
+            Save("sum-" + name);
+
             void Save(string file)
             {
                 var place = new PaintedGlass(Place.Dusk, true) { Fight = desk.Fight };

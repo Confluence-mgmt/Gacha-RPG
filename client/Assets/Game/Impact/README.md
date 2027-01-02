@@ -44,7 +44,7 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 ## Paintings: three steps, each above the last
 
 A hero with a `showcase.json` has a painted cut-in for each step that has a line in it (rulings R88, R95). **A step without a line, a picture that is missing and a hero without the file keep the cut-in of everybody.** A file that is wrong says so in words and counts as none.
-All ten painted heroes have one (T-217, `HeroCutInTests`). Kaeda has hers for her Arts, bought and approved; those for her `trueArts` and `superArts` come with the plan that the person approves, and nothing stands in for them: the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
+All ten painted heroes have one (T-217, `HeroCutInTests`). Kaeda has paintings of her own for her Arts and her `trueArts`, both bought (`art-src/u01/showcase/bought.py` lays a light over the blade and leaves clear room below her, so that the blade is seen over the bar of the name: `KaedaEndsBehindTheBar`). The one for her `superArts` is still to come (T-263): the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
 The nine others have all three from the key picture that the menus show too, cut out by code: `art-src/u01/showcase/heroes.py` has the crops, found by eye, and writes picture, shape of light, lines and record. Halden's raised hand has no thumb (T-215), so a star of his light burns there.
 
 | Step | What one sees | Alone |
@@ -74,7 +74,7 @@ The nine others have all three from the key picture that the menus show too, cut
 
 To look at all ten: `HERO_CUTINS=all HERO_SCALE=1 dotnet test client/Dotnet/Tests --filter Name~OfEachHero` (also `HERO_MS`, `HERO_PHONE`), then `art-src/u01/showcase/words.py client/Build/effects/heroes` lays the words over them.
 
-To look at Kaeda in a fight: `SHOWCASE_FILM=1 SHOWCASE_PHONE=0 dotnet test client/Dotnet/Tests --filter Name~OfEachStep` (0 small phone, 1 tall, 2 tablet), pictures in `client/Build/effects/showcase`. There her Arts picture stands in for the two that are missing.
+To look at Kaeda in a fight: `SHOWCASE_FILM=1 SHOWCASE_PHONE=0 dotnet test client/Dotnet/Tests --filter Name~OfEachStep` (0 small phone, 1 tall, 2 tablet), pictures in `client/Build/effects/showcase`. There her Arts picture stands in all three steps, whatever is shipped (`Paintings.AllThree`). Her real ones: `HERO_CUTINS=u01`, as above.
 
 ## What a score sheet brings
 
