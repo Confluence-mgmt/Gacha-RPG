@@ -678,6 +678,21 @@ namespace Game.Quests.Tests
                 Assert.AreEqual(at, Left(), "less movement");
             }
             finally { MenuDesk.Still = null; }
+            // The title is drawn before them, so none may come there, on any glass.
+            foreach (var glass in PaperMenu.Glasses.Select(g => g.Glass).Append(new Glass(1080, 2400, 90, 60)))
+            {
+                using var other = new PaperMenu(glass, ScreenshotTests.Everything());
+                _ = new QuestCalls(other.Player, PaperMenu.Config);
+                other.Start();
+                other.Desk.Go("Exploring");
+                other.Pass(1000);
+                var title = other.Place("Title");
+                foreach (var cloud in other.Pieces.Where(p => p.Id.StartsWith("Cloud/", StringComparison.Ordinal)))
+                {
+                    Assert.IsTrue(cloud.Box.Bottom <= title.Y || cloud.Box.Y >= title.Bottom, cloud.Id + " comes over the title on " + glass.Height);
+                    Assert.AreEqual(864 / 387f, cloud.Box.Width / cloud.Box.Height, .01f, cloud.Id + " is not pulled");
+                }
+            }
         }
 
         [Test]
