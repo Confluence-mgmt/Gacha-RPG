@@ -1,0 +1,45 @@
+{
+  "schema": "asset.v1",
+  "unit": "sounds",
+  "kind": "sound",
+  "cue": "rise_light",
+  "file": {
+    "name": "generated.wav",
+    "sha256": "edf4d80931e5d6686d995553c13c2a8fd54892eabbe10afd15219a6e84037929",
+    "bytes": 543030,
+    "channels": 2,
+    "rate": 44100,
+    "bits": 16,
+    "seconds": 3.0
+  },
+  "provider": "fal.ai",
+  "model": "fal-ai/stable-audio-3/small/sfx/text-to-audio",
+  "maker": "Stable Audio 3 Small SFX",
+  "sent": {
+    "prompt": "Steady loop of gathering magical energy, fantasy game sound effect: humming, crackling white heat with air being drawn into it, constant strength from start to end, tense, close, high quality.",
+    "output_format": "wav",
+    "enable_prompt_expansion": false,
+    "duration": 3
+  },
+  "bought_on": "2027-01-02T03:38:29Z",
+  "licence": [
+    {
+      "page": "https://stability.ai/terms-of-use",
+      "of": "Effective: July 31, 2025",
+      "says": "we assign to you all of our right, title, and interest (if any) in the Outputs"
+    },
+    {
+      "page": "https://stability.ai/community-license-agreement",
+      "of": "Last Updated: July 5, 2024",
+      "says": "You own any outputs generated from the Models or Derivative Works to the extent permitted by applicable law."
+    }
+  ],
+  "reservation": "0d7dc9c3c99340419b7ebe4a47fb658e",
+  "cost": {
+    "usd": 0.0206,
+    "state": "list_price"
+  },
+  "trial": "T-277",
+  "about": "Made by a model, for the trial of T-277. Not in the app",
+  "seed": 1004775374
+}
