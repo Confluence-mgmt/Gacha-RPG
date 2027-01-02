@@ -35,7 +35,7 @@ class Showcases(World):
         self.assertEqual((rules["ruling"], rules["unit"], rules["usd"], rules["tries"], rules["models"]), ("R121", "u01", 2, 3, {SUN: ["2K"], NANO: ["2K"]}))
         arts = "art-src/units/u01/still/showcase_arts_2/level-0-1/generated.png"
         self.assertEqual({n: (p["step"], list(p["along"])) for n, p in rules["pictures"].items()},
-                         {TRUE: ("true_arts", ["art-src/units/u01/still/pose_true/pose_true.png", arts]), SUPER: ("super_arts", ["art-src/units/u01/still/pose_super/pose_super.png", arts])})
+                         {TRUE: ("true_arts", ["art-src/units/u01/still/pose_true/pose_true.png", arts]), SUPER: ("super_arts", ["art-src/units/u01/still/pose_super_2/pose_super_2.png", arts])})
         for one in rules["pictures"].values():
             brief.read(PROJECT, "u01", one["step"])  # Our real brief holds every rule of a brief, and is the one that was reviewed.
             self.assertEqual(guard.sha256(PROJECT / brief.place("u01", one["step"])), one["brief"])

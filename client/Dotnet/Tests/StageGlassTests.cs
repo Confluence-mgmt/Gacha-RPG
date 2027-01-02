@@ -25,5 +25,18 @@ namespace Game.Client.Tests
             var fit = methods.Single(m => m.Identifier.Text == "Fit");
             Assert.AreEqual(new[] { "return _glass.IsCreated() || _glass.Create();" }, fit.DescendantNodes().OfType<ReturnStatementSyntax>().Select(r => r.ToString()), "every way out asks");
         }
+
+        /// <summary>
+        /// "style.backgroundImage" gives back a plain picture, a sprite or a drawing of lines, and never the picture of a camera: whoever asks it for that waits for ever. It cost two runs of Unity (53198181740 and 53212609969).
+        /// What a page shows stands in "resolvedStyle".
+        /// </summary>
+        [Test]
+        public void NobodyAsksStyleForThePictureOfACamera()
+        {
+            var asks = new System.Text.RegularExpressions.Regex(@"(?<!resolvedS)(?:\bs|S)tyle\.backgroundImage\.value\.renderTexture");
+            StringAssert.IsMatch(asks.ToString(), "Picture()?.style.backgroundImage.value.renderTexture != null"); // as it stood there
+            foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(ClientFolder.Path, "Assets"), "*.cs", System.IO.SearchOption.AllDirectories))
+                StringAssert.DoesNotMatch(asks.ToString(), System.IO.File.ReadAllText(file), file);
+        }
     }
 }
