@@ -116,8 +116,8 @@ namespace Game.Impact
         private const float LeastSeenMs = 300;
 
         /// <summary>
-        /// And so much longer a painting waits for its light, behind the one before or behind its name under the feet of them all. Then it comes whole: one with less light was gray, and the field shone through it (T-264). Three in a
-        /// hundred have no room at all and leave only their name. The fight stands no longer for it than <see cref="EndInTime"/> allows.
+        /// And so much longer a painting waits for its light, behind the one before or while the fight goes on very slowly. Then it comes whole, and its name with it: one with less light was gray, and the field shone through it (T-264). Three in a
+        /// hundred have no room at all, and then their name does not come either. The fight stands no longer for it than <see cref="EndInTime"/> allows.
         /// </summary>
         private const float LongestWaitMs = 600;
         private WordPlace _nameBefore, _levelBefore;
@@ -336,6 +336,7 @@ namespace Game.Impact
                 _effects.Seen(_behind, _with, _before);
             }
             HideWhoIsBehind();
+            GoOnWhileSheWaits();
             CountCutIn();
             Swell(seconds);
         }
@@ -365,9 +366,26 @@ namespace Game.Impact
         /// </summary>
         private void HideWhoIsBehind()
         {
-            var isCovered = _holds && _isOn && _now.IsWhole && _now.Level != ActionSlot.TrueArts && CutInShow.HasPanel(_over) && !CutInShow.IsPanelLeaving(_over);
+            var isCovered = _holds && _isOn && _now.IsWhole && _now.Level != ActionSlot.TrueArts && CutInShow.HasPanel(_over) && !CutInShow.IsPanelLeaving(_over) && CutInShow.IsPanelOpen(_over, _now.Level);
             for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].Veil = isCovered ? 1 : 0;
         }
+
+        /// <summary>
+        /// The fight stands still for a painting and not for the light that she still waits for: nothing would say why. It goes on very slowly until the picture in which she and her name are there together.
+        /// Where the one before her is still on the glass, it is he for whom it stands.
+        /// </summary>
+        private void GoOnWhileSheWaits()
+        {
+            var waits = _holds && _isOn && !_now.IsLate && _painting != null && _hasRushed && !_came && !_isGone && !_isTheOneBefore;
+            _fight.Clock.Breath = waits ? WaitsAt : 1;
+            if (waits) LetGo(); // in each picture, for whoever is called meanwhile stops the clock again
+            else if (_isWaitedFor && _isOn && _came) _fight.Clock.Set(Hold.CutIn, true);
+            _isWaitedFor = waits;
+        }
+
+        private bool _isWaitedFor;
+        /// <summary>So fast the fight goes while she waits: it breathes and does not stand, and makes next to no light, or she would wait for ever. At a fifth, six of 37 of a team with Auto had no painting.</summary>
+        private const float WaitsAt = .125f;
 
         // In seconds on a real clock.
         private const float GoesIn = .07f, ComesIn = .1f;
@@ -706,6 +724,8 @@ namespace Game.Impact
             var follows = _isOn;
             if (follows) WasHeSeen();
             _now = _waiting[0];
+            if (_isWaitedFor && !_now.IsLate) _fight.Clock.Set(Hold.CutIn, true); // the one before him never got his light
+            _isWaitedFor = false;
             Array.Copy(_waiting, 1, _waiting, 0, --_waits);
             var figure = _fight.Figures[_now.Unit];
             var steps = _rules.CutIns.Of(_now.Level);
@@ -725,7 +745,7 @@ namespace Game.Impact
             if (follows) (_ms, _from, _length) = (steps.StrikeMs, steps.StrikeMs, _length + steps.StrikeMs);
             else _from = 0;
             _isFollowed = false;
-            if (!follows) (_hasPanel, _hasFigure) = (false, false);
+            if (!follows) (_hasPanel, _hasFigure, _waited) = (false, false, 0);
             if (!follows) (_hasBand, _isBandAsked) = (false, false);
             (_isLit, _isStill, _isAsked, _hasRushed, _hasTorn) = (false, false, !_now.IsWhole, !_now.IsWhole, !_now.IsWhole);
             Ask(Sound.CutIn, 0, !_now.IsWhole ? .4f : follows ? .6f : 1); // one after the other: the first one has said it
@@ -788,7 +808,7 @@ namespace Game.Impact
                 _hasTorn = true;
                 Ask(Sound.Tear, 0, .6f);
             }
-            if (_ms < _length + (_holds && !_isFollowed ? _still : 0)) return;
+            if (_ms < _length + (_holds && !_isFollowed ? Breath : 0)) return;
             // Whom it waited for may have been dropped since: then nobody comes, and it would stand there for ever.
             _isOn = _isFollowed && _waits > 0;
             if (!_isOn) WasHeSeen();
@@ -1254,6 +1274,7 @@ namespace Game.Impact
             {
                 (_came, _cameAt) = (true, _ms);
                 if (_now.IsLate) StandForHim();
+                else _length = Math.Max(_length, _ms + KnownAfterMs); // however long she had to wait
             }
             if (_came || !_isOn || !CutInShow.HasFigure(_over)) _staysFor = false;
             if (_isOn && !_staysFor) _onTheGlass = (_now.Unit, _now.Level);
@@ -1339,27 +1360,19 @@ namespace Game.Impact
 
         private void DrawPainting(bool isSeen) => Show(isSeen);
 
-        private const float UnderTheFeet = 165;
-
         private void Show(bool isSeen)
         {
             ShowcaseShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _painting!, _now.Tint, _hasPanel && isSeen ? _panel : null, _hasFigure && isSeen, _hasBand, _isFollowed, _isStill, _from > 0, _share, _holds ? (float?)null : _clear, _layout!);
-            // The bar belongs to the painting. Alone it would cut the figures of the fight at their legs.
-            if (!_holds || CutInShow.HasPanel(_over) || _from > 0) return;
-            if (_hasRushed && !IsLeaving && !_now.IsLate)
-            {
-                // She waits for her light: her name says meanwhile whose Arts holds the fight, under the feet of them all.
-                CutInShow.LowerName(_over, UnderTheFeet);
-                (_name.Y, _levelWord.Y) = (_name.Y + UnderTheFeet, _levelWord.Y + UnderTheFeet);
-                return;
-            }
-            CutInShow.LowerName(_over, null);
+            // The bar belongs to the painting, and both come in the same picture. Alone it would cut the figures of the fight at their legs; under their feet, while she waited for her light, it was read twice,
+            // and the painting seemed to be late (T-264, the robot at twice the speed).
+            if (!_holds || CutInShow.HasPanel(_over)) return;
+            CutInShow.NoName(_over);
             _name.Alpha = _levelWord.Alpha = 0;
         }
 
         /// <summary>
         /// She begins as a slit, and that may fit where the whole of her does not: then she would stay a slit. So the gate is asked for all of her first. It counts only what it is asked last
-        /// in a picture, so the question costs no flash. No: only her name, and the same question in the next picture.
+        /// in a picture, so the question costs no flash. No: nothing of her, and the same question in the next picture.
         /// </summary>
         private const int WayIn = 2;
 
@@ -1504,7 +1517,8 @@ namespace Game.Impact
         {
             _hits.Clear();
             _casting.Clear();
-            _fight.Pace = 1;
+            _fight.Pace = _fight.Clock.Breath = 1;
+            _isWaitedFor = false;
             Array.Clear(_isAhead, 0, _isAhead.Length);
             Array.Clear(_isLate, 0, _isLate.Length);
             _effects?.Clear();

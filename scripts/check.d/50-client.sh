@@ -39,7 +39,7 @@ done
 for class in CastingTests ChainLengthTests CutInTests LastBattleTests StagingTests TallGlassTests; do # whole fights, side by side: two thirds of what client-4 took when it was cut off at its 15 minutes, 2 January 2027 (T-264)
   eleventh+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
-for class in VeilTests; do # it reads no picture of Git LFS, only the numbers beside them: green without any. With it "pictures" took nine minutes
+for class in RowTests VeilTests; do # it reads no picture of Git LFS, only the numbers beside them: green without any. With it "pictures" took nine minutes
   twelfth+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)

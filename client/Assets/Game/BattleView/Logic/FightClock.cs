@@ -69,6 +69,9 @@ namespace Game.BattleView
         /// </summary>
         public bool RunsOut { get; set; }
 
+        /// <summary>1, or less: the fight goes on so much slower and hardly seems to move, while a painting waits for its light (Impact). <see cref="Fight.Pace"/> is another matter: who strikes when.</summary>
+        public float Breath { get; set; } = 1;
+
         public void NextSpeed() => _speed = (_speed + 1) % _speeds.Count;
 
         public void Set(Hold why, bool on)
@@ -81,7 +84,7 @@ namespace Game.BattleView
         {
             // Also for a time that is no number: nothing passes.
             if (IsHeld || !(seconds > 0)) return;
-            var passed = (double)Math.Min(seconds, TicksWait ? LongestOnTheWay : LongestFrame) * ticksPerSecond * Speed;
+            var passed = (double)Math.Min(seconds, TicksWait ? LongestOnTheWay : LongestFrame) * ticksPerSecond * Speed * Breath;
             if (!TicksWait && !RunsOut) _waiting += passed;
             Time += passed;
         }
