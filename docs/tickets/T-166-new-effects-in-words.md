@@ -12,7 +12,7 @@
 
 **Stays out of:** `sim/`, `config/`, `server/`
 
-**Blocked by:** T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218, T-225, T-241, T-245, T-252
+**Blocked by:** T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218, T-225, T-241, T-245, T-252, T-279
 
 **Done when:**
 1. Every kind of effect in the config has a full sentence, with target, strength and time; a kind without one turns the test red → `EffectWordsTests.EveryKindIsSaid`
