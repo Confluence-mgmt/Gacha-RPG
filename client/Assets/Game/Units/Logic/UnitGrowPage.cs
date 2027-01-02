@@ -123,11 +123,19 @@ namespace Game.Units
         /// <summary>All duplicates that a step uses up. Never null inside.</summary>
         protected static UsedDuplicate[] Used(GrowthReply? reply) => reply == null ? Array.Empty<UsedDuplicate>() : reply.Duplicates.Length > 0 || reply.Duplicate == null ? reply.Duplicates : new[] { reply.Duplicate };
 
+        /// <summary>
+        /// What lies there after the step, so that he can do the same again with one tap: the material that he used, as much of it as there still is and as still helps. Never a copy: that is chosen each
+        /// time. Nothing is done with it before he taps.
+        /// </summary>
+        protected virtual IEnumerable<KeyValuePair<string, long>> Once(Dictionary<string, long> used) => Array.Empty<KeyValuePair<string, long>>();
+
         /// <summary>The step was done: what it answered is how it is now.</summary>
         protected void Done(GrowthReply reply, string word, int steps)
         {
             var before = Sheet()!;
+            var used = Chosen;
             (Now, Preview, Chosen) = (reply.Now, null, new Dictionary<string, long>());
+            Chosen = Once(used).Where(c => c.Value > 0).ToDictionary(c => c.Key, c => c.Value);
             Celebrate(before, Desk.Words.Text(word), Desk.Words.Text(TextIds.Says + (1 + reply.Now.Unit.Level % 3)), steps);
             Desk.Player.Lose(Used(reply).Select(u => u.Unit.Id).ToArray());
             Desk.Player.Take(reply.Now.Unit);

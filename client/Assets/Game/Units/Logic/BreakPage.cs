@@ -149,6 +149,12 @@ namespace Game.Units
             }
         }
 
+        protected override bool IsGreat => true;
+
+        /// <summary>The same number of stones, as far as they and the breaks go.</summary>
+        protected override IEnumerable<KeyValuePair<string, long>> Once(Dictionary<string, long> used) => Room == 0 ? base.Once(used)
+            : Usable().Where(t => !t.Single && t.Have > 0 && used.ContainsKey(t.Id)).Select(t => new KeyValuePair<string, long>(t.Id, Math.Min(used[t.Id], Math.Min(Room, t.Have))));
+
         protected override void Do()
         {
             var request = Request(Preview!.Seen);

@@ -29,6 +29,28 @@ namespace Game.Units.Tests
             return menu;
         }
 
+        /// <summary>T-245: on the page itself a single sentence does not wrap, so it stands in the middle of its plate; two do, each with its line.</summary>
+        [Test]
+        public void ASingleSentenceDoesNotWrap()
+        {
+            var (one, two) = (0, 0);
+            foreach (var unit in HeroArt.Painted)
+            {
+                using var menu = Open(0, p => p.Units.Single(u => u.Id == 101).Unit = unit);
+                menu.Desk.Go(new UnitPage(101));
+                menu.Pass(1000);
+                for (var i = 0; menu.Has("Passive/" + i + "/Words"); i++)
+                {
+                    var words = menu.Part("Passive/" + i + "/Words");
+                    var lines = words.Text!.Split('\n').Length;
+                    Assert.AreEqual(lines > 1, words.On, unit + ": " + words.Text);
+                    if (lines > 1) two++;
+                    else one++;
+                }
+            }
+            Assert.IsTrue(one > 10 && two > 2, one + " and " + two);
+        }
+
         /// <summary>T-245: every passive of every hero, measured by its letters: a sentence has one line, and no plate needs three.</summary>
         [Test]
         public void EachPassiveFitsItsPlate()

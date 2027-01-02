@@ -40,5 +40,13 @@ What keeps the rest dark is the panel of the kit (brightness 26) and, for an asc
 
 ## Enhancing as a small feast
 
-`feast.mp4` (7 s, left a limit break with five copies, right a hero who goes up 29 levels) and `feast.jpg`. From each place a star and a trail of its own color, then the word over the width of the page for 1.5 s where the material
-lay, and the bar gets full once for each level (five at most). A tap ends it.
+`feast.mp4` (4 s, at the speed of the game, small phone; left a limit break with five copies, right a hero who goes up four levels), `feast.jpg` (the same in eight pictures) and `feast-glasses.jpg` (tall phone and tablet).
+
+The material itself flies from its place to the figure, each with a star and a trail of its color; he lights up once and jumps; then the word stands in gold where the material lay, while the bar gets full once for
+each level and every number counts up with what it wins in green. 2.4 s from the answer to the end, and a tap ends it. What he won stays one more second, and then the same books or stones lie ready again; a copy never
+does. A limit break and a step of the rank are a size larger, with rays behind him.
+
+A blind judge saw the strips before the last four changes: the new one "clear" for enhancing (6 against 4) and "very clear" for the limit break (6.5 against 3). From that came the material that flies itself, the gold plate
+behind the word, the jump, and the gains that stay. Not judged again.
+
+The banner of the forge (`Art/Banners`, `banner_tools`): the key had taken a piece out of the fire, and its left half was black. The same judge: 7 against 3, "very clear".

@@ -134,6 +134,13 @@ namespace Game.Units
             return chosen;
         }
 
+        /// <summary>The same books while a level is left, the same boost while it has room.</summary>
+        protected override IEnumerable<KeyValuePair<string, long>> Once(Dictionary<string, long> used)
+        {
+            var most = All(Now!);
+            return used.Where(c => most.ContainsKey(c.Key)).Select(c => new KeyValuePair<string, long>(c.Key, Math.Min(c.Value, most[c.Key])));
+        }
+
         protected override void Do()
         {
             if (Leads)
