@@ -197,10 +197,10 @@ namespace Game.Impact
 
         /// <summary>1, or more: seen from the focus.</summary>
         public float Zoom => _view.Zoom;
-        public float FocusX => _view.More == 0 ? _hits.FocusX : (_view - Frame).FocusX;
+        public float FocusX => (_view - Frame - Near) is { More: > .0001f } view ? view.FocusX : _hits.FocusX;
         /// <summary>Where the light of the last blow lies, also when the camera could not go along yet: the gate kept the view of the blow before.</summary>
         public float StruckX => _hits.FocusX;
-        public float FocusY => _view.More == 0 ? _hits.FocusY : (_view - Frame).FocusY;
+        public float FocusY => (_view - Frame - Near) is { More: > .0001f } view ? view.FocusY : _hits.FocusY;
 
         /// <summary>Where the upper left corner of the field is on the glass, without the shake.</summary>
         public (float X, float Y) Corner => _view.OnGlass(0, 0);

@@ -66,7 +66,7 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
-        /// Whole fights with an Arts as often as one can: in every picture outside the way to the next battle a third of the place still shows through its dark. Once nothing of it was left while all fighters stood there, 2.3 s
+        /// Whole fights with an Arts as often as one can: in every picture outside the way to the next battle about a quarter of the place still shows through its dark. Once nothing of it was left while all fighters stood there, 2.3 s
         /// long. And the name of an ability comes and goes in the middle, also when the next one cuts it short: half of one slid over the field.
         /// </summary>
         [Test]
@@ -83,7 +83,7 @@ namespace Game.Impact.Tests
                 if (stage.Fight.Moment.Kind == MomentKind.Between) continue;
                 // Kaeda's film has a deeper one (R98), and its fire fills the field then.
                 var hers = Array.FindIndex(stage.Fight.Figures.Take(4).ToArray(), f => f.Id == "u01");
-                Assert.That(stage.Show.Field[0].Alpha, Is.LessThanOrEqualTo(hers >= 0 && stage.Bodies.Of(hers) != null ? ImpactShow.SheetCovers : .67f), $"at {stage.Now:0.00}");
+                Assert.That(stage.Show.Field[0].Alpha, Is.LessThanOrEqualTo(hers >= 0 && stage.Bodies.Of(hers) != null ? ImpactShow.SheetCovers : ImpactShow.FloodIsDrawn + .01f), $"at {stage.Now:0.00}");
                 if (!(stage.Show.Name.Alpha > 0)) continue;
                 names++;
                 Assert.That(stage.Show.CutIn.IsOn, $"a name and no cut-in at {stage.Now:0.00}");

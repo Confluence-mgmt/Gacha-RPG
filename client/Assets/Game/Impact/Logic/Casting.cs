@@ -272,10 +272,13 @@ namespace Game.Impact
             var bare = Bare(figure, layout);
             var (x, y) = HomeOf(seat, figure, layout);
             if (_isCleared && seat.Wing == 0 && seat.HasPlace && !IsFree(x, y, figure.Unit.Index)) (x, y) = (seat.X, seat.Y);
+            var (homeX, homeY) = (x, y);
+            if (seat.HasPlace && _isCleared && !hasWays) (x, y) = AroundThem(figure.Unit.Index, x, y);
             var step = seat.HasPlace ? (_hurries > 0 ? StepsBack : Glides) * seconds : float.PositiveInfinity; // the camera comes near, and he stays on the glass
             (seat.X, seat.Y) = (seat.HasPlace ? seat.X + Within(x - seat.X, step) : x, seat.HasPlace ? seat.Y + Within(y - seat.Y, step) : y);
             if (!hasWays) seat.X = Math.Min(seat.X, Math.Min(layout.Width, _right) - RoomBehind(figure)); // the camera can come near in one picture, and he with it
             seat.HasPlace = true;
+            seat.IsThere = Math.Abs(seat.X - homeX) + Math.Abs(seat.Y - homeY) < 2;
             figure.StandsStill = true;
             if (hasWays)
             {
@@ -290,6 +293,30 @@ namespace Game.Impact
             }
             else if (seat.Goes == 0) (seat.FrontX, seat.FrontY) = (seat.X, seat.Y);
             (figure.StageX, figure.StageY) = (seat.X + ((seat.FrontX - seat.X) * figure.Goes) - bare.X, seat.Y + ((seat.FrontY - seat.Y) * figure.Goes) - bare.FeetY);
+        }
+
+        /// <summary>
+        /// Up or down the wing he does not walk through who stands there already: first to the side of the enemy, then past him (T-264). The ring and the staff of two heroes were one heap for a third of a second.
+        /// </summary>
+        private (float X, float Y) AroundThem(int at, float x, float y)
+        {
+            ref var seat = ref _seats[at];
+            for (var i = 0; i < _seats.Length; i++)
+            {
+                ref var other = ref _seats[i];
+                if (i == at || i == Lead || !other.IsThere || _fight.Figures[i].IsEnemy || !_fight.Figures[i].Unit.Present) continue;
+                var isBetween = (other.Y - seat.Y) * (y - other.Y) > 0;
+                var isBeside = Math.Abs(other.Y - seat.Y) < RoomToPass;
+                if (!isBetween && !isBeside) continue;
+                var aside = other.X - RoomToPass;
+                if (Math.Min(seat.X, x) >= aside + RoomToPass * 2) continue;
+                // Level with him he keeps his distance until he is past.
+                if (isBeside && !isBetween && Math.Abs(y - seat.Y) < 2) continue;
+                var keeps = other.Y - (Math.Sign(y - seat.Y) * RoomToPass);
+                var isFree = seat.X <= aside + (RoomToPass / 5);
+                return (aside, isFree ? y : isBetween && !isBeside ? keeps : seat.Y);
+            }
+            return (x, y);
         }
 
         /// <summary>He goes out when the others have left the middle, and not through them.</summary>
@@ -656,7 +683,7 @@ namespace Game.Impact
 
         private struct Seat
         {
-            public bool IsCalled, Casts, HasPlace, IsBack, IsPlaced, LeadsAlone;
+            public bool IsCalled, Casts, HasPlace, IsBack, IsPlaced, LeadsAlone, IsThere;
             public ActionSlot Level;
             public int Number, Order, Row, Rows;
 

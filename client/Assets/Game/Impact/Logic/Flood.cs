@@ -17,7 +17,7 @@ namespace Game.Impact
         /// <summary>
         /// The gate counts <see cref="FloodCovers"/>, and so much is drawn. In the film of a first game on a phone two thirds of a fight had one flat sheet of color and no place behind it (T-264).
         /// </summary>
-        internal const float FloodIsDrawn = .66f;
+        internal const float FloodIsDrawn = .76f;
 
         /// <summary>A quarter to a half as bright as the glass can be, in the order of the elements, as written in a picture. None has a tenth of the light of white: so to come and to go is no flash (R87), and every light is seen before it.</summary>
         private static readonly (float Red, float Green, float Blue)[] Grounds =

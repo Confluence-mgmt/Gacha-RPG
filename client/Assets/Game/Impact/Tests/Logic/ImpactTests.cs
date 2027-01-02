@@ -160,8 +160,11 @@ namespace Game.Impact.Tests
             // The camera stood right on him until T-264. Near as it is now on a tall glass, that pushed the coats of the party past the edge: so it comes nearer around a point between him and that edge, and he stays on the glass.
             Assert.That(show.StruckX, Is.EqualTo(place.X).Within(2), "the blow is on him");
             Assert.That(show.FocusX, Is.InRange(place.X - 2, layout.Width + 2), "the camera comes nearer between him and the edge of the party");
-            var (seenAt, _) = fight.Gate.View.OnGlass(place.X, 0);
-            Assert.That(seenAt, Is.InRange(0, layout.Width), "and he stays on the glass");
+            float left = fight.Gate.View.OnGlass(place.X - (place.Width / 2), 0).X, right = fight.Gate.View.OnGlass(place.X + (place.Width / 2), 0).X, aside = Math.Abs(((left + right) / 2) - (layout.Width / 2)) / layout.Width;
+            TestContext.Out.WriteLine($"ASIDE {glass} {isResized} {isOnEnemy}: {aside:0.000}, {left:0} to {right:0} of {layout.Width:0}");
+            Assert.That(aside, Is.LessThanOrEqualTo(.2f), "and near the middle: .182 of its width was the most in January 2027");
+            Assert.That(left, Is.GreaterThanOrEqualTo(0), "all of him is on the glass");
+            Assert.That(right, Is.LessThanOrEqualTo(layout.Width), "all of him is on the glass");
             var sparks = show.Field.Where(p => p.Picture == ImpactPicture.Spark && p.Alpha > 0).ToArray();
             Assert.IsNotEmpty(sparks);
             Assert.IsTrue(sparks.All(p => Math.Abs(p.X - place.X) < place.Width * 1.5f && p.Y < place.FeetY + place.Width && p.Y > place.HeadY - place.Width), "the sparks");
