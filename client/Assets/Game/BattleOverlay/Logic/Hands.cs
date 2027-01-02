@@ -46,27 +46,49 @@ namespace Game.BattleOverlay
             _columns = new Column[mine.Count];
             for (var i = 0; i < mine.Count; i++) _columns[i] = new Column(mine[i].Unit);
             fight.Ticked += Hear;
+            fight.Skipped += Hear;
         }
 
         /// <summary>The fight may go on without these hands.</summary>
-        public void Stop() => _fight.Ticked -= Hear;
+        public void Stop()
+        {
+            _fight.Ticked -= Hear;
+            _fight.Skipped -= Hear;
+        }
 
+        /// <summary>What becomes of the Arts that are ordered: one begins, the sim refuses it, or its hero falls, is stunned or has nobody left to strike on his way there.</summary>
         private void Hear()
         {
             var events = _fight.Events;
             for (var i = 0; i < events.Count; i++)
-                if (events[i].Type == BattleEventType.InputRejected && (InputAction)events[i].Amount is >= InputAction.Arts and <= InputAction.SuperArts) Refuse(events[i].Source);
+            {
+                var e = events[i];
+                if (e.Type == BattleEventType.InputRejected && (InputAction)e.Amount is >= InputAction.Arts and <= InputAction.SuperArts) Refuse(e.Source, (ActionRefusal)e.Kind);
+                else if (e.Type == BattleEventType.ActionStarted && IsArts((ActionSlot)e.Kind)) Begun(e.Source);
+                else if (e.Type == BattleEventType.ActionCancelled && (CancelReason)e.Kind != CancelReason.Replaced && e.Source >= 0 && IsArts(_fight.State.Units[e.Source].Action.Slot))
+                    Refuse(e.Source, (CancelReason)e.Kind == CancelReason.Down ? ActionRefusal.UnitDown : (CancelReason)e.Kind == CancelReason.NoTarget ? ActionRefusal.BadTarget : ActionRefusal.CannotAct);
+            }
+        }
+
+        private void Begun(int unit)
+        {
+            foreach (var c in _columns)
+                if (c.Unit.Index == unit) c.IsOrdered = false;
         }
 
         /// <summary>The Arts that this unit was to begin does not come, in the sim of the server as in ours.</summary>
-        private void Refuse(int unit)
+        private void Refuse(int unit, ActionRefusal why)
         {
             for (var i = 0; i < _columns.Length; i++)
-            {
-                if (_columns[i].Unit.Index != unit || !_columns[i].IsOrdered) continue;
-                _columns[i].IsOrdered = false;
-                Dropped?.Invoke(i);
-            }
+                if (_columns[i].Unit.Index == unit && _columns[i].IsOrdered) TakeBack(i, why);
+        }
+
+        /// <summary>What was ordered does not come. The field hears it, and the card says it to the player.</summary>
+        private void TakeBack(int column, ActionRefusal why)
+        {
+            _columns[column].IsOrdered = false;
+            Dropped?.Invoke(column);
+            Refused?.Invoke(new TouchPlace(PlaceKind.Card, column), why);
         }
 
         public event Action<FightButton>? Button;
@@ -76,7 +98,7 @@ namespace Game.BattleOverlay
         /// </summary>
         public event Action<int, ActionSlot, bool>? Called;
 
-        /// <summary>What was called does not come after all.</summary>
+        /// <summary>What was called does not come after all. Its card says so too, with <see cref="Refused"/> in the same moment: no Arts that a card has answered ends without a word.</summary>
         public event Action<int>? Dropped;
 
         /// <summary>It cannot be done now: the card or the item shakes its head.</summary>
@@ -129,7 +151,9 @@ namespace Game.BattleOverlay
                 var c = _columns[i];
                 if (_fight.IsOver)
                 {
+                    var waited = LevelOf(i) > 0 || c.IsOrdered;
                     Forget(c);
+                    if (waited) Refused?.Invoke(new TouchPlace(PlaceKind.Card, i), ActionRefusal.CannotAct);
                     continue;
                 }
                 if (c.Level > 0)
@@ -137,7 +161,7 @@ namespace Game.BattleOverlay
                     c.SinceFlick += seconds;
                     if (c.SinceFlick >= AgainSeconds && (isPulled == null || !isPulled(i))) CastArts(i);
                 }
-                Expect(c, seconds);
+                Expect(i, seconds);
                 if (!c.HasWish) continue;
                 if (Runs) c.WishAge += seconds;
                 TryWish(i);
@@ -161,7 +185,7 @@ namespace Game.BattleOverlay
             var most = Readiness.ArtsLevel(c.Unit);
             if (most == 0)
             {
-                c.Level = 0;
+                // One that waits goes on waiting: the gauge can come back until its turn, and if not, it says so itself.
                 Refused?.Invoke(new TouchPlace(PlaceKind.Card, column), RefusalOf(column, ActionSlot.Arts));
                 return;
             }
@@ -211,16 +235,11 @@ namespace Game.BattleOverlay
             Dropped?.Invoke(Array.IndexOf(_columns, c));
         }
 
-        /// <summary>His Arts is ordered. It begins, or after <see cref="ComesWithin"/> it does not come any more.</summary>
-        private void Expect(Column c, float seconds)
+        /// <summary>His Arts is ordered. It begins (<see cref="Hear"/>), or after <see cref="ComesWithin"/> it does not come any more.</summary>
+        private void Expect(int column, float seconds)
         {
-            if (!c.IsOrdered) return;
-            if (c.Unit.Action.Phase != ActionPhase.None && IsArts(c.Unit.Action.Slot) && c.Unit.Action.StartTick > c.PressedAt) c.IsOrdered = false;
-            else if (Runs && (c.OrderAge += seconds) > ComesWithin)
-            {
-                c.IsOrdered = false;
-                Dropped?.Invoke(Array.IndexOf(_columns, c));
-            }
+            var c = _columns[column];
+            if (c.IsOrdered && Runs && (c.OrderAge += seconds) > ComesWithin) TakeBack(column, ActionRefusal.Busy);
         }
 
         /// <summary>The fight goes on in this picture.</summary>
@@ -288,13 +307,20 @@ namespace Game.BattleOverlay
             }
         }
 
-        /// <summary>The newest one counts: whoever taps again has changed his mind.</summary>
+        /// <summary>
+        /// Of two taps the newest one counts. An Arts that was called goes before any tap: it can wait for seconds until the others have struck, and people tap on meanwhile. Such a tap is refused like any other
+        /// that a busy hero cannot take. To keep it for later would need a second place to wait, and it would be over its <see cref="WaitSeconds"/> before the Arts is done (T-264).
+        /// </summary>
         private void Wish(TouchPlace place, ActionSlot slot, int target)
         {
             if (_fight.IsOver || _columns[place.Column].Unit.Config.ActionIn(slot) == null) return;
             var c = _columns[place.Column];
             var (hadOne, old) = (c.HasWish, c.WishPlace);
-            if (!IsArts(slot)) Drop(c);
+            if (!IsArts(slot) && LevelOf(place.Column) > 0)
+            {
+                Refused?.Invoke(place, ActionRefusal.Busy);
+                return;
+            }
             (c.HasWish, c.WishPlace, c.WishSlot, c.WishTarget, c.WishAge) = (true, place, slot, target, 0);
             if (hadOne && !old.Equals(place)) Refused?.Invoke(old, ActionRefusal.Busy); // it will not come any more, and says so
             TryWish(place.Column);
@@ -313,12 +339,13 @@ namespace Game.BattleOverlay
             c.HasWish = false;
             if (refusal != ActionRefusal.None)
             {
-                Drop(c);
+                if (isArts) Drop(c);
                 Refused?.Invoke(c.WishPlace, refusal);
                 return;
             }
             c.PressedAt = tick;
-            (c.PressedSlot, c.IsCalled, c.IsOrdered, c.OrderAge) = (c.WishSlot, false, isArts && c.IsCalled, 0);
+            c.PressedSlot = c.WishSlot;
+            if (isArts) (c.IsCalled, c.IsOrdered, c.OrderAge) = (false, true, 0); // a skill that goes before it changes nothing for an Arts that was called
             var setup = c.Unit.Setup;
             _fight.Press(new BattleInput(0, setup.PlayerSlot, setup.UnitSlot, InputOf(c.WishSlot), c.WishTarget));
         }

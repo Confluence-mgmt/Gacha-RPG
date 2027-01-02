@@ -12,7 +12,7 @@ namespace Game.FirstSession.Tests
     {
         private const float Picture = 1f / 30;
 
-        /// <summary>Two fingers on the card: one pulls, the other lifts, and that is a tap, which takes the Arts back. The lesson does not count as learned: it waits again, and then an Arts comes.</summary>
+        /// <summary>His gauge falls before the order goes out, and that takes the Arts back. Until January 2027 a tap did it too, now a tap takes no Arts back (T-264). The lesson does not count as learned: it waits again, and then an Arts comes.</summary>
         [Test]
         public void AnArtsThatIsTakenBackIsTaughtAgain([Values(0, 1, 2, 5, 15)] int after)
         {
@@ -29,7 +29,10 @@ namespace Game.FirstSession.Tests
             hands.Flicked(lessons.Column);
             var pictures = 0;
             if (after > 0) Next(() => pictures++ == after);
-            hands.Tapped(new TouchPlace(PlaceKind.Card, 0));
+            var gauge = hero.Gauge.Milli;
+            hero.Gauge.Milli = 0;
+            Next(() => hands.LevelOf(0) == 0); // his card, also when the next lesson has begun
+            hero.Gauge.Milli = gauge;
             pictures = 0;
             Next(() => pictures++ == 1);
             Next(() => lessons.Waits);
