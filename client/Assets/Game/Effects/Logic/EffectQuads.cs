@@ -135,7 +135,7 @@ namespace Game.Effects
 
         internal void Add(in EffectQuad quad)
         {
-            if (Count == _quads.Length) return;
+            if (Count == _quads.Length || IsUnseen(quad)) return;
             if (quad.Layer == EffectLayer.Screen && Screens == Count) Screens++;
             _quads[Count++] = quad;
         }
@@ -147,6 +147,33 @@ namespace Game.Effects
             {
                 _quads[i].Dim(share);
             }
+            DropUnseen();
+        }
+
+        /// <summary>Linear, of 1: at its brightest place less than two of the 255 steps of the glass.</summary>
+        private const float Unseen = .0005f;
+
+        /// <summary>Only what fills much of the field is worth it, on a canvas of 1080.</summary>
+        private const float Wide = 1000;
+
+        private static bool IsUnseen(in EffectQuad quad) => quad.Width > Wide && quad.Painted.Page == 0 && quad.Light < (quad.IsGold ? Unseen * GoldLight : Unseen) && quad.Cover < Unseen;
+
+        /// <summary>A glow as wide as the field costs the same when nobody can see it any more.</summary>
+        private void DropUnseen()
+        {
+            int kept = 0, screens = Screens;
+            for (var i = 0; i < Count; i++)
+            {
+                ref var quad = ref _quads[i];
+                if (IsUnseen(quad))
+                {
+                    if (i < Screens) screens--;
+                    continue;
+                }
+                if (kept != i) _quads[kept] = quad;
+                kept++;
+            }
+            (Count, Screens) = (kept, screens);
         }
 
         /// <summary>What lay over the whole field in the picture before stays instead of what is there now, or all the rest does, or both.</summary>

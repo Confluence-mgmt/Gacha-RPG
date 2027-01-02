@@ -1078,7 +1078,7 @@ namespace Game.RoomScreens.Tests
             Assert.IsFalse(_menu.Has("NobodyHeals"));
 
             // Three guests: one hero each, and none of them heals.
-            var guests = new[] { ("u01", 222_222), ("u06", 333_333), ("u02", 444_444) }.Select(g => Sit(g.Item2, g.Item1)).ToArray();
+            var guests = new[] { ("u01", 222_222), ("u08", 333_333), ("u02", 444_444) }.Select(g => Sit(g.Item2, g.Item1)).ToArray();
             Assert.AreEqual(105, Room.Brought[0]);
             Assert.IsFalse(_menu.Has("NobodyHeals"));
 
@@ -1111,7 +1111,7 @@ namespace Game.RoomScreens.Tests
         {
             var room = Guest(222_222, 333_333, 444_444);
             var healer = room.Seats[1];
-            (room.Seats[0].Units, healer.Units, room.Seats[2].Units) = (Units("u02"), Units("u05"), Units("u06"));
+            (room.Seats[0].Units, healer.Units, room.Seats[2].Units) = (Units("u02"), Units("u05"), Units("u08"));
             Room.Moved();
             Pass(500);
             Assert.AreEqual(104, Room.Brought[0], "a healer is there, and nobody who guards");
@@ -1131,7 +1131,7 @@ namespace Game.RoomScreens.Tests
         {
             var room = Guest(222_222, 333_333, 444_444);
             var healer = room.Seats[1];
-            (room.Seats[0].Units, healer.Units, room.Seats[2].Units) = (Units("u02"), Units("u05"), Units("u06"));
+            (room.Seats[0].Units, healer.Units, room.Seats[2].Units) = (Units("u02"), Units("u05"), Units("u08"));
             Room.Moved();
             Pass(500);
             var calls = _rooms.Calls.Count(c => c == "ChooseUnits");

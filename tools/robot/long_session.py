@@ -57,5 +57,7 @@ def play(player):
     p.tap("Go"); p.wait(1500)
     first_session.battle(p, "1-2")
     first_session.battle(p, "1-3")
+    p.tap("Go")  # what Auto does
+    p.until(lambda look: "HomePage" in look["page"] and p.ways(look, "Continue"), what="Home")
     p.picture("handed-over")
     robot.by_hand(player, robot.DOOR)

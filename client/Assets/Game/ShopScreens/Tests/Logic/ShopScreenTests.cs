@@ -224,7 +224,7 @@ namespace Game.ShopScreens.Tests
             {
                 l => l.Price[0].Count = 60,
                 l => l.Gives[0].Count = 4,
-                l => l.Becomes = new[] { new BecomesInfo { Unit = "u06", Gives = new ItemCount { Item = "dupe_token", Count = 30 } } },
+                l => l.Becomes = new[] { new BecomesInfo { Unit = "u08", Gives = new ItemCount { Item = "dupe_token", Count = 30 } } },
             })
             {
                 using var menu = Open(out var shops);
@@ -372,7 +372,7 @@ namespace Game.ShopScreens.Tests
             menu.Tap("Buy");
             menu.Pass(1000);
             Assert.AreEqual(PaperMenu.Words.Text(TextIds.Mail), menu.Part("Box").Text);
-            StringAssert.Contains(PaperMenu.Words.Name("unit.u06") + " x1", menu.Part("Box").Text2);
+            StringAssert.Contains(PaperMenu.Words.Name("unit.u08") + " x1", menu.Part("Box").Text2);
             Assert.IsFalse(menu.Has("Buy"));
         }
 
@@ -401,7 +401,7 @@ namespace Game.ShopScreens.Tests
             using var menu = Open(out _, s => s.Change("tokens_unit", l =>
             {
                 l.Price[0].Count = 1;
-                l.Becomes = new[] { new BecomesInfo { Unit = "u06", Gives = new ItemCount { Item = "dupe_token", Count = 30 } } };
+                l.Becomes = new[] { new BecomesInfo { Unit = "u08", Gives = new ItemCount { Item = "dupe_token", Count = 30 } } };
             }));
             menu.Tap("After/sh_tokens");
             menu.Pass(400);

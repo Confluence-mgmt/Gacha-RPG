@@ -54,6 +54,9 @@ namespace Game.Impact
         private static readonly Hue Fire = new Hue(0xff2a14, 0xa01408, 0xff9440, 0xffc25e, 0x8c1408, 0xff5c20), Water = new Hue(0x1480ff, 0x0a48a8, 0x5cc8ff, 0xa8e0ff, 0x0a3a8c, 0x3aa8ff),
             Earth = new Hue(0x14a04c, 0x0a5a34, 0x70f090, 0xd0f0a0, 0x0a5030, 0x40c868), Light = new Hue(0xc07a08, 0x7a3a08, 0xffd860, 0xffe9a0, 0x7a3404, 0xf0a028), Night_ = new Hue(0x8a30ff, 0x5018a0, 0xc080ff, 0xd8b0ff, 0x341068, 0x9a50f0);
 
+        /// <summary>The light that somebody of this element throws on others.</summary>
+        internal static int LightOf(string tint) => ShadeOf(Between(HueOf(tint).Aura, White, .25f));
+
         private static Hue HueOf(string tint) => tint switch { "element_water" => Water, "element_earth" => Earth, "element_light" => Light, "element_dark" => Night_, _ => Fire };
 
         /// <summary>What must not be hidden in a fight together: the band needs so much room over it.</summary>
@@ -83,13 +86,19 @@ namespace Game.Impact
                 Together(over, ref name, ref levelWord, at, level, painting, tint, panel, hasFigure, lowest, layout);
                 return;
             }
-            NameOf(over, ref name, ref levelWord, ms, steps, level, tint, 1 - at.Leaves, hasBand, layout);
-            // Bar and plate are of the element too: its night, and for the plate more of its light with each step.
-            over[BandAt].Shade = ShadeOf(Between(HueOf(tint).Ground, 0, .72f));
-            over[PlateAt].Shade = ShadeOf(level == ActionSlot.Arts ? Between(HueOf(tint).Ground, 0, .3f) : level == ActionSlot.TrueArts ? HueOf(tint).Ground : Between(HueOf(tint).Ground, HueOf(tint).First, .6f));
+            NameOf(over, ref name, ref levelWord, ms, steps, level, tint, SolidFor(at.Leaves), hasBand, layout);
             if (level == ActionSlot.Arts) Arts(over, ref name, ref levelWord, at, painting, tint, panel, hasFigure, layout);
             else if (level == ActionSlot.TrueArts) TrueArts(over, at, painting, tint, panel, hasFigure, layout);
             else SuperArts(over, ref name, at, painting, tint, panel, hasFigure, share, layout);
+        }
+
+        /// <summary>The same picture with so much of its light. The bar of the name is dark as it is.</summary>
+        internal static void Calm(Piece[] over, float light)
+        {
+            var share = (float)Math.Pow(light, 1 / 2.2);
+            for (var i = 0; i < CutInShow.BandAt; i++)
+                if (over[i].Alpha > 0 && over[i].Shade != 0) over[i].Shade = ShadeOf(Between(0, over[i].Shade & White, share));
+                else if (over[i].Tint == Bright) over[i].Alpha *= light;
         }
 
         /// <summary>Where it covers the field, for the guard.</summary>
@@ -103,6 +112,9 @@ namespace Game.Impact
         /// <summary>Where the plate over the bar begins: what shall be seen stands over it.</summary>
         private static float PlateTop(float foot) => foot - BandMiddle - (BandHeight / 2) - Plate - 4;
 
+        /// <summary>Behind the middle of the bar, which is solid: where a painting of the whole field ends.</summary>
+        private static float EndsAt(float foot) => foot - BandMiddle;
+
         private static float FootOf(float clear) => clear < LeastBand ? 0 : Math.Min(MostBand, clear);
 
         // ---- Arts: this is me
@@ -114,8 +126,12 @@ namespace Game.Impact
             var open = at.Ms < 0 ? 0 : (at.IsOpen ? 1 : Settle(at.Ms / 70)) * (1 - Ease((at.Leaves - ArtsGoes) / (1 - ArtsGoes)));
             float half = (bottom - top) / 2 * open, center = (top + bottom) / 2;
             var out_ = Ease(at.Leaves);
-            Streaks(over, layout, at, top + 130, bottom - 20, panel == null ? .25f : at.Ms < at.Entry ? .8f : .35f, 1.2f, open, false, HueOf(tint).Warm);
+            Streaks(over, layout, at, top + 130, bottom - 20, panel == null ? 0 : at.Ms < 0 ? .5f * Part((at.Ms + 80) / 60) : at.Ms < at.Entry ? .8f : .35f, 1.2f, open, false, HueOf(tint).Warm);
             if (at.Ms < 0) return;
+            // The bar of the name begins where the band ends: one piece, and no field between them. Also while she is not there yet or has gone before it: else the bar would jump.
+            const float gap = PanelFoot - BandMiddle - (BandHeight / 2);
+            (over[BandAt].Y, over[BandAt].Height) = (over[BandAt].Y - (gap / 2), over[BandAt].Height + gap);
+            (levelWord.Y, over[PlateAt].Y, over[LineAt].Y) = (levelWord.Y - gap, over[PlateAt].Y - gap, over[LineAt].Y - gap);
             if (panel != null)
             {
                 var hue = HueOf(tint);
@@ -152,12 +168,7 @@ namespace Game.Impact
             Painting(over, from, painting, at.Stays, White, there, within);
             for (var i = 0; i < Trail && fast > .03f && painting.Figure is { } figure; i++)
                 Copy(over, i, from.Aside((Trail - i) * 60 * fast, 0), figure, White, .3f * there * (1 + i) / (Trail + 1), within);
-            // The bar of the name begins where the band ends: one piece, and no field between them.
-            const float gap = PanelFoot - BandMiddle - (BandHeight / 2);
-            (over[BandAt].Y, over[BandAt].Height, over[LineAt].Y) = (over[BandAt].Y - (gap / 2), over[BandAt].Height + gap, over[LineAt].Y - gap);
-            (levelWord.Y, over[PlateAt].Y) = (levelWord.Y - gap, over[PlateAt].Y - gap);
             Rim(over, from, painting, HueOf(tint).Aura, .6f * there * comes, within);
-            if (at.Leaves > 0) name.X += 1100 * out_;
         }
 
         // ---- trueArts: now I do something
@@ -192,6 +203,8 @@ namespace Game.Impact
             var near = 1 + ((painting.Sign == null ? .6f : .4f) * (1 - comes)) + ((painting.Sign == null ? .06f : .03f) * at.Stays) + ((painting.Sign == null ? .25f : 0) * Ease(at.Leaves));
             // The whole figure with all he has, and round it the brightest field of the three.
             var spot = (painting.Sign == null ? Whole(painting, 0, wide, foot) : Framed(painting, Over * Math.Min(Math.Max(wide, foot * .8f), foot * 1.05f) * painting.Near, foot * .3f, wide, PlateTop(foot), foot, 1.045f)).Nearer(near);
+            // She ends at the bar of the name, like somebody behind a parapet: with the legs going on under it the bar would cut her.
+            within = new LightBox(within.Left, within.Top, within.Right, EndsAt(foot));
             // The lines behind are slower than the hero and the sparks before are faster: so there is depth. They come when the edge has uncovered the field.
             if (panel == tint) Field(over, spot, hue, at, foot, edge < 1 ? 0 : Smooth((at.Ms - OpensIn) / 120), at.IsShort ? 0 : .5f, at.IsShort ? .35f : .7f);
             Rim(over, spot, painting, hue.Aura, .7f * comes, within);
@@ -261,14 +274,15 @@ namespace Game.Impact
                 over[frame].Shade = ShadeOf(hue.Shine);
                 over[frame + 2].Shade = over[frame + 4].Shade = ShadeOf(hue.Aura);
             }
-            // The bar of the name stays inside the frame.
-            over[BandAt].Width = half * 2;
+            // The bar of the name stays inside the frame. Where somebody breaks out of it, it is before all of that one.
+            over[BandAt].Width = breaksOut && isWide ? layout.Width : half * 2;
             for (var i = 0; i < 2; i++) over[LineAt + i].Width = Math.Min(over[LineAt + i].Width, half * 2);
             over[PanelAt].Alpha *= gone;
             over[BorderAt].Alpha *= gone;
             name.Scale *= 1 + (.4f * Ease(at.Leaves));
             if (!hasFigure) return;
             var whole = painting.Sign == null ? Whole(painting, middle - half, middle + half, foot) : Framed(painting, Over * Math.Min(Math.Max(layout.Width, foot * .8f), foot * 1.05f) * painting.Near, foot * .24f, layout.Width, PlateTop(foot), foot, 1.035f);
+            within = new LightBox(within.Left, within.Top, within.Right, EndsAt(foot));
             var seen = at.Colored * .26f; // who it is, at once: the whole painting stands still
             if (isWide)
             {
@@ -462,14 +476,21 @@ namespace Game.Impact
             {
                 float share = Fraction(i * .618f), run = Fraction((i * .37f) + ((at.Ms + 1000) / 1000 * speed * (.7f + (.6f * share)))), longer = 260 + (420 * Fraction(i * .29f)), at_ = Mix(from, to, share);
                 if (isRising) HitShow.Put(ref over[StreakAt + i], ImpactPicture.Shard, at_ + (22 * (float)Math.Sin((run * 9) + i)), layout.FieldHeight + 60 - (run * (layout.FieldHeight + 120)), 12 + (longer * .035f), 12 + (longer * .035f), run * 500, alpha * solid, "gold");
-                else HitShow.Put(ref over[StreakAt + i], ImpactPicture.Spark, layout.Width + longer - (run * (layout.Width + (2 * longer))), at_, longer, 8 + (10 * share), 180, alpha * solid, Bright);
-                // White while they rush in, then in the color of the element.
-                if (isRising || at.Ms >= at.Entry) over[StreakAt + i].Shade = ShadeOf(shade);
+                else HitShow.Put(ref over[StreakAt + i], ImpactPicture.Spark, layout.Width + longer - (run * (layout.Width + (2 * longer))), at_, longer, 5 + (6 * share), 180, alpha * solid, Bright);
+                // White ones over a field and its figures look like an error in the drawing.
+                over[StreakAt + i].Shade = ShadeOf(shade);
             }
         }
 
         /// <summary>Red, then orange, then the colors of the painting.</summary>
         private static int Burning(in Hue hue, float share) => share < .5f ? Between(hue.First, hue.Aura, share * 2) : Between(hue.Aura, White, (share * 2) - 1);
+
+        /// <summary>The bar of a name: its ground, the darker strip on it for the small word, and the lines along its two edges.</summary>
+        internal static (int Band, int Strip, int Line) BarOf(string tint, ActionSlot level)
+        {
+            var hue = HueOf(tint);
+            return (ShadeOf(hue.Ground), ShadeOf(Between(hue.Ground, 0, level == ActionSlot.Arts ? .62f : level == ActionSlot.TrueArts ? .5f : .35f)), ShadeOf(hue.Warm));
+        }
 
         private static int ShadeOf(int shade) => (1 << 24) | shade;
 

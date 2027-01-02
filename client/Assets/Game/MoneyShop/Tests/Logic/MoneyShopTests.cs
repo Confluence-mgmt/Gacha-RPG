@@ -821,7 +821,7 @@ namespace Game.MoneyShop.Tests
                 Long(m);
                 m.Owe(5);
                 (m.Money.Limit, m.Money.Used) = (9_999_900, 0);
-                m.Packs.AsTokens = new[] { "u02", "u04", "u05", "u06" }.Select(unit => new TicketTokens { Unit = unit, Count = 10 }).ToArray();
+                m.Packs.AsTokens = new[] { "u02", "u04", "u05", "u08" }.Select(unit => new TicketTokens { Unit = unit, Count = 10 }).ToArray();
             }).Go().Tap(Starter);
             full.Money.Phone.Front.Next = InTheWindow.Cancels;
             yield return ("buy-starter-full", full.Tap("Buy"));

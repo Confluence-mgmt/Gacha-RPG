@@ -117,9 +117,9 @@ namespace Game.UiKit
             if (e.Form == "round")
             {
                 if (!p.Plate("disc", tint)) p.Icon("/Icon", b.Part(b.Width * .27f, b.Height * .12f, b.Width * .46f, b.Height * .46f), e.Icon ?? "map", role + "Icon");
+                if (p.Calls) p.Ornament("/Wing", b, Jewel.Round, 1); // under the words: it cut the first and the last letter, and the cost (T-272)
                 p.Word("/Label", b.Part(b.Width * .08f, b.Height * .565f, b.Width * .84f, b.Height * .22f), e.Text, role == "main" ? "mainBig" : "section");
                 if (e.Text2 != null) p.Word("/Cost", b.Part(b.Width * .3f, b.Height * .81f, b.Width * .4f, b.Height * .13f), e.Text2, "small");
-                if (p.Calls) p.Ornament("/Wing", b, Jewel.Round, 1);
                 return;
             }
             if (e.Form == "arch")
@@ -873,9 +873,10 @@ namespace Game.UiKit
                     var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
                     var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
                     if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = Box.Part(30, -14, Box.Width - 40, 40);
+                    if (E.FlagRole != null) flag = Box.Part(20, -26, Box.Width - 40, 54);
                     flag = E.Flag == null ? NoRoom : FlagAt ?? flag;
                     Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
-                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = "small", Counts = "text" });
+                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = E.FlagRole ?? "small", Counts = "text" });
                 }
                 if (E.Mark == null) return;
                 // The last tab at the foot ends at the edge of the glass: there it stands further in, whole, and the tick beside it. On a tab that has only a word it would touch that.

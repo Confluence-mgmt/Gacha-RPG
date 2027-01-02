@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -112,6 +113,30 @@ namespace Game.Town.Tests
                 Assert.AreEqual(before, town.Place("House/Guild").Y, "less movement");
             }
             finally { TownPage.Still = null; }
+        }
+
+        /// <summary>
+        /// T-271: tiny people stood over the edges of the islands. Nobody is pasted into the pictures of the houses (CutOutTests.NothingIsPastedBeforeAHouse, which also measures that no light ends in an
+        /// edge), and the page lays nobody over them: only the painted town, the dark over its roofs, houses, names and arrows. Somebody who comes one day stands whole on an island, and as high as a person one can read.
+        /// </summary>
+        [Test]
+        public void NobodyStandsInTheAir([Values(0, 1, 2)] int glass)
+        {
+            const float Readable = 200;
+            using var menu = Open(PaperMenu.Glasses[glass].Glass);
+            foreach (var part in new[] { 0, 1 })
+            {
+                var houses = menu.Ids.Where(i => i.StartsWith("House/", StringComparison.Ordinal)).Select(menu.Place).ToArray();
+                Assert.IsNotEmpty(houses);
+                foreach (var piece in menu.Pieces.Where(p => p.Kind == PieceKind.Picture && p.Box.Width > 1 && !p.Id.StartsWith("Tabs", StringComparison.Ordinal) && !p.Id.StartsWith("Bottom", StringComparison.Ordinal)))
+                {
+                    if (System.Text.RegularExpressions.Regex.IsMatch(piece.Picture, "^(town_|ground_fade|icon_|mark|pill|button|card|plate|name)")) continue;
+                    Assert.IsTrue(piece.Box.Height >= Readable && houses.Any(h => piece.Box.X >= h.X && piece.Box.Right <= h.Right && piece.Box.Bottom <= h.Bottom), piece.Id + " " + piece.Picture + " stands in the air, or is too small to be a person");
+                }
+                if (part > 0) break;
+                menu.Tap("After");
+                menu.Pass(1000);
+            }
         }
 
         /// <summary>T-249, find 15: what can be tapped is large and bright, and its name can be read; the painted town behind is neither.</summary>

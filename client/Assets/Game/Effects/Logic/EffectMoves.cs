@@ -277,10 +277,10 @@ namespace Game.Effects
                 case EffectLayer.Screen:
                     Glow(pen, at.ToX, at.ToY, 1500, .5f * Fall(t, 0) * Fall(t, 0));
                     {
-                        // One wave out of the depth of the field, behind the figures. He stands in the hollow under its crest.
+                        // One wave out of the depth of the field, behind the figures. He stands in the hollow under its crest, and its back falls behind him over his horns (T-264).
                         var wide = layout.Width * 1.15f;
                         pen.IsUnder = true;
-                        pen.Put(EffectCell.Wave, at.ToX - (at.Way * wide * .2f), at.ToY - (wide * .02f), wide, wide * .82f, 0, .95f * Goes(pen, t, 0), .85f, .85f, at.Way > 0);
+                        pen.Put(EffectCell.Wave, at.ToX - (at.Way * wide * .2f), at.ToY - (wide * .1f), wide, wide * .82f, 0, .95f * Goes(pen, t, 0), .85f, .85f, at.Way > 0);
                         pen.IsUnder = false;
                     }
                     break;
