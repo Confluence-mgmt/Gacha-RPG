@@ -29,7 +29,8 @@ def room(studio):
 
 
 def check(studio, job):
-    """Nothing, or Refused with the way out."""
+    """Nothing, or Refused with the way out. Closed stands before all else: no job is good enough then."""
+    if why := RULES.get("closed"): raise Refused(f"closed: {why}. Nothing more is bought on {RULES['ruling']}. Another painting of a hero needs a ruling of its own and a reviewed change of north_star.json, \"showcases\"")
     one, root = RULES["pictures"][job["name"]], studio.root
     if "drawings" in job: raise Refused("drawings: a painting is no sheet of drawings. Leave them out")
     if job["resolution"] not in RULES["models"].get(job["model"], ()): raise Refused(f"model: a showcase is painted by {' or '.join(f'{m} at ' + '/'.join(s) for m, s in RULES['models'].items())} ({RULES['ruling']})")

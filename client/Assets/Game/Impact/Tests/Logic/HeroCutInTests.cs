@@ -131,6 +131,32 @@ namespace Game.Impact.Tests
             }
         }
 
+        /// <summary>
+        /// The whole sword of Kaeda is on every glass while she stands there (T-263): pommel, both ends of the guard, and the point, all above the plate of the name. Of the one that points
+        /// down the blade goes on behind the bar, so there half of what is painted of it is asked for. Where they are in the picture stands in the record, by bought.py.
+        /// </summary>
+        [Test]
+        public void KaedasWholeSwordIsOnTheGlass([Values(0, 1, 2)] int phone, [Values("true", "super")] string step)
+        {
+            var sword = JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, "client/Assets/Art/Units/u01/asset.json")))["showcases"]![step]!["sword"]!.Select(p => ((float)p[0]!, (float)p[1]!)).ToArray();
+            Assert.AreEqual(step == "true" ? 5 : 4, sword.Length);
+            var (layout, level) = (LayoutOf(phone), step == "true" ? ActionSlot.TrueArts : ActionSlot.SuperArts);
+            var reel = Reel("u01", level, layout);
+            var wrong = new List<string>();
+            foreach (var ms in Standing(level))
+            {
+                reel.At(ms);
+                var (hero, plate) = (reel.Over[CutInShow.PaintAt], reel.Over[CutInShow.PlateAt]);
+                Assert.IsTrue(hero.Shows(out var seen, out _), $"at {ms:0}");
+                foreach (var (u, v) in sword)
+                {
+                    float x = hero.X + ((u - .5f) * hero.Width), y = hero.Y + ((v - .5f) * hero.Height);
+                    if (x < Math.Max(0, seen.Left) || x > Math.Min(layout.Width, seen.Right) || y < Math.Max(0, seen.Top) || y > plate.Y - (plate.Height / 2)) wrong.Add($"at {ms:0}: {u} {v} lies at {x:0} {y:0} of {layout.Width:0} {plate.Y - (plate.Height / 2):0}");
+                }
+            }
+            Assert.IsEmpty(wrong, string.Join("\n", wrong.Take(8)));
+        }
+
         /// <summary>Each file is the very one that the record of this hero names, so nobody wears another one's painting and none is lost. Without Git LFS the file is a note with the same sum in it.</summary>
         [Test]
         public void EachPaintingIsItsOwn([ValueSource(typeof(Paintings), nameof(Paintings.Heroes))] string unit)
