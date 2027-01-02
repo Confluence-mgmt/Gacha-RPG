@@ -2,7 +2,7 @@
 
     trial_film.py <copy of the project> <folder>      needs numpy, scipy, Pillow (tools/motion), ffmpeg, dotnet
 
-Everything is made as loud as ours, cut to its contact and as short as ours, or the louder one would win. A bought layer of the boss music is brought into our key and onto our beat.
+Everything is made as loud as ours, cut to its contact and as short as ours, or the louder one would win. A bought layer of the boss music is brought into our key and onto our beat. As loud as in the app.
 """
 import os, pathlib, shutil, subprocess, sys
 
@@ -119,6 +119,7 @@ def main(copy, folder):
         nonlocal t
         name = folder / f"card-{len(rows):02}.png"
         img.save(name); parts.append(x); rows.append((name, len(x) / RATE)); t += len(x) / RATE
+    add(card("What to listen for", "Which of the three would you like to hear a hundred times?", [], -1, ""), np.zeros((5 * RATE, 2)))
     for cue, (title, under, _, _, (a, b)) in CUES.items():
         models = [p.name[:-2] for p in sorted((BOUGHT / cue).iterdir())]
         who, names = ["now", *models], [WHO["now"], *(WHO[m] for m in models)]
@@ -129,15 +130,15 @@ def main(copy, folder):
                 one = fitted(cue, w)[0]
                 if cue == "rise_light": one = np.tile(one, (2, 1))[:int(2 * RATE)]
                 one = soft(np.r_[one, np.zeros((int(.35 * RATE), 2))])
-                add(card(title, under, names, i, "alone", one), one * (1 if cue != "hit_steel" else 2))
+                add(card(title, under, names, i, "alone", one), one)
             x = fight(copy, folder, cue, w)[int(a * RATE):int(b * RATE)]
             if w == "now": ours = x
             elif np.array_equal(x, ours): raise SystemExit(f"{cue} of {w} is not heard in the fight")
             x = soft(x, .3)
             add(card(title, under, names, i, "in our fight", x), np.r_[x, np.zeros((int(.25 * RATE), 2))])
-    write(folder / "film.wav", np.clip(np.concatenate(parts) * .75, -.8, .8), True)
+    write(folder / "film.wav", np.concatenate(parts), True)
     (folder / "cards.txt").write_text("".join(f"file '{n}'\nduration {s:.4f}\n" for n, s in rows) + f"file '{rows[-1][0]}'\n")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(folder / "cards.txt"), "-i", str(folder / "film.wav"), "-vf", "fps=10,format=yuv420p", "-c:v", "libx264", "-crf", "24", "-c:a", "aac", "-b:a", "192k", "-t", f"{t:.3f}", "-movflags", "+faststart", str(folder / "trial.mp4")], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(folder / "cards.txt"), "-i", str(folder / "film.wav"), "-vf", "fps=10,format=yuv420p", "-c:v", "libx264", "-crf", "24", "-c:a", "aac", "-b:a", "320k", "-t", f"{t:.3f}", "-movflags", "+faststart", str(folder / "trial.mp4")], check=True)
     print(f"{t:.1f} seconds")
 
 
