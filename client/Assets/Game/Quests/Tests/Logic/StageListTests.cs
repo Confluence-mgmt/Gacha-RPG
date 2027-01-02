@@ -33,6 +33,42 @@ namespace Game.Quests.Tests
             finally { KitFiles.LetterScale = 1; }
         }
 
+        /// <summary>Every height of a glass, not only the three that the other tests look at: on 1080 x 2400 the banner under two stages was missing, and the page of an event with one stage ended in nothing.</summary>
+        [Test]
+        public void NoHeightLeavesAHole([Values(1, 1.15f, 1.3f)] float letters, [Values(false, true)] bool ofAnEvent, [Values(1, 2, 3, 4)] int stages)
+        {
+            KitFiles.LetterScale = letters;
+            var faults = new List<string>();
+            try
+            {
+                for (var high = 1800; high <= 2640; high += 20)
+                {
+                    var glass = new Glass(1080, high, 90, 60);
+                    using var menu = new PaperMenu(glass, ScreenshotTests.Everything());
+                    var calls = new QuestCalls(menu.Player, PaperMenu.Config);
+                    menu.Start();
+                    if (ofAnEvent)
+                    {
+                        var it = calls.Events.First(e => e.Stages.Length > 0);
+                        it.Stages = Enumerable.Range(0, stages).Select(i => it.Stages[i % it.Stages.Length].Stage).Distinct().Concat(new[] { "s1_1", "s1_2", "s1_3", "s1_4" }).Take(stages).Select(id => new Contracts.EventStageInfo { Stage = id }).ToArray();
+                        menu.Desk.Go(new EventListPage(it));
+                    }
+                    else menu.Desk.Go(new Few(stages));
+                    menu.Pass(1000);
+                    var empty = EmptyEnd.Of(menu.Pieces.ToArray(), glass) ?? 1;
+                    if (empty > EmptyEnd.Most) faults.Add($"{high}: {empty:P0} empty");
+                    // Two stages and the banner fit when the picture above them is as small as it gets.
+                    float end = MenuFrame.AboveBack - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - glass.Safe.Height) - Placing.Air, above = ofAnEvent ? 33 + 240 : 56;
+                    if (stages > 2 || 479 + (above + stages * 276 + 298) * letters > end - Placing.Air) continue;
+                    var lead = menu.Pieces.FirstOrDefault(p => p.Id == MenuFrame.Lead);
+                    if (lead == null) faults.Add(high + ": no banner");
+                    else if (lead.Box.Bottom > lead.Window!.Value.Bottom + .5f) faults.Add(high + ": the banner is cut");
+                }
+            }
+            finally { KitFiles.LetterScale = 1; }
+            CollectionAssert.IsEmpty(faults);
+        }
+
         private sealed class Few : StageListPage
         {
             private readonly int _many;

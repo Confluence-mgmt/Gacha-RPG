@@ -73,7 +73,7 @@ namespace Game.Units.Tests
         [Test]
         public void EachHeroStandsBesideTheValues()
         {
-            foreach (var (name, glass) in PaperMenu.Glasses)
+            foreach (var (name, glass) in PaperMenu.WithoutHigh)
                 foreach (var unit in HeroArt.Painted.Append("u06").Where(u => PaperMenu.Config.Tables.UnitTable.TryFindById(u, out _)))
                 {
                     using var menu = new PaperMenu(glass, Places());

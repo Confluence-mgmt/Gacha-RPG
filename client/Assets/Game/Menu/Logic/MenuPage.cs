@@ -92,6 +92,9 @@ namespace Game.Menu
         /// <summary>So many times as high as drawn its rows may get while they are few. Rows with words on them look torn beyond a third; banners are pictures and take more.</summary>
         public virtual float MostStretch => 1.35f;
 
+        /// <summary>Where the rows begin that count as a short or a long list, as drawn. Null: with the first thing in the list. For a page that puts a picture above a few rows and makes it larger the fewer they are: that picture does not make them many.</summary>
+        public virtual float? RowsFrom => null;
+
         /// <summary>A scene of its own fills most of it, such as the stage of a hero. What one sees around that stays dark: of another place only strips would show, and two blind judges took them for a mistake (T-273).</summary>
         public virtual bool HasScene => false;
 

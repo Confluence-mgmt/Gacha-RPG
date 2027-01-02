@@ -15,7 +15,9 @@ namespace Game.Quests
     public abstract class StageListPage : MenuPage
     {
         private const string Row = "Stage/", Look = "Look/";
-        private const float RowsAt = 535, Step = 276;
+        private const float RowsAt = 535, Step = 276, Between = 30;
+
+        public override float? RowsFrom => Head().First;
 
         private bool _free;
 
@@ -32,7 +34,8 @@ namespace Game.Quests
         protected virtual bool IsTogether(Stage stage) => Stages.IsGiant(Desk, stage);
 
         /// <summary>The picture begins under the top bar, and the rows stand so far below it.</summary>
-        private const float PictureTop = 330, Gap = 22, MostPicture = 640;
+        private const float PictureTop = 330, Gap = 22;
+        private protected const float MostPicture = 640;
 
         /// <summary>Where the first row begins: lower while there are so few that the page would end in nothing. The rest of the room makes the rows higher (MostStretch).</summary>
         private float First
@@ -61,7 +64,7 @@ namespace Game.Quests
         private protected float Room(float from) => MenuFrame.AboveBack - 2 * Placing.Air - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - Desk.GlassHigh) - from;
 
         /// <summary>What so many rows need, as drawn, with the banner that stands under a few.</summary>
-        private protected float Needs(int rows) => rows * Step + (LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null ? 298 : 0); // the air above it, itself, and the end of the list
+        private protected float Needs(int rows) => rows * Step + (MenuFrame.IsShort(rows * Step - Between, RowsAt) && LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null ? 298 : 0); // the air above it, itself, and the end of the list
 
         /// <summary>What stands over the rows, at "list" too, and where they begin then.</summary>
         protected virtual (IEnumerable<Element> Parts, float First) Head() => (Array.Empty<Element>(), First);
@@ -226,7 +229,7 @@ namespace Game.Quests
             : Desk.Words.Text(TextIds.Earn, ("count", _event.CurrencyPerEnergy), ("thing", Things.Name(Desk.Words, _event.Currency)));
 
         /// <summary>Its picture takes the room that its few stages leave.</summary>
-        private float High => Math.Max(200, Math.Min(520, (Room(512) - 33 * (Letters - 1)) / Taller - Needs(Rows()?.Count ?? 9) - 40));
+        private float High => Math.Max(200, Math.Min(MostPicture, (Room(512) - 33 * (Letters - 1)) / Taller - Needs(Rows()?.Count ?? 9) - 40));
 
         protected override (IEnumerable<Element> Parts, float First) Head() => (new[] { Make.Part("Event", "banner-card", "list", 20, 512, 1040, High, e =>
         {

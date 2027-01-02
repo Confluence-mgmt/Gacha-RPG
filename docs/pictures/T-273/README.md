@@ -37,3 +37,5 @@ Most that lay empty at the foot of a page on any glass: exploring 31 % before, 0
 **With the largest words** (review of `fcb14a79`): the picture above a few stages had pushed the Missions banner out of sight. Now it takes only the room that is free: `largest-words.jpg`, stage list on a tall phone, event and help on a small one. `EmptyEnd` asks for the largest words too.
 
 **Pages with a scene of their own** (hero and item growing, team, Equip with its columns, one item, Auto) keep the dark around it, as T-245 left them: two more blind judges saw twelve of these and their neighbours on both grounds. The painting won clearly where a page is open (choosing material or an item), and where a stage covers most of it, it looked like strips of another place.
+
+**Every height of a glass** (second review): on 1080 x 2400 the banner under two stages was missing, and the page of an event with one stage ended in nothing. Now `StageListTests.NoHeightLeavesAHole` goes from 1800 to 2640 in steps of 20, and 1080 x 2400 is the fourth glass of all page tests. It found nine faults on pages of other tickets; `PaperMenu.WithoutHigh` names them.

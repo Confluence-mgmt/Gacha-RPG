@@ -98,7 +98,12 @@ namespace Game.Menu
             ["Join"] = (BannerArt.Join, null, Unlock.Coop),
         };
 
-        private const float LeadHigh = 234, LeadAir = 40;
+        private const float LeadHigh = 234, LeadAir = 40, CardsLead = 420;
+
+        /// <summary>Under rows so high in all a banner comes: they fill less than half of their room. However far down a picture above them pushes them, that room is measured from where a list begins without one.</summary>
+        public static bool IsShort(float high, float first, float end = AboveBack) => high < (end - Math.Min(first, ListTop)) / 2;
+
+        private const float ListTop = 535;
 
         /// <summary>The place that such a banner would lead to. Null: there is none, or it is not open.</summary>
         public static MenuPlace? LeadPlace(MenuDesk desk, string to) =>
@@ -111,13 +116,15 @@ namespace Game.Menu
             var rows = parts.Where(e => e.At == Placing.List && e.Rect.Width > 1).ToArray();
             if (rows.Length == 0 || rows.Any(e => e.State == State.Loading)) return null;
             var end = parts.Where(e => e.At == "bottom").Select(e => e.Rect.Y).Min();
-            float first = rows.Min(e => e.Rect.Y), last = rows.Max(e => e.Rect.Bottom);
-            if (last - first >= (end - first) / 2 || last + LeadAir + LeadHigh > end) return null;
+            float first = page.RowsFrom ?? rows.Min(e => e.Rect.Y), last = rows.Max(e => e.Rect.Bottom);
+            if (!IsShort(last - first, first, end) || last + LeadAir + LeadHigh > end) return null;
             var word = TextIds.Lead + to.ToLowerInvariant();
             // As wide as the rows, and under cards as wide as a row would be.
             var wide = rows.OrderByDescending(e => e.Rect.Width).First().Rect;
             var (left, width) = wide.Width > 900 ? (wide.X, wide.Width) : (54, 972);
-            return Make.Part(Lead, "banner-card", Placing.List, left, last + LeadAir, width, LeadHigh, e =>
+            // Cards keep their size, so under a few of them the banner itself takes more of the room.
+            var high = wide.Width > 900 ? LeadHigh : Math.Max(LeadHigh, Math.Min(CardsLead, (end - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - desk.GlassHigh) - last - LeadAir) * .6f));
+            return Make.Part(Lead, "banner-card", Placing.List, left, last + LeadAir, width, high, e =>
             {
                 (e.Form, e.Art, e.Text, e.Text3) = ("place", Leads[to].Art, desk.Words.Text(word), desk.Words.Text(word + ".about"));
                 desk.Sign(e, place);

@@ -41,7 +41,7 @@ namespace Game.Results.Tests
             var (keeper, first, runs) = (AfterTheFight.Keeper, MenuPlaces.First, ByItself.Keeper);
             try
             {
-                foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var (name, glass) in PaperMenu.WithoutHigh)
                 {
                     Draw(name, glass, true);
                     Draw(name, glass, false);

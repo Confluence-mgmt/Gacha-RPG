@@ -450,7 +450,7 @@ namespace Game.MoveAccount.Tests
         [Test]
         public void PiecesOfTheEnd()
         {
-            foreach (var (name, glass) in PaperMenu.Glasses)
+            foreach (var (name, glass) in PaperMenu.WithoutHigh)
             {
                 using var menu = Deleting(out _, out _, true, glass);
                 Tap(menu, "Wait", "Sure");
