@@ -605,6 +605,65 @@ namespace Game.RoomScreens.Tests
             Assert.IsNotNull(Room);
         }
 
+        /// <summary>
+        /// The line is alive and the server answers nothing. Nobody may wait for ever: after a try he is told, the phone goes on trying by itself, and as soon as the
+        /// server answers he is where he wanted to be. Without the limit the door said "one moment" for ever and the room took no tap.
+        /// </summary>
+        [Test]
+        public void ASilentServerIsNoEndlessWait([Values("at the door", "on the way into a room", "in the lobby", "on the way back", "in a fight")] string when)
+        {
+            var longest = (float)Net.NetTimes.OneTry.TotalMilliseconds + 2000;
+            if (when == "at the door" || when == "on the way into a room")
+            {
+                _rooms.IsMute = when == "at the door";
+                _menu.Desk.Go(RoomPlaces.Room, Giant);
+                Pass(900);
+                _rooms.IsMute = true;
+                if (when != "at the door") Tap("Kind/code", 50);
+                Pass(2 * longest); // what was asked, and then the way back
+                Assert.AreEqual("No connection", _menu.Part("Box").Text);
+                _rooms.IsMute = false;
+                Tap("Yes", 900); // Retry
+                if (when == "at the door") Tap("Kind/code");
+                Pass(longest + RoomSession.Pauses.Last()); // a try that was under way ends first, and by then he may have been told once more
+                if (_menu.Desk.PopUp != null) Tap("Yes", 2000);
+                Assert.IsInstanceOf<RoomPage>(_menu.Desk.Page);
+                Assert.AreEqual(1, _rooms.Rooms.Count);
+                return;
+            }
+            var room = Guest();
+            if (when == "in a fight")
+            {
+                room.Ready(room.Seats[0], true);
+                Tap(MenuFrame.Main, 3400);
+                Assert.AreEqual(RoomStage.Fighting, room.Stage);
+                Pass(30_000);
+                Assert.IsFalse(_menu.Has("Line"), "a fight of which the server speaks");
+            }
+            if (when == "on the way back") _rooms.Cut();
+            _rooms.IsMute = true;
+            if (when == "in the lobby") Tap(MenuFrame.Main, 50);
+            Pass(longest);
+            Assert.AreEqual("The connection is gone", _menu.Part("Line").Text);
+            Assert.AreEqual("Try now", _menu.Part(MenuFrame.Main).Text);
+            Assert.AreSame(room, Room, "the seat is held");
+            _rooms.IsMute = false;
+            Pass(longest + RoomSession.Pauses.Last()); // by itself
+            Assert.IsFalse(_menu.Has("Line"));
+            Assert.IsTrue(room.You!.Here);
+        }
+
+        /// <summary>A lobby in which nobody does anything is silent for minutes, and well.</summary>
+        [Test]
+        public void AQuietLobbyIsNoFault()
+        {
+            Guest();
+            var before = _rooms.Connects;
+            Pass(60_000);
+            Assert.IsFalse(_menu.Has("Line"));
+            Assert.AreEqual(before, _rooms.Connects);
+        }
+
         [Test]
         public void ARefusalIsToldInWords()
         {
