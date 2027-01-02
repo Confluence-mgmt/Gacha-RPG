@@ -255,10 +255,14 @@ namespace Game.BattleView.Tests
             var until = all.IndexOf("TakeTheCard();", from, StringComparison.Ordinal);
             Assert.IsTrue(from > 0 && until > from);
             var between = all.Substring(from, until - from);
-            var steps = new[] { "_session.Bring(fight);", "Fit(true);", "_whenReady?.Invoke();", "\n            _stage.Draw();" }.Select(step => between.IndexOf(step, StringComparison.Ordinal)).ToArray();
+            var steps = new[] { "_session.Bring(fight);", "Fit(true);", "_whenReady?.Invoke();", "\n            if (Layout != null) _stage.Draw();" }.Select(step => between.IndexOf(step, StringComparison.Ordinal)).ToArray();
             Assert.IsTrue(steps.All(at => at > 0), "one of them is missing: " + string.Join(", ", steps));
             CollectionAssert.AreEqual(steps.OrderBy(at => at).ToArray(), steps);
             StringAssert.DoesNotContain("await ", between, "the picture in between would show it undrawn");
+            // And should a picture come between them after all, the sheet is not there until somebody has said how dark it is.
+            var stage = File.ReadAllText(Path.Combine(Repo(), "client/Assets/Game/BattleView/BattleStage.cs"));
+            var made = stage.Substring(stage.IndexOf("public BattleStage(", StringComparison.Ordinal));
+            StringAssert.Contains("_dark.enabled = false;", made.Substring(0, made.IndexOf("\n        }", StringComparison.Ordinal)));
         }
 
         /// <summary>Whoever has no shadow seems to float: each figure has one around its feet, as wide as himself, but who is not there or draws his own.</summary>
