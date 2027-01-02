@@ -73,6 +73,7 @@ namespace Game.MenuPages
             }
             if (Count == 0) yield return Nobody(WithoutFirst, Open == "find" && _foundFor == "" ? TextIds.NoGuildYet : TextIds.None + Open);
             foreach (var e in _without.Parts(Count, GuildRow, Pushed)) yield return e;
+            if (Open == "find" && Count > 0 && More(_without.Bottom(Count), TextIds.MoreGuilds) is { } more) yield return more;
         }
 
         private (GuildInfo Guild, string Line) At(int index) => Open switch
@@ -85,7 +86,8 @@ namespace Game.MenuPages
         private Element GuildRow(int index)
         {
             var (guild, line) = At(index);
-            return new Element { Part = "list-row", Means = guild.Id.ToString(), Runs = true, Icon = "guild", Text = guild.Name, Text2 = line, Text3 = Desk.Words.Text(TextIds.Of, ("done", guild.Members), ("goal", guild.MostMembers)) };
+            var full = guild.Members >= guild.MostMembers;
+            return new Element { Part = "list-row", Means = guild.Id.ToString(), Runs = true, Icon = "guild", Text = guild.Name, Text2 = line, Tint = full ? "off" : null, Text3 = full ? Desk.Words.Text(TextIds.GuildIsFull) : Desk.Words.Text(TextIds.Of, ("done", guild.Members), ("goal", guild.MostMembers)) };
         }
 
         private IEnumerable<Element> Inside(Game.Contracts.GuildPage mine)

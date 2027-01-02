@@ -268,6 +268,95 @@ namespace Game.Home.Tests
             Assert.AreEqual("Missions", menu.Part("Title").Text);
         }
 
+        /// <summary>The box was asked when there was more, less or as much in the mail as now: the strip and the mark on Home say what is there, and not what was (T-279).</summary>
+        [Test]
+        public void GiftsAreCountedAsTheyAreNow([Values(0, 1, 3, 75)] int then, [Values(0, 1, 3, 20)] int now)
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            Fills(menu, then);
+            menu.Start();
+            Assert.AreEqual(then, menu.Desk.Player.Box.MailWaiting);
+            Fills(menu, now);
+            menu.Tap("Gifts");
+            menu.Pass(400);
+            Assert.AreEqual((now + " waiting", "Pages: 1"), (menu.Part("Count").Text, menu.Part("Pages").Text));
+            menu.Tap("Close");
+            menu.Pass(400);
+            Assert.AreEqual(now == 0 ? null : now.ToString(), menu.Part("Gifts").Mark);
+        }
+
+        /// <summary>The server tells only that there are more. So no number is said that may be wrong: first how many there are at least, and on the last page all of them (review of cc6323ae).</summary>
+        [Test]
+        public void ManyGiftsAreCountedAsFarAsTheyAreKnown([Values(0, 73, 75, 77)] int then)
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            Fills(menu, then);
+            menu.Start();
+            Fills(menu, 75);
+            menu.Tap("Gifts");
+            foreach (var (count, pages) in new[] { ("20+ waiting", "Pages: 2+"), ("40+ waiting", "Pages: 3+"), ("60+ waiting", "Pages: 4+"), ("75 waiting", "Pages: 4") })
+            {
+                menu.Pass(400);
+                Assert.AreEqual((count, pages), (menu.Part("Count").Text, menu.Part("Pages").Text));
+                if (menu.Has("Older")) menu.Tap("Older");
+            }
+            Assert.AreEqual(75, menu.Desk.Player.Box.MailWaiting);
+            menu.Tap("Claim/" + menu.Ids.First(i => i.StartsWith("Gift/", StringComparison.Ordinal)).Substring(5));
+            menu.Pass(1700);
+            Assert.AreEqual("74 waiting", menu.Part("Count").Text);
+            menu.Tap("Newer");
+            menu.Pass(400);
+            Assert.AreEqual("60+ waiting", menu.Part("Count").Text);
+        }
+
+        /// <summary>All of a later page claimed: it goes back to the newest ones, and those of the pages before are not counted twice (review of 440).</summary>
+        [Test]
+        public void AfterALaterPageIsEmptyItCountsAnew()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            Fills(menu, 55);
+            menu.Start();
+            menu.Tap("Gifts");
+            menu.Pass(400);
+            menu.Tap("Older");
+            menu.Pass(400);
+            Assert.AreEqual("40+ waiting", menu.Part("Count").Text);
+            menu.Tap("All");
+            menu.Pass(2500);
+            Assert.AreEqual(35, menu.Player.Mail.Count);
+            Assert.AreEqual(("Page 1", "Pages: 2+", "20+ waiting"), (menu.Part("Page").Text, menu.Part("Pages").Text, menu.Part("Count").Text));
+            menu.Tap("Older");
+            menu.Pass(400);
+            Assert.AreEqual(("Pages: 2", "35 waiting"), (menu.Part("Pages").Text, menu.Part("Count").Text));
+        }
+
+        /// <summary>While more pages follow, the mark on Home takes the larger of what the box said and what was surely seen. The last page knows it.</summary>
+        [TestCase(90, 90)]
+        [TestCase(30, 30)]
+        [TestCase(0, 21)]
+        public void TheMarkKeepsTheLargerNumberUntilAllIsSeen(int then, int first)
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            Fills(menu, then);
+            menu.Start();
+            Fills(menu, 45);
+            menu.Tap("Gifts");
+            menu.Pass(400);
+            Assert.AreEqual(first, menu.Desk.Player.Box.MailWaiting);
+            menu.Tap("Older");
+            menu.Pass(400);
+            Assert.AreEqual(Math.Max(first, 41), menu.Desk.Player.Box.MailWaiting);
+            menu.Tap("Older");
+            menu.Pass(400);
+            Assert.AreEqual(45, menu.Desk.Player.Box.MailWaiting);
+        }
+
+        private static void Fills(PaperMenu menu, int count)
+        {
+            menu.Player.Mail.Clear();
+            for (var i = 0; i < count; i++) menu.Player.Mail.Add(menu.Player.Letter(100 + i, "Admin.Gift", ("gold", 1)));
+        }
+
         [Test]
         public void ItemsAreReadAndUsed()
         {
@@ -279,6 +368,8 @@ namespace Game.Home.Tests
             Assert.AreEqual("Fury Seed", menu.Part("Name/boost_atk").Text);
             Assert.AreEqual("Held: 12", menu.Part("Item/boost_atk").Text3);
             Assert.IsFalse(menu.Has("Item/gold"));
+            Assert.AreEqual("Evolve", menu.Part("Kinds/waking").Text);
+            Assert.AreEqual("second-button", menu.Part("Use/refill").Part, "blue like its neighbours: it costs crystals, so it does not call");
             var there = new HashSet<string>(menu.Ids);
             foreach (var tab in new[] { "waking", "smith", "special" })
             {
@@ -556,7 +647,7 @@ namespace Game.Home.Tests
             menu.Start();
             menu.Tap("Gifts");
             menu.Pass(300);
-            Assert.AreEqual(("Page 1", "Pages: 2"), (menu.Part("Page").Text, menu.Part("Pages").Text));
+            Assert.AreEqual(("Page 1", "Pages: 2+"), (menu.Part("Page").Text, menu.Part("Pages").Text));
             Assert.IsTrue(menu.Has("Gift/44") && menu.Has("Gift/25") && !menu.Has("Gift/24"));
             menu.Tap("Older");
             menu.Pass(300);

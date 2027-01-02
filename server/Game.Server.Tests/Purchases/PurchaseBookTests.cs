@@ -63,14 +63,13 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
     public async Task CrashAnywhereLosesNothing()
     {
         await using var shop = await PurchaseServer.OwnAsync(_postgres);
-        shop.Google.Before = (what, _) => what == "check" ? Task.CompletedTask : throw new InvalidOperationException("nobody is told here, so that nothing moves by itself");
+        await shop.TellNobodyAsync();
         await ExecuteAsync(shop.Server.Database, "CREATE FUNCTION crash() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); PERFORM pg_sleep(1); RETURN NULL; END $$");
         using var buyer = await shop.BuyerAsync();
 
         var first = await buyer.PayAsync("crystals_5");
         var before = await shop.TablesAsync();
         await buyer.DeliverAsync(first);
-        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE tries = 1") == 1, "the first try to tell the store");
         var after = await shop.TablesAsync();
         var steps = before.Keys.Where(table => before[table] != after[table]).Order(StringComparer.Ordinal).ToArray();
         Assert.Equal(["privacy_purchases", "purchase_closings", "purchase_payments", "purchase_starts", "requests", "wallet", "wallet_ledger"], steps);
@@ -86,7 +85,7 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
             var request = new DeliverPurchaseRequest { RequestId = Guid.NewGuid(), Store = PurchaseStore.Google, Proof = proof };
             await Assert.ThrowsAsync<RpcException>(async () => await buyer.Purchases.DeliverPurchase(request));
             await ExecuteAsync(shop.Server.Database, $"DROP TRIGGER crash ON {table}");
-            Assert.Equal(before, await shop.TablesAsync());
+            await shop.NothingMovedAsync(before);
 
             // The very same call goes through now, or a new one after the app was started again.
             var receipt = when == "at the commit" ? await buyer.DeliverAsync(proof) : await buyer.Purchases.DeliverPurchase(request);
@@ -95,6 +94,8 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
             Assert.Equal(((crystals, 0), cents), (await buyer.CrystalsAsync(), await buyer.UsedAsync()));
         }
         Assert.Equal(10 + 13 + (8 * 13), crystals); // the first one doubled, and only that
+        // Each booking left its one note for the store, those that broke off left none, and nobody touched a note.
+        Assert.Equal((9L, 9L), (await shop.CountAsync("purchase_closings"), await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE tries = 0")));
     }
 
     /// <summary>What nothing in the server gives cannot be started, and its money is held until something does.</summary>

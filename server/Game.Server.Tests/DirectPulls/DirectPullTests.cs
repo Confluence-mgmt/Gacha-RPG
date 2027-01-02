@@ -111,13 +111,12 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
     public async Task CrashAnywhereRollsOnce()
     {
         await using var shop = await PurchaseServer.OwnAsync(_postgres);
-        shop.Google.Before = (what, _) => what == "check" ? Task.CompletedTask : throw new InvalidOperationException("nobody is told here, so that nothing moves by itself");
+        await shop.TellNobodyAsync();
         await ExecuteAsync(shop.Server.Database, "CREATE FUNCTION crash() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); PERFORM pg_sleep(1); RETURN NULL; END $$");
         using var buyer = await shop.BuyerAsync();
         var first = await buyer.PayAsync("pull_1");
         var before = await shop.TablesAsync();
         await buyer.DeliverAsync(first);
-        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE tries = 1") == 1, "the first try to tell the store");
         var after = await shop.TablesAsync();
         var steps = before.Keys.Where(table => before[table] != after[table]).Order(StringComparer.Ordinal).ToArray();
         Assert.Superset(new HashSet<string> { "direct_pulls", "equipment", "pulls", "purchase_closings", "purchase_payments", "purchase_starts", "requests", "summon_counters" }, steps.ToHashSet());
@@ -131,12 +130,14 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
             await ExecuteAsync(shop.Server.Database, $"CREATE TRIGGER crash AFTER INSERT OR UPDATE ON {table} FOR EACH STATEMENT EXECUTE FUNCTION crash()");
             Assert.True(await Record.ExceptionAsync(() => buyer.DeliverAsync(proof)) is RpcException, $"{table} was not written this time");
             await ExecuteAsync(shop.Server.Database, $"DROP TRIGGER crash ON {table}");
-            Assert.Equal(before, await shop.TablesAsync());
+            await shop.NothingMovedAsync(before);
 
             Assert.Equal((PurchaseOutcome.Given, 0L), await buyer.DeliverAsync(proof) is var receipt ? (receipt.Outcome, receipt.Crystals) : default);
             pulls++;
             Assert.Equal((pulls, pulls, (int)pulls), (await CountAsync(buyer, "pulls"), await CountAsync(buyer, "equipment"), (await WaitingAsync(buyer)).Length));
         }
+        // Each booking left its one note for the store, those that broke off left none, and nobody touched a note.
+        Assert.Equal((pulls, pulls), (await shop.CountAsync("purchase_closings"), await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE tries = 0")));
     }
 
     [Theory]

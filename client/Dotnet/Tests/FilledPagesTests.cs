@@ -14,7 +14,7 @@ namespace Game.Client.Tests
     /// <summary>
     /// T-274: a won fight ended on two nearly black pages. Of the recording's pages about a third is flat and dark, of ours it was 70 and 84 %. So the pages are laid together from their real pictures, and the glass
     /// below the top bar is looked at in squares of 40: one is flat and dark when its light is under 56 of 255 and hardly changes in it. Words are left out, so a page looks emptier here than it is.
-    /// On GitHub it runs in "config", the part that has the pictures of Git LFS. The cases name the other classes without their namespace: with it the filter of another part would take them too.
+    /// On GitHub it runs in "pictures", the part that has the pictures of Git LFS. The cases name the other classes without their namespace: with it the filter of another part would take them too.
     /// </summary>
     public sealed class FilledPagesTests
     {
@@ -30,7 +30,7 @@ namespace Game.Client.Tests
         {
             var pages = await EveryPage.Fresh(typeof(ResultPlaceTests).Assembly.GetType(typeof(ResultPlaceTests).Namespace + "." + of)!.GetMethod(test)!);
             foreach (var screen in screens)
-                foreach (var glass in new[] { "tall", "small", "tablet" })
+                foreach (var glass in new[] { "tall", "small", "tablet", "high" })
                 {
                     var page = pages[screen + " " + glass];
                     var share = FlatAndDark(page);

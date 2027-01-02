@@ -67,6 +67,7 @@ namespace Game.Results
         {
             var words = Desk.Words;
             var ground = Place(Won);
+            ground.Means = Runs ? "runs" : "stands"; // a tap ends the running, and the next one goes on: not the second tap of a quick finger
             if (!IsWaiting) Scene.Lay(ground); // also where it was lost: it was there that they stood
             yield return ground;
             if (Won)
@@ -389,8 +390,8 @@ namespace Game.Results
         private WonGround? _ground;
         private WonGround Scene => _ground ??= new WonGround(Desk.Config, Fight.Stage);
 
-        /// <summary>Of the glass that is ours, where the word Next begins: everything stands on it.</summary>
-        private float NextAt => 2130 + Math.Min(0, (Desk.GlassHigh > 0 ? Desk.GlassHigh : 2100) - 2100);
+        /// <summary>Of the glass that is ours, where the word Next begins, as low as the glass is: everything stands on it.</summary>
+        private float NextAt => 2130 + (Desk.GlassHigh > 0 ? Desk.GlassHigh : 2100) - 2100;
 
         private float _goalHigh = GoalHigh, _goalStep = GoalStep;
 

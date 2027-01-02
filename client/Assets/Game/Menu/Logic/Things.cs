@@ -74,21 +74,55 @@ namespace Game.Menu
         /// </summary>
         public static IReadOnlyCollection<string> Painted => Known;
 
-        private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal) { "clapper_spear", "yoke_hammer", "storm_glass", "mending_chime", "warding_bell", "tuning_fork", "cracked_mirror" };
+        private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "clapper_spear", "yoke_hammer", "storm_glass", "mending_chime", "warding_bell", "tuning_fork", "cracked_mirror",
+            "worn_clapper_spear", "worn_storm_glass", "worn_mending_chime", "worn_warding_bell", "worn_tuning_fork",
+            "polished_clapper_spear", "polished_storm_glass", "polished_mending_chime", "polished_warding_bell", "polished_tuning_fork",
+        };
+
+        private static readonly string[] States = { "worn_", "polished_" };
+
+        /// <summary>The thing itself, old, polished or not: what it does is the same. "storm_glass" for eq_worn_storm_glass. "": it is nothing to wear.</summary>
+        public static string Plainly(string id)
+        {
+            if (!Begins(id, "eq_")) return "";
+            var name = id.Substring(3);
+            foreach (var state in States)
+                if (Begins(name, state)) return name.Substring(state.Length);
+            return name;
+        }
 
         /// <summary>
         /// The picture of this thing: its own where it is painted, else the sign of its kind in its color. For a part that takes a picture and a tint ("art"). Null as tint: as it is painted.
-        /// A worn or a polished one is the same thing.
+        /// An old and a polished one have pictures of their own, or three things would look alike (ruling R120).
         /// </summary>
         public static (string Art, string? Tint) Picture(string id) => OwnPicture(id) is { } own ? (own, (string?)null) : ("icon_" + Icon(id), Tint(id));
 
-        /// <summary>Only its own. Null: it has none, and a part that can also draw a sign (Element.Icon) takes that.</summary>
+        /// <summary>
+        /// Onto a part that can draw the thing itself (list-row, item-card): its own picture and, for the small corner, what kind it is. One that has none: its sign. A page asks for this or for Picture and
+        /// never for the sign alone: then every weapon was a sword and every hero a helmet (T-283, OwnPicturesTests).
+        /// </summary>
+        public static void Show(GameConfig config, UiKit.Element e, string id) => (e.Art, e.Icon) = (OwnPicture(id), OwnPicture(id) != null && KindOf(config, id) is { } kind ? kind : Icon(id));
+
+        private static string? KindOf(GameConfig config, string id) => config.Tables.EquipmentTable.TryFindById(id, out var row) ? Kind((Contracts.ItemType)row.Type) : null;
+
+        /// <summary>The sign of a kind of equipment, as in the fight.</summary>
+        public static string Kind(Contracts.ItemType type) => type switch
+        {
+            Contracts.ItemType.Physical => "blade",
+            Contracts.ItemType.Magic => "staff",
+            Contracts.ItemType.Defense => "shield",
+            Contracts.ItemType.Heal => "heal",
+            _ => "horn",
+        };
+
+        /// <summary>Only its own: what is worn, and the face of a hero. Null: it has none, and a part that can also draw a sign (Element.Icon) takes that.</summary>
         public static string? OwnPicture(string id)
         {
+            if (IsUnit(id)) return HeroArt.Of(HeroArt.Face, id) is var face && !face.EndsWith(HeroArt.Nobody, StringComparison.Ordinal) ? face : null;
             if (!Begins(id, "eq_")) return null;
             var name = id.Substring(3);
-            foreach (var state in new[] { "worn_", "polished_" })
-                if (Begins(name, state)) name = name.Substring(state.Length);
             return Known.Contains(name) ? "item_" + name : null;
         }
 

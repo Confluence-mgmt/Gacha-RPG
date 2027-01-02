@@ -433,6 +433,22 @@ namespace Game.RoomScreens.Tests
             }
         }
 
+        /// <summary>An old weapon and a polished one that came in a room: each as itself, and its kind in the corner (T-283).</summary>
+        [Test]
+        public void WhatCameShowsItself()
+        {
+            var room = Guest();
+            room.Ready(room.Seats[0], true);
+            Tap(MenuFrame.Main, 3400);
+            var win = Win();
+            win.Loot!.Own = new[] { "eq_worn_storm_glass", "eq_polished_warding_bell" }.Select(id => new DropThing { Kind = DropKind.Equipment, Id = id, Count = 1 }).ToArray();
+            room.End(RoomOutcome.Won, win);
+            Pass(1000);
+            string Painted(string part) => _menu.Pieces.Single(p => p.Id == part).Picture;
+            Assert.AreEqual(("item_worn_storm_glass", "icon_staff"), (Painted("Drop/0/Icon"), Painted("Drop/0/Kind")));
+            Assert.AreEqual(("item_polished_warding_bell", "icon_shield"), (Painted("Drop/1/Icon"), Painted("Drop/1/Kind")));
+        }
+
         /// <summary>Somebody else says "Again" while this player still reads. His result stays, and it is his own button that is gone.</summary>
         [Test]
         public void AResultStaysWhenTheOthersGoOn()

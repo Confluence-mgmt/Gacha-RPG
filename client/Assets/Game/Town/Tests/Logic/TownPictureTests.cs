@@ -23,7 +23,7 @@ namespace Game.Town.Tests
             ("Alchemist", 0, 290, 592, 290, 738),
             ("Arena", 0, 866, 347, 866, 445),
             ("Guild", 0, 745, 776, 745, 936),
-            ("Shrine", 1, 540, 452, 540, 635),
+            ("Shrine", 1, 552, 524, 552, 738), // T-279: it stands alone, so it is larger and lower than in the picture
         };
 
         [Test]
@@ -120,7 +120,7 @@ namespace Game.Town.Tests
         /// edge), and the page lays nobody over them: only the painted town, the dark over its roofs, houses, names and arrows. Somebody who comes one day stands whole on an island, and as high as a person one can read.
         /// </summary>
         [Test]
-        public void NobodyStandsInTheAir([Values(0, 1, 2)] int glass)
+        public void NobodyStandsInTheAir([Values(0, 1, 2, 3)] int glass)
         {
             const float Readable = 200;
             using var menu = Open(PaperMenu.Glasses[glass].Glass);
@@ -176,7 +176,7 @@ namespace Game.Town.Tests
         [Test]
         public void PiecesForThePreview()
         {
-            foreach (var (name, glass) in PaperMenu.WithoutHigh)
+            foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = Open(glass);
                 menu.WritePieces("Town", name);

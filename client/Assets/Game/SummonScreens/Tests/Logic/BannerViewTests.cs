@@ -195,7 +195,7 @@ namespace Game.SummonScreens.Tests
             {
                 Assert.AreEqual("u08", portal.Now.Cards.Single().Id);
                 Assert.Less(++seen, 5, "it opens for ever");
-                for (var i = 0; i < 6 && menu.Desk.PopUp == portal; i++) menu.Tap("Close");
+                RevealTests.Skip(menu, () => menu.Desk.PopUp != portal);
                 menu.Pass(1000);
             }
             Assert.IsNull(menu.Desk.PopUp);

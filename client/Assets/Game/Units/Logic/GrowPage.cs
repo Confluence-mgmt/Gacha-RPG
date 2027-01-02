@@ -45,6 +45,10 @@ namespace Game.Units
         /// <summary>How long no finger came, and that what lies there was laid ready again and not chosen: a tap of the same quick series never pays for it.</summary>
         private float _rested;
         private bool _byItself;
+
+        /// <summary>The main button does not hear: a tap now belongs to the series that ended the show. Each tap starts the rest anew.</summary>
+        private bool _dull;
+        private bool Rests => _deaf > 0 || _byItself && _rested < Deaf;
         private int _steps, _phase, _asked;
         private float[][] _from = Array.Empty<float[]>();
         private (string Art, string? Tint)[] _used = Array.Empty<(string, string?)>();
@@ -82,7 +86,9 @@ namespace Game.Units
 
         public sealed override string? Main => Missing ?? Does;
         public sealed override string? MainMeans => _pays;
-        public sealed override bool MainReady => Missing == null;
+
+        /// <summary>Dull too while it does not hear (T-280): what is dull never pays. What is gold pays at the first tap; on a slow line it stays gold until the answer is there, and a second tap in between pays nothing more.</summary>
+        public sealed override bool MainReady => Missing == null && !Running && !Rests;
         public sealed override bool MainWaits => Waiting;
 
         /// <summary>How the thing is, or the preview of what is chosen, is on its way.</summary>
@@ -124,6 +130,7 @@ namespace Game.Units
                 yield return Make.Part("Coming/Places", "panel", "bottom", 4, 1552, 1072, 333, e => e.State = State.Loading);
                 yield break;
             }
+            _dull = Rests;
             _pays = sheet.Cost + " " + string.Join(" ", sheet.Places.Select(p => p.Card?.Means ?? p.Icon + p.Text)); // the frame asks for it after the parts
             // Anew for each thing that he chooses.
             var brings = _before != null || _won != null || Missing != null || Still?.Invoke() == true ? "" : string.Join(" ", sheet.Values.Select(v => Grows(v) ? v.Then : null));
@@ -150,7 +157,7 @@ namespace Game.Units
 
         public sealed override void Tapped(string id)
         {
-            var rested = _rested >= Deaf;
+            var rests = Rests;
             (_rested, _won) = (0, null); // he goes on
             if (Running)
             {
@@ -165,7 +172,7 @@ namespace Game.Units
                     return;
                 }
             }
-            if (id == MenuFrame.Main && (_deaf > 0 || _byItself && !rested)) return; // he has to let go of it first: each tap starts the rest anew
+            if (id == MenuFrame.Main && rests) return; // he has to let go of it first, and sees that (Tick)
             var step = id.Split('/');
             switch (step[0])
             {
@@ -202,6 +209,7 @@ namespace Game.Units
         {
             _deaf -= milliseconds;
             _rested += milliseconds;
+            if (!Running && _dull != Rests) Show(); // whatever was tapped: the button looks as it hears
             if (WonNow && (_wonFor -= milliseconds) <= 0)
             {
                 Show();
@@ -463,7 +471,9 @@ namespace Game.Units
         /// </summary>
         private IEnumerable<Element> Lights()
         {
-            var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet); // at his feet: from there the light takes it up, and no trail crosses a face, whoever he is and however short the phone
+            // It is measured from the foot of the page and he stands amid it: on a phone higher than drawn he is so much further up (T-279).
+            var above = Math.Max(0, Desk.GlassHigh - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow)) / 2;
+            var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet - above); // at his feet: from there the light takes it up, and no trail crosses a face, whoever he is and however short the phone
             for (var i = 0; i < _from.Length; i++)
             {
                 var burns = (_since - FireEvery * i) / FireFor;

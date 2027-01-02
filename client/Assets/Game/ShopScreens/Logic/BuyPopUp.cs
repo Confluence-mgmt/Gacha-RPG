@@ -76,8 +76,10 @@ namespace Game.ShopScreens
                 yield return Make.Part("MorePieces", "icon-button", "middle", 590, top + pieces + 8, 124, 124, e => Dull(e, "plus", _count >= most));
                 yield return Make.Part("Most", "second-button", "middle", 734, top + pieces + 8, 176, 124, e => (e.Text, e.Tint) = (words.Text(TextIds.Most), most > 1 ? null : "off"));
             }
-            yield return Make.Text("Price", "middle", 110, top + price, 860, 64, words.Text(TextIds.Pay, ("things", ShopWords.All(words, _line.Price, _count))), "section", "center");
-            yield return Make.Text("Held", "middle", 110, top + price + 68, 860, 56, words.Text(TextIds.Held, ("things", string.Join(", ", _line.Price.Select(p => Written.Number(Desk.Player.Count(p.Item)) + " " + ShopWords.Name(words, p.Item))))), "quiet", "center");
+            var pays = _line.Price.Select(p => new ItemCount { Item = p.Item, Count = p.Count * _count }).ToArray();
+            foreach (var e in ShopArt.Line(Desk, "Price", "middle", new Box(130, top + price, 820, 64), TextIds.Costs, "section", pays, _ => false)) yield return e;
+            var has = pays.Select(p => new ItemCount { Item = p.Item, Count = Desk.Player.Count(p.Item) }).ToArray();
+            foreach (var e in ShopArt.Line(Desk, "Held", "middle", new Box(130, top + price + 68, 820, 60), TextIds.Have, "body", has, h => h.Count < pays.First(p => p.Item == h.Item).Count)) yield return e;
             yield return Make.Part("Close", "second-button", "middle", 110, top + foot, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
             yield return Make.Part("Buy", "main-button", "middle", 560, top + foot, 410, 130, e =>
             {

@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-02T06:44Z | Notes: lost taps, painted items, win page and the divided check are merged; next jobs
+Heartbeat: 2027-01-02T11:59Z | 457 merged; notes
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the state, the order of work, the reasons and the traps (29 December).
-- 232 of 264 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
+- 234 of 266 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests. What is approved goes into main first. Art: R115, R116; the frame is R89.
 - Cap for one run: 60 merged tickets or 300 turns
 
@@ -21,14 +21,16 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 | Work | Pull request | State |
 |---|---|---|
 | T-254 a robot plays the real app, film and sound | waits for a build with 431 in it; then the first fifteen minutes must be clean | builder ghTfmweVCHNvvoqCY |
-| T-264 an Arts looks finished | 431 refused at 944f9bbd for long chains only. Limits: plain chain 6.3 s at 1x, 4.7 at 2x; four Super Arts 8.2 and 6; True Arts not longer than before; 5 % more blows at most. One round left, then the second part (dim paintings, effects by size of target, weapons whole, win motion) | local worker, branch claude/T-264-step-b, reviewer gdyomScuFvn8moM99 |
-| T-281 small finds of the first play | a second quick tap on Skip, the lit tab, what one has and what it costs | builder gh2ckLd7XJti15bCB |
-| T-274, T-278, T-261 | merged (436, 428, 437). Left of T-261: fragments of earth and light join the element test when those giants come | nobody |
-| T-262 a look of her own for Veska | proposals only, 3 dollars at most; the person sees them first | builder gVR7Z6FKAjMAi2uBk |
-| T-276 the summon page, and the check | 441 merged: part client-10. Step two: the slow tests quicker, then config; goal every part under 8 minutes | builder khxY5ohN8unKfU4EU |
-| T-279 tall phones and small words | eight faults on 1080x2400, findings of the fifth robot build | builder jaGeXuWLAphtVBx7a |
-| T-280 quiet pages | a resting button, empty pages, two tests | builder i4LYkg6YRkL26ujSb |
+| T-264 an Arts looks finished | first part merged (431). 457 merged (pale flash at the start of a fight). Name bar before the painting at 2x, empty picture after a cut-in: gVR7Z6FKAjMAi2uBk. Unity run and robot must prove it. Second part: overlaps of more teams, hounds and bosses at the edge, name bar, effects by size, dim paintings | local worker, new branch, reviewer gdyomScuFvn8moM99 |
+| Purchases: crash tests | merged (450). Three missing tests follow (telling after a crash, two servers at once, notes of direct pulls) | builder kQihoUxCe3rutLL3w |
+| Account deletion hung twice in 225 full checks (GetDeletionWarning) | 453 merged: calls of the app end in time, a hanging test names its request. Left: a test for every call, live connections without a limit, the cause | kQihoUxCe3rutLL3w |
+| T-274, T-278, T-261 | merged (436, 428, 437, 445: old, polished and best have pictures of their own). Left of T-261: fragments of earth and light join the element test when those giants come | nobody |
+| T-262 a look of her own for Veska | 446 and 447 merged: three looks painted, .18 dollars. The person has the picture and chooses; nothing goes into the app before | builder gVR7Z6FKAjMAi2uBk |
+| T-276 the summon page, and the check | 441, 443, 454 merged (config is three parts). Next: part art (717 s of 900), client-11, client-5, double work | builder khxY5ohN8unKfU4EU |
+| T-279 tall phones | merged (440). Left: two paths of the mail count without a test (kiRa) | nobody |
+| T-280 quiet pages | merged (444). Left: the page with one guild found is a third empty | nobody |
 | T-277 trial of paid sounds | merged (432). The film is with the person; no answer yet. Before a sound goes in: a clear written sentence on the rights (BORROWED.md) | nobody |
+| T-282 surfaces that shine | "bolder" chosen on 2 January against the reference, with depth, more colors, element colors, larger medals; three pages again, then all | builder j6FBox3xHMFWQEFbV |
 | T-145 (344), T-231 (346), T-232 (354) | finished, no review yet, do not merge before the slice passes | nobody |
 
 Freeze of a fight (endless loop in Unity when numbers stacked): repaired, proved by Unity run 53124614302 (331 of 331). Three other play mode tests were red there: repaired and proved by Unity run 53144817603. That run found a real dead end in the Arts lesson (cut-in and lesson held the time against each other, since T-258): repaired by PR 388 and proved by Unity run 53160447976. Lesson: a test without Unity must join ImpactShow with the overlay (LessonCutInTests). A server test stood still once (PlayerNameTests.ExportAndDeletion): cause not found in 1,200 runs; StoodWatch (PR 387) says where the next one stands. Unity keeps the middle of a float sum more exact than a field: cast to `(float)` and bound each loop that compares sums. To write: a lint for it, and the layout check before a merge train starts.
@@ -46,8 +48,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-282 (up to T-281 are given) |
-| Ruling | R124 |
+| Ticket | T-284 (up to T-283 are given) |
+| Ruling | R125 |
 | Migration | 0053 (0051 T-231, 0052 T-232, 0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting

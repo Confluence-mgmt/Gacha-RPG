@@ -383,7 +383,7 @@ namespace Game.SummonScreens
             var large = moves == null && about != null;
             var known = about != null && Things.IsUnit(about);
             var (left, top, wide, high) = known ? HeroArt.Stand(about!, values != null ? 490 : 228, 520, 624, 1006) : (values != null ? 540 : 330, 700, 420, 420);
-            yield return Make.Part(slot + "Whole", "art", "between", (large ? left : 3000) + aside, top, wide, high, e => e.Art = about == null ? "icon_summon" : known ? Things.Figure(about) : "icon_" + Things.Icon(about));
+            yield return Make.Part(slot + "Whole", "art", "between", (large ? left : 3000) + aside, top, wide, high, e => e.Art = about == null ? "icon_summon" : known ? Things.Figure(about) : Things.Picture(about).Art);
             foreach (var e in _moves.Parts(slot, moves, aside, slot == New && _walks == null)) yield return e;
 
             var head = moves != null || values != null;

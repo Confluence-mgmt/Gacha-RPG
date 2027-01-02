@@ -66,7 +66,11 @@ namespace Game.Town.Tests
             // What is always there, at the alchemist.
             Tap(menu, "Back", "House/Alchemist");
             Assert.AreEqual(2, Rows(menu, "Line/").Length, string.Join(" ", menu.Ids));
-            StringAssert.Contains(" x2", menu.Part("Line/0").Text2);
+            // What he has stands over the list, and each row says what it costs: two words, and the picture with both. Red is what he cannot pay (T-281).
+            Assert.AreEqual(("You have", "Costs", "2"), (menu.Part("Held").Text, menu.Part("Costs/0").Text, menu.Part("Costs/First/Number/0").Text));
+            StringAssert.StartsWith(Written.Number(menu.Desk.Player.Count("dupe_token")) + " ", menu.Part("Held/0").Text);
+            Assert.AreEqual(menu.Part("Held/0/Sign").Art, menu.Part("Costs/First/0").Art);
+            Assert.AreEqual(("body", "low", "900"), (menu.Part("Costs/First/Number/0").Role, menu.Part("Costs/First/Number/1").Role, menu.Part("Costs/First/Number/1").Text));
             Assert.IsFalse(menu.Has("Shops/sh_supplies"), "what costs crystals is in the shop");
             Tap(menu, "Line/0");
             Assert.IsTrue(menu.Has("Buy"));
@@ -422,7 +426,7 @@ namespace Game.Town.Tests
         [Test]
         public void TheNameIsPartOfTheButton()
         {
-            foreach (var (name, glass) in PaperMenu.WithoutHigh)
+            foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, TownPlaces.All().ToArray());
                 menu.Player.WithForge();

@@ -41,7 +41,7 @@ namespace Game.Results.Tests
             var (keeper, first, runs) = (AfterTheFight.Keeper, MenuPlaces.First, ByItself.Keeper);
             try
             {
-                foreach (var (name, glass) in PaperMenu.WithoutHigh)
+                foreach (var (name, glass) in PaperMenu.Glasses)
                 {
                     Draw(name, glass, true);
                     Draw(name, glass, false);
@@ -203,7 +203,7 @@ namespace Game.Results.Tests
         /// reached, with one open, and on a stage that has none.
         /// </summary>
         [Test]
-        public void HeEndsBehindOnePlate([Values(0, 1, 2)] int size)
+        public void HeEndsBehindOnePlate([Values(0, 1, 2, 3)] int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
             var left = (glass.Width - 1080) / 2;
@@ -242,7 +242,7 @@ namespace Game.Results.Tests
         /// can be said, on a stage with goals and on one without, with a new rank, and with the largest words.
         /// </summary>
         [Test]
-        public void NextLiesOnNothing([Values(0, 1, 2)] int size, [Values(1, 1.3f)] float letters, [Values] bool saysAll, [Values("s1_5", "fire_giant_first")] string stage)
+        public void NextLiesOnNothing([Values(0, 1, 2, 3)] int size, [Values(1, 1.3f)] float letters, [Values] bool saysAll, [Values("s1_5", "fire_giant_first")] string stage)
         {
             var before = KitFiles.LetterScale;
             try
@@ -282,7 +282,7 @@ namespace Game.Results.Tests
         /// a tablet that is turned do tell it (MenuDesk.OtherGlass): then each part stands where it stands when the page is opened there.
         /// </summary>
         [Test]
-        public void OnAnotherGlassItStandsAsIfOpenedThere([Values(1, 2)] int other, [Values] bool isDrops, [Values] bool isAsleep)
+        public void OnAnotherGlassItStandsAsIfOpenedThere([Values(1, 2, 3)] int other, [Values] bool isDrops, [Values] bool isAsleep)
         {
             Glass tall = PaperMenu.Glasses[0].Glass, low = PaperMenu.Glasses[other].Glass;
             var high = low.Height - low.Above - low.Below;
@@ -309,7 +309,7 @@ namespace Game.Results.Tests
 
         /// <summary>He comes in from the side. Who wants less shaking finds him in his place from the first picture on, and it is the same place.</summary>
         [Test]
-        public void HeStandsInHisPlaceAlsoWithoutMotion([Values(0, 1, 2)] int size)
+        public void HeStandsInHisPlaceAlsoWithoutMotion([Values(0, 1, 2, 3)] int size)
         {
             var still = DropsPage.Still;
             try
@@ -448,7 +448,7 @@ namespace Game.Results.Tests
                 order = o;
                 return true;
             };
-            var ids = new[] { "enhance_small", "xp_fire", "eq_yoke_hammer", "stone_magic", "boost_hp", "giant_fire_fragment", "eq_warding_bell", "xp_big" };
+            var ids = new[] { "enhance_small", "xp_fire", "eq_worn_storm_glass", "stone_magic", "boost_hp", "giant_fire_fragment", "eq_polished_warding_bell", "xp_big" };
             void Play(int number)
             {
                 calls.Also = reply => reply.Sold = new Contracts.AutoSold { Items = new[] { new Contracts.AutoSoldLine { Count = 1 } }, Gold = 300 };
@@ -487,6 +487,7 @@ namespace Game.Results.Tests
             menu.WritePieces("Results-sum-early", name); // the numbers run up and the things land
             menu.Pass(2000);
             menu.WritePieces("Results-sum", name);
+            CollectionAssert.IsSubsetOf(new[] { "item_worn_storm_glass", "item_polished_warding_bell" }, menu.Pieces.Where(p => p.Id.StartsWith("Thing/", StringComparison.Ordinal)).Select(p => p.Picture), "each as itself (T-283)");
             Assert.IsTrue(menu.Desk.Page is SumPage);
             Assert.IsTrue(menu.Has("Thing/8") && menu.Has("Sold"));
             Assert.Less(menu.Place("Page").Bottom + 24, menu.Place("Ok").Y, "ten kinds find room on " + name);

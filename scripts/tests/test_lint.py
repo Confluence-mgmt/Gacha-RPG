@@ -1,4 +1,4 @@
-"""The rule for sums of floats in scripts/lint_project.py (T-268): it finds the faults that we had, and no healthy line."""
+"""The rule for sums of floats in scripts/lint_project.py (T-268): it finds the faults that we had, and no healthy line. And the index of the tickets, which git joins by itself."""
 import importlib.util, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
@@ -79,6 +79,35 @@ class FloatSums(unittest.TestCase):
                 run = subprocess.run([sys.executable, "-I", ROOT / "scripts/lint_project.py", "--floats", file], capture_output=True, text=True)
                 self.assertEqual(code, run.returncode, run.stdout + run.stderr)
                 self.assertEqual(code == 1, "Numbers.cs:13: " in run.stdout, run.stdout)
+
+
+class Index(unittest.TestCase):
+    HEAD = "# Ticket index\n\n| Ticket | Name | Lane | Blocked by | State |\n|---|---|---|---|---|\n"
+
+    def test_two_branches_that_each_add_a_ticket(self):
+        """Joined by git itself with the .gitattributes of the project: no clash and both rows are there. What union cannot judge, a row that both changed, stands there twice, and the lint says so."""
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); folder = root / "docs/tickets"; folder.mkdir(parents=True)
+            def git(*a): subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *a], cwd=root, check=True, capture_output=True, text=True)
+            def save(): git("add", "."); git("commit", "-qm", "x")
+            def add(tid, state="todo"):
+                (folder / f"{tid}-x.md").write_text(f"## {tid} x\n" + "".join(f"**{n}:** {v}\n" for n, v in {**{n: "x" for n in lint.FIELDS}, "Lane": "parallel", "Blocked by": "none", "Owns": f"`{tid}.txt`", "Done when": "`x`"}.items()))
+                with (folder / "README.md").open("a") as index: index.write(row(tid, state))
+            def row(tid, state): return f"| {tid} | x | parallel | none | {state} |\n"
+            def turn(was, now): (folder / "README.md").write_text((folder / "README.md").read_text().replace(row("T-001", was), row("T-001", now)))
+            git("init", "-q", "-b", "main")
+            (root / ".gitattributes").write_bytes((ROOT / ".gitattributes").read_bytes())
+            (folder / "README.md").write_text(self.HEAD); add("T-001"); save()
+            git("checkout", "-qb", "ours"); add("T-002"); save()
+            git("checkout", "-q", "main"); add("T-003"); save()
+            git("merge", "-q", "ours", "-m", "x")
+            self.assertEqual(self.HEAD + row("T-001", "todo") + row("T-003", "todo") + row("T-002", "todo"), (folder / "README.md").read_text())
+            self.assertEqual(([], 3), lint.lint_tickets(folder))
+
+            git("checkout", "-q", "ours"); git("merge", "-q", "main"); turn("todo", "review"); save()
+            git("checkout", "-q", "main"); turn("todo", "in flight"); save()
+            git("merge", "-q", "ours", "-m", "x")
+            self.assertEqual(["index: T-001 is listed twice"], lint.lint_tickets(folder)[0])
 
 
 if __name__ == "__main__":

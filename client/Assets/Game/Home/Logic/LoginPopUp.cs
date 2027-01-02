@@ -52,7 +52,7 @@ namespace Game.Home
                 if (gives.Length > 0)
                 {
                     yield return Make.Part("Today/" + track.Id + "/Plate", "panel", "middle", 110, y, 176, 176);
-                    yield return Make.Part("Today/" + track.Id, "art", "middle", 128, y + 18, 140, 140, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(gives[0].Item), Things.Tint(gives[0].Item)));
+                    yield return Make.Part("Today/" + track.Id, "art", "middle", 128, y + 18, 140, 140, e => (e.Art, e.Tint) = Things.Picture(gives[0].Item));
                     yield return Make.Text("Today/" + track.Id + "/Day", "middle", 316, y + 14, 640, 56, words.Text(TextIds.LoginDay, ("day", today + 1)), "section");
                     yield return Make.Text("Today/" + track.Id + "/Words", "middle", 316, y + 78, 640, 90, Contents.Of(words, 2, gives.Select(g => (g.Item, g.Count)).ToArray()), "number", "left", true);
                 }
@@ -67,7 +67,7 @@ namespace Game.Home
                     });
                     yield return Make.Text(id + "/Word", "middle", x + 4, y + 208, 110, 40, Written.Number(i + 1), "label", "center");
                     if (that == null) continue;
-                    yield return Make.Part(id + "/Sign", "art", "middle", x + 25, y + 252, 68, 68, e => (e.Art, e.Tint) = i < track.Claimed ? ("icon_check", "gain") : ("icon_" + Things.Icon(that.Item), Things.Tint(that.Item)));
+                    yield return Make.Part(id + "/Sign", "art", "middle", x + 25, y + 252, 68, 68, e => (e.Art, e.Tint) = i < track.Claimed ? ("icon_check", "gain") : Things.Picture(that.Item));
                     yield return Make.Text(id + "/Count", "middle", x + 4, y + 326, 110, 40, Written.Number(that.Count, 10_000), "label", "center");
                 }
                 y += 420;

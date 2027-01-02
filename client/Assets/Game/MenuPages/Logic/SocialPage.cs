@@ -108,7 +108,14 @@ namespace Game.MenuPages
             for (var i = 0; i < 4; i++) yield return Make.Part("Coming " + i, "list-row", "list", 60, y + 166 * i, 960, 150, e => (e.Text, e.State) = ("", State.Loading));
         }
 
-        private protected Element Nobody(float y, string word) => Make.Text("None", "list", 80, y + 60, 920, 110, Desk.Words.Text(word), "body", "center", true);
+        /// <summary>Under a few rows, while no room can be joined yet: how there get to be more (T-280). Words on the ground and no box, or it would look like one more row.</summary>
+        private protected Element? More(float y, string word) => LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null || MenuFrame.Under(Desk, this, y) < 130 ? null
+            : Make.Text("More", "list", 80, y + 14, 920, 110, Desk.Words.Text(word), "body", "center", true);
+
+        /// <summary>Where a banner leads on, one line says it. Without one it is a panel, or the page would end in nothing (T-280).</summary>
+        private protected Element Nobody(float y, string word) => LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null
+            ? Make.Text("None", "list", 80, y + 60, 920, 110, Desk.Words.Text(word), "body", "center", true)
+            : Make.Part("None", "empty-state", "list", 140, y + 50, 800, 430, e => (e.Icon, e.Text, e.Text2) = ("friend", Desk.Words.Text(TextIds.NobodyYet), Desk.Words.Text(word)));
 
         internal static string? Many(int count) => count > 99 ? "99+" : count > 0 ? Written.Number(count) : null;
     }

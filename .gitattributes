@@ -11,3 +11,5 @@ client/Assets/Art/**/*.png filter=lfs diff=lfs merge=lfs -text
 client/Assets/Art/**/*.wav filter=lfs diff=lfs merge=lfs -text
 # Lines are only ever added. Two branches that both paid keep the lines of both; the same line twice counts once (T-158).
 art-src/units/*/ledger.jsonl text eol=lf merge=union
+# Each branch adds its own row at the same place. Two branches keep the rows of both, and scripts/lint_project.py finds a ticket that then stands there twice.
+docs/tickets/README.md text merge=union

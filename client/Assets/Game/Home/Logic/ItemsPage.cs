@@ -74,7 +74,7 @@ namespace Game.Home
             if (_tab == Tabs[0].Tab && energy.RefillPrice.Length > 0)
             {
                 foreach (var e in Thing(Refill, y, "energy", words.Text(TextIds.Refill), words.Text(TextIds.RefillAbout, ("points", energy.RefillPoints), ("price", Price(energy)), ("left", energy.RefillsLeft)), null, 480)) yield return e;
-                yield return Make.Part(Use + Refill, "main-button", "list", 780, y + 96, 210, 124, e =>
+                yield return Make.Part(Use + Refill, "second-button", "list", 780, y + 96, 210, 124, e =>
                 {
                     e.Text = words.Text(TextIds.Use);
                     if (energy.RefillsLeft == 0) (e.Tint, e.State) = ("off", State.Disabled);

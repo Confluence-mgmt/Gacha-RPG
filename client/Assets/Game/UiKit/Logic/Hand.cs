@@ -2,6 +2,14 @@ using System;
 
 namespace Game.UiKit
 {
+    /// <summary>What a finger does on a button. None: nobody is there, and somebody only asks.</summary>
+    public enum Touching
+    {
+        None,
+        Down,
+        Up,
+    }
+
     /// <summary>
     /// One finger on one part: a tap, a slide, a swipe to the side, or the list under it that wants to move. x and y are on the canvas,
     /// from the top left, inside a list on all of the list.

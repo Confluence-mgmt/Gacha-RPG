@@ -49,7 +49,7 @@ namespace Game.MenuPages
                     yield return Make.Text(id + "/Word", "list", x + 8, top + 8, 168, 44, words.Text(TextIds.Day, ("day", day)), "label", "center");
                     if (gives.Length == 0) continue;
                     var done = i < track.Claimed;
-                    yield return Make.Part(id + "/Sign", "art", "list", x + 46, top + 56, 92, 92, e => (e.Art, e.Tint) = done ? ("icon_check", "gain") : ("icon_" + Things.Icon(gives[0].Item), Things.Tint(gives[0].Item)));
+                    yield return Make.Part(id + "/Sign", "art", "list", x + 46, top + 56, 92, 92, e => (e.Art, e.Tint) = done ? ("icon_check", "gain") : Things.Picture(gives[0].Item));
                     yield return Make.Text(id + "/Count", "list", x + 8, top + 156, 168, 46, gives.Length > 1 ? words.Text(TextIds.AndMore, ("count", Written.Number(gives[0].Count)), ("more", gives.Length - 1)) : Written.Number(gives[0].Count), "number", "center");
                 }
                 y += 228 * ((track.Days.Length + Across - 1) / Across) + 24;

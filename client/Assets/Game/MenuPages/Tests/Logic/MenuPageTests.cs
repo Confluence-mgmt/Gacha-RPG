@@ -383,6 +383,17 @@ namespace Game.MenuPages.Tests
         }
 
         /// <summary>As fast as a finger can: the button, and again at every place where a yes could come up.</summary>
+        /// <summary>Whoever is not sure can write to somebody, before and while the account is being deleted (T-279).</summary>
+        [Test]
+        public void WhoeverIsNotSureCanAsk([Values(false, true)] bool isRunning)
+        {
+            using var menu = Open(out _, out _, "PersonalData", c => c.Deletion.IsRunning = isRunning);
+            Assert.AreEqual(!isRunning, menu.Has("Delete"));
+            menu.Tap("Ask");
+            menu.Pass(1000);
+            Assert.AreEqual("Support", menu.Part("Title").Text);
+        }
+
         [Test]
         public void ADoubleTapNeverDeletes()
         {
@@ -395,7 +406,7 @@ namespace Game.MenuPages.Tests
                 for (var i = 0; i < 40; i++)
                 {
                     menu.Pass(PaperMenu.Picture);
-                    if (menu.Has("Sure")) menu.Tap("Sure");
+                    if (menu.Has("Sure")) menu.Hurry("Sure");
                 }
                 Assert.IsFalse(calls.Deletion.IsRunning);
                 CollectionAssert.DoesNotContain(menu.Server.Calls, "DeleteAccount");
