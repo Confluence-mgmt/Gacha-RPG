@@ -59,7 +59,7 @@ class InTheApp(unittest.TestCase):
     def setUpClass(cls):
         files = [MEASURE, *into_app.SIGNS.glob("icon_*.png"), *into_app.SIGNS.glob("element_*.png"), *into_app.ITEMS.glob("item_*.png"), *(ROOT / f"art-src/units/items/still/{s}/{t}/generated.png" for s, t in into_app.SHEETS.items())]
         if any(f.read_bytes()[:4] != b"\x89PNG" for f in files): raise unittest.SkipTest("not fetched: git lfs pull")
-        cls.made, cls.things = into_app.made(), {t: sizes(p) for t, p in into_app.painted().items()}; said = json.loads((ROOT / "art-src/items/shown.json").read_text()); cls.shown = {**{file: thing for file, thing in said["shown"].values()}, **said["nobody_holds_them_yet"]}
+        cls.made, cls.things = into_app.made(), {t: sizes(p) for t, p in into_app.painted().items()}; said = json.loads((ROOT / "art-src/items/shown.json").read_text()); cls.of = {file: element[0] for file, _, *element in said["shown"].values() if element}; cls.shown = {**{file: thing for file, thing, *_ in said["shown"].values()}, **said["nobody_holds_them_yet"]}
 
     def place(self, name): return (into_app.ITEMS if name.startswith("item_") else into_app.SIGNS) / f"{name}.png"
 
@@ -73,6 +73,13 @@ class InTheApp(unittest.TestCase):
         for file in self.made:
             if file.stem.endswith("_cut"):
                 with self.subTest(file.stem): self.assertEqual(self.shown[file.stem.removesuffix("_cut")], self.best(opened(file)[:, 190:]))
+
+    def test_each_has_the_color_and_the_badge_of_its_element(self):
+        """Fire and water swapped in the script: the stone by its hue (0 to 180, by hand), and the badge at its foot."""
+        hues = {"fire": (0, 14), "light": (17, 32), "earth": (45, 80), "water": (95, 118), "dark": (125, 150)}; signs = {e: np.asarray(into_app.fitted(opened(into_app.SIGNS / f"element_{e}-element_{e}.png"), 84, 84)).astype(int) for e in hues}
+        for name, element in self.of.items():
+            pic = opened(self.place(name)); h, s, v = cv2.split(cv2.cvtColor(pic[20:110, 20:120, :3], cv2.COLOR_RGB2HSV)); hue = np.median(h[(s > 110) & (v > 90) & (pic[20:110, 20:120, 3] > 200)] if "large" not in name else h[45:][(s > 110)[45:] & (v > 90)[45:]])
+            with self.subTest(name): self.assertEqual((element, element), (next((e for e, (a, b) in hues.items() if a <= hue <= b), hue), min(signs, key=lambda e: np.abs(pic[106:190, 106:190].astype(int) - signs[e])[signs[e][..., 3] > 200].mean())))
 
     def test_two_things_that_were_swapped_are_found(self):
         """The fault that the review planted: shard and prism swapped in the script, and all made anew. Clean pictures, no two alike, and each one the wrong one."""
