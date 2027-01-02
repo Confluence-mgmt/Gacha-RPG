@@ -54,7 +54,7 @@ namespace Game.Impact.Tests
                 Assert.That(chain.Plain, Is.Zero, $"{what}: pictures in which somebody runs through with a plain attack while others wait for their turn");
             }
             TestContext.Out.WriteLine($"LENGTH {level} {speed}x: {longest:0.00} s at most, {who}; {ticks / (float)InOne:0} ticks; {nameless} of {InOne * 4} without a cut-in");
-            Assert.That(longest, Is.LessThanOrEqualTo(most.Seconds), who);
+            Assert.That(Math.Round(longest, 3), Is.LessThanOrEqualTo(most.Seconds), who); // 360 sixtieths add up to 6.0000003
             // The sim alone, without what a hit holds: a third of a second at 1x and half of it more at 2x. Now and then one is nearer, for how long somebody walks is only reckoned in advance.
             Assert.That(near, Is.LessThanOrEqualTo(gaps / 8), $"of {gaps} heaviest blows that fall nearer to the one before");
             Assert.That(ticks / (float)InOne, Is.LessThanOrEqualTo(most.Ticks), "ticks, and in each of them the enemy strikes");
