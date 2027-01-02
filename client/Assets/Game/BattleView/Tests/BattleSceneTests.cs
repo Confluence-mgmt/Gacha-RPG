@@ -136,6 +136,30 @@ namespace Game.BattleView.Tests
             CollectionAssert.IsEmpty(back);
         }
 
+        /// <summary>
+        /// Every fight began with one pale grey picture (T-264): a white sheet over the whole field lay behind the card that began to go. Looked at is each of the first five pictures of the field, without
+        /// the card, at the end of the picture in which it is made, as the camera would draw it then. Without a graphics device only the sheet itself is asked.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator NoPictureIsPaleWhenTheFightBegins()
+        {
+            var eye = new GameObject("Eye of the test").AddComponent<FirstPictures>();
+            UnityEngine.Object.DontDestroyOnLoad(eye.gameObject);
+            try
+            {
+                var screen = new Found();
+                yield return Ready(screen);
+                yield return Until(() => eye.Pale.Count == FirstPictures.Most, 5, "five pictures of the fight");
+                CollectionAssert.IsEmpty(eye.Sheets, "a sheet that covers the field and is not dark");
+                if (TestGlass.CanDraw)
+                    for (var i = 0; i < eye.Pale.Count; i++) Assert.Less(eye.Pale[i], .05f, $"so much of picture {i + 1} is pale");
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(eye.gameObject);
+            }
+        }
+
         [UnityTest]
         public IEnumerator PausesWithThePhone()
         {
@@ -257,6 +281,51 @@ namespace Game.BattleView.Tests
             {
                 if (Time.realtimeSinceStartup > end) Assert.Fail($"waited {most} seconds: {what}");
                 yield return null;
+            }
+        }
+
+        /// <summary>What the camera of the fight sees in its first pictures. After everybody who still moves something in LateUpdate (PlacePainter is at 1,000).</summary>
+        [DefaultExecutionOrder(2_000)]
+        private sealed class FirstPictures : MonoBehaviour
+        {
+            public const int Most = 5;
+            private const int Wide = 90, High = 195;
+
+            /// <summary>The share of each picture that is nearly white.</summary>
+            public List<float> Pale { get; } = new List<float>();
+            public List<string> Sheets { get; } = new List<string>();
+
+            private BattleScreen? _before;
+            private RenderTexture? _glass;
+            private Texture2D? _copy;
+
+            private void Awake() => _before = InBattle();
+
+            private void LateUpdate()
+            {
+                if (Pale.Count == Most || InBattle() is not { } screen || screen == _before || screen.Field == null) return;
+                foreach (var drawn in screen.Field.GetComponentsInChildren<SpriteRenderer>())
+                    if (drawn.enabled && drawn.sortingOrder > 0 && drawn.bounds.size.x * 100 > screen.Layout!.Width && drawn.color.a > 0 && drawn.color.maxColorComponent > .1f) Sheets.Add($"{drawn.name} in picture {Pale.Count + 1}");
+                Pale.Add(TestGlass.CanDraw ? Look(Frame().Camera) : 0);
+            }
+
+            private float Look(Camera camera)
+            {
+                if (_glass == null) _glass = new RenderTexture(Wide, High, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
+                if (_copy == null) _copy = new Texture2D(Wide, High, TextureFormat.RGBA32, false);
+                var (target, active) = (camera.targetTexture, RenderTexture.active);
+                camera.targetTexture = _glass;
+                camera.Render();
+                RenderTexture.active = _glass;
+                _copy.ReadPixels(new Rect(0, 0, Wide, High), 0, 0);
+                (camera.targetTexture, RenderTexture.active) = (target, active);
+                return _copy.GetPixels32().Count(p => p.r > 200 && p.g > 200 && p.b > 200) / (float)(Wide * High);
+            }
+
+            private void OnDestroy()
+            {
+                if (_glass != null) Destroy(_glass);
+                if (_copy != null) Destroy(_copy);
             }
         }
 
