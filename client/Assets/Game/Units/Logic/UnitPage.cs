@@ -25,8 +25,8 @@ namespace Game.Units
             ("arts", u => u.Arts, Tier.Star3), ("true_arts", u => u.TrueArts, Tier.Awakened), ("super_arts", u => u.SuperArts, Tier.Awakened),
         };
 
-        /// <summary>So many letters of a passive stand in one line on every glass.</summary>
-        private const int OneLine = 70;
+        /// <summary>The room for the words of a passive.</summary>
+        public const float PassiveWide = 928;
 
         private readonly long[] _all;
         private int _at, _kind;
@@ -120,8 +120,9 @@ namespace Game.Units
                 var y = 1300 + 92 * i;
                 yield return Make.Part("Passive/" + i, "name-plate", "bottom", 20, y, 1040, 86);
                 yield return Make.Part("Passive/" + i + "/Icon", "art", "bottom", 40, y + 11, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "ready"));
-                var says = KitWords.Sentences(words, KitWords.Lines(words, Desk.Config, passives[i]));
-                yield return Make.Text("Passive/" + i + "/Words", "bottom", 118, y + 3, 920, 80, says, "small", "left", says.Length > OneLine); // a short one stands in the middle of its plate
+                // One sentence has room in one line and stands in the middle of its plate; of two, each has its own (UnitPageTests.EachPassiveFitsItsPlate).
+                var says = KitWords.Lines(words, Desk.Config, passives[i]).Select(line => KitWords.Sentences(words, new[] { line })).ToArray();
+                yield return Make.Text("Passive/" + i + "/Words", "bottom", 118, y + 3, PassiveWide, 80, string.Join("\n", says), "small", "left", says.Length > 1);
             }
             for (var i = 0; i < 3; i++)
             {

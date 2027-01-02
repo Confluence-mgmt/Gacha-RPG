@@ -95,6 +95,8 @@ namespace Game.Units.Tests
                     Assert.IsTrue(ground.X >= 0 && ground.Right <= menu.Width && picture.X >= 0 && picture.Right <= menu.Width + (unit == "u06" ? 40 : 0), name + " " + unit + ": within the glass"); // the frame of the shadow has clear sides
                     foreach (var box in menu.Ids.Where(id => id.StartsWith("Passive/", StringComparison.Ordinal) || id.StartsWith("Worn", StringComparison.Ordinal) || id.StartsWith("Arts", StringComparison.Ordinal)))
                         Assert.That(menu.Place(box).Y, Is.GreaterThanOrEqualTo(ground.Bottom), name + " " + unit + ": " + box + " lies over his feet");
+                    // The head of a painting lies in its middle half: no panel reaches there.
+                    Assert.That(menu.Place("Values").Right, Is.LessThan(picture.X + .25f * picture.Width), name + " " + unit + ": the values stand beside his head");
                     foreach (var i in new[] { 0, 1, 2 })
                         Assert.That(menu.Place("Value/" + i + "/Worn").Right, Is.LessThanOrEqualTo(picture.X + (unit == "u06" ? 56 / 720f : 30 / 1050f) * picture.Width + 3), name + " " + unit);
                 }

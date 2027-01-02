@@ -273,8 +273,11 @@ namespace Game.UiKit
             p.Badge("/Element", medium ? b.Part(4, b.Height - 160, 52, 52) : b.Part(4, b.Height - 58, 52, 52), e.Icon ?? "fire", "mark");
         }
 
+        /// <summary>So high is the dark foot of a card in a list, with the edge of the card under it.</summary>
+        private const float ListFoot = 45;
+
         /// <summary>
-        /// One of five beside each other in a list. The face is free: element and level stand on the dark foot, and how far it is awakened and the lock (on) in the corners above. A sign of its state sits over
+        /// One of five beside each other in a list. The face is free, down to the chin (UnitListTests.NoPlateLiesOnAChin): element and level stand on the dark foot, and how far it is awakened and the lock (on) in the corners above. A sign of its state sits over
         /// the foot. Tint "off": it cannot be chosen, and a tap says why.
         /// </summary>
         private static void ListCard(Pen p)
@@ -284,10 +287,10 @@ namespace Game.UiKit
             var dull = e.Tint == "off";
             p.MarksFrom = b.Height - 98;
             p.Plate("card", dull ? "off" : ElementTint(e));
-            p.Picture("/Face", b.Grown(-10), e.Art ?? "face", dull ? "off" : "", "art"); // square like the card: one that covers would be built again when the row walks
-            p.Picture("/Band", b.Part(10, b.Height - 50, b.Width - 20, 40), "band", "shade", "box");
-            p.Word("/Level", b.Part(50, b.Height - 50, b.Width - 64, 40), e.Text, "small", "right");
-            p.Badge("/Element", b.Part(4, b.Height - 54, 48, 48), e.Icon ?? "fire", "mark");
+            p.Picture("/Face", b.Part(16, 10, b.Width - 32, b.Width - 32), e.Art ?? "face", dull ? "off" : "", "art"); // square like the card: one that covers would be built again when the row walks
+            p.Picture("/Band", b.Part(8, b.Height - ListFoot, b.Width - 16, ListFoot - 7), "band", "shade", "box");
+            p.Word("/Level", b.Part(50, b.Height - ListFoot - 1, b.Width - 64, 40), e.Text, "small", "right");
+            p.Badge("/Element", b.Part(4, b.Height - 53, 48, 48), e.Icon ?? "fire", "mark");
             for (var i = 0; i < Math.Max(e.Max, p.Walks ? 2 : 0); i++) p.Picture("/Orb " + (i + 1), i < e.Max ? b.Part(12 + i * 23, 26, 24, 24) : p.NoRoom, i < e.Count ? "orb_on" : "orb", i < e.Count ? "ready" : "edge", "art");
             if (e.On || p.Walks) p.Icon("/Locked", e.On ? b.Part(b.Width - 48, 24, 40, 40) : p.NoRoom, "lock", "sign", "mark");
         }
