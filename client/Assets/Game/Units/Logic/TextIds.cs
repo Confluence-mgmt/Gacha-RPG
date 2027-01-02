@@ -138,6 +138,7 @@ namespace Game.Units
         public const string ToBattle = "units.to_battle";
         public const string AndMore = "units.and_more";
         public const string MaterialFirst = "units.material_first";
+        public const string CopyAbout = "units.copy_about";
         public const string SetFirst = "units.set_first";
         public const string SameHero = "units.same_hero";
         public const string PlacesFull = "units.places_full";
