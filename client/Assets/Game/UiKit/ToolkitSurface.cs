@@ -176,6 +176,9 @@ namespace Game.UiKit
         /// <summary>A finger that is down on one of them stays with it until it lifts: it is held (CapturePointer).</summary>
         public void LetThrough() => _root.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
 
+        /// <summary>Here nothing can come back: Dispose takes all of it out in one go.</summary>
+        public void Vanish() { }
+
         public void Light(string part, Box place) => Lay(_nodes[part].Ring!, place, _nodes[part].Box);
 
         public void Pose(string part, Pose pose)

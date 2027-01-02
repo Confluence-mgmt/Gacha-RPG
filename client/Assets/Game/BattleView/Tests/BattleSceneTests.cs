@@ -104,6 +104,38 @@ namespace Game.BattleView.Tests
             Assert.IsNotNull(holder.Find("Giant").GetComponent<SpriteRenderer>().sprite);
         }
 
+        /// <summary>
+        /// In three of three filmed fights the dark card stood there again for one picture, in which it was destroyed (T-275). Looked at right before each picture is drawn: once it has faded, whatever is left
+        /// of it is clear by itself, and not only because the group around it says so.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator NothingOfTheCardComesBackAfterItsFade()
+        {
+            var screen = new Found();
+            yield return Ready(screen);
+            var card = Frame().Safe.GetComponentsInChildren<Transform>().Where(t => t.name == "UiKit").SelectMany(t => t.GetComponentsInChildren<CanvasRenderer>()).ToArray();
+            Assert.IsNotEmpty(card, "it still fades, or this proves nothing");
+            var (pictures, hasGone, back) = (0, false, new List<string>());
+            void Look()
+            {
+                pictures++;
+                var left = card.Where(r => r != null && r.gameObject.activeInHierarchy).ToArray();
+                if (hasGone) back.AddRange(left.Where(r => r.GetAlpha() > 0).Select(r => $"{r.name} in picture {pictures}"));
+                else hasGone = left.All(r => r.GetInheritedAlpha() * r.GetAlpha() <= 0);
+            }
+            Canvas.willRenderCanvases += Look;
+            try
+            {
+                yield return Until(() => hasGone && card.All(r => r == null), 5, "the card is gone");
+                yield return null;
+            }
+            finally
+            {
+                Canvas.willRenderCanvases -= Look;
+            }
+            CollectionAssert.IsEmpty(back);
+        }
+
         [UnityTest]
         public IEnumerator PausesWithThePhone()
         {
