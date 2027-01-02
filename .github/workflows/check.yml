@@ -67,6 +67,9 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # how long a part ran
     steps:
       - name: Every part is green, or was before for the same files
         run: |
@@ -75,6 +78,13 @@ jobs:
             *' success skipped') ;;
             *) exit 1 ;;
           esac
+      # It is red all the same. But GitHub calls a part that ran into its time limit "cancelled", like one that a newer push stopped, and somebody would look for a test that fails.
+      - name: Say which parts were cut off
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "cancelled" and .started_at and .completed_at) | select((.completed_at | fromdate) - (.started_at | fromdate) >= 900) | "::error::\(.name) was cut off at 15 minutes, before it ended. That is no test that fails: the part is too slow, see scripts/check.d/times.txt"'
   # After a push to main: what of it is proved already?
   plan:
     if: github.event_name == 'push'
