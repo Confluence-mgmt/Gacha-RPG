@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using Game.Menu;
 using Game.Menu.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.Quests.Tests
@@ -9,6 +12,35 @@ namespace Game.Quests.Tests
     /// <summary>T-246: a row says which stage it is, and what is normal, hard and done is seen without reading.</summary>
     public sealed class StageListTests
     {
+        /// <summary>T-273: the picture above a few stages takes only the room that is free, for words of every size. With the largest ones it pushed the banner that leads on out of sight.</summary>
+        [Test]
+        public void TheBannerUnderAFewStagesIsSeen([Values(1, 1.15f, 1.3f)] float letters, [Values("tall 1", "tall 2", "small 1", "tablet 1")] string what)
+        {
+            var (glass, stages) = (what.Split(' ')[0], int.Parse(what.Split(' ')[1]));
+            KitFiles.LetterScale = letters;
+            try
+            {
+                using var menu = new PaperMenu(PaperMenu.Glasses.Single(g => g.Name == glass).Glass, ScreenshotTests.Everything());
+                _ = new QuestCalls(menu.Player, PaperMenu.Config);
+                menu.Start();
+                Assert.IsTrue(menu.Desk.Go(new Few(stages)));
+                menu.Pass(1000);
+                var lead = menu.Pieces.First(p => p.Id == MenuFrame.Lead);
+                Assert.LessOrEqual(lead.Box.Bottom, lead.Window!.Value.Bottom + .5f, "the banner is seen whole");
+                Assert.That(menu.Pieces.First(p => p.Id.StartsWith("Stage/", StringComparison.Ordinal)).Box.Y - menu.Place("Picture").Bottom, Is.InRange(10f, 60f), "the picture ends right above the first row");
+                Assert.LessOrEqual(EmptyEnd.Of(menu.Pieces.ToArray(), PaperMenu.Glasses.Single(g => g.Name == glass).Glass), EmptyEnd.Most);
+            }
+            finally { KitFiles.LetterScale = 1; }
+        }
+
+        private sealed class Few : StageListPage
+        {
+            private readonly int _many;
+            public Few(int many) => _many = many;
+            protected override string Picture => BannerArt.OfPlace(1, 1);
+            protected override IReadOnlyList<Config.Stage> Rows() => Stages.Of(Desk, 1).Take(_many).ToArray();
+        }
+
         private PaperMenu _menu = null!;
 
         [SetUp]

@@ -22,6 +22,7 @@ Measured on the tall phone: mean brightness (0 to 255), and how much of the page
 | Gifts | 38.5 | 41.9 | 73.8 | 69.8 | keeps the dark |
 | News | 44.7 | 44.8 | 64.2 | 64.0 | keeps the old one |
 | Player | 34.6 | 37.9 | 73.3 | 67.9 | keeps the old one |
+| Summon, the poster | 59.9 | 59.9 | 48.6 | 48.6 | keeps the old one |
 
 Most that lay empty at the foot of a page on any glass: exploring 31 % before, 0 % after; not enough energy 56 and 16; stage list 25 and 4; item list 35 and 23.
 
@@ -32,3 +33,5 @@ Most that lay empty at the foot of a page on any glass: exploring 31 % before, 0
 3. The paintings as sharp and as bright as they are (mean 74 to 105) lost to near black on most of 14 pages: they fight with what lies on them.
 4. A place one knows again, in its own colors, at dusk and a little out of focus: better than main with both judges on 12 of 14 pages, and than `a423e735` on 13 of 14 in the sum of both.
 5. Raid and Gifts lost on every bright ground with all five judges who saw them, News and Player with the last two: these four have their old grounds back.
+
+**With the largest words** (review of `fcb14a79`): the picture above a few stages had pushed the Missions banner out of sight. Now it takes only the room that is free: `largest-words.jpg`, stage list on a tall phone, event and help on a small one. `EmptyEnd` asks for the largest words too.

@@ -7,7 +7,7 @@ namespace Game.UiKit.Tests
 {
     /// <summary>
     /// No page ends in nothing (T-273): from the lowest thing that it shows down to its foot lies at most a quarter of the glass. Every page that a test writes down comes by here (PreviewFile.Write),
-    /// so one that gets too short again is red at once. What lies over a page and lets it shine through, such as a question, ends where it ends.
+    /// so one that gets too short again is red at once, also with the largest words (LargeTextTests). What lies over a page and lets it shine through, such as a question, ends where it ends.
     /// </summary>
     public static class EmptyEnd
     {

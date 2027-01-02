@@ -40,15 +40,28 @@ namespace Game.Quests
             get
             {
                 if (Picture == null || !(Rows() is { } rows)) return RowsAt;
-                return Math.Max(RowsAt, PictureTop + Gap + Math.Min(MostPicture, Room(PictureTop + Gap) - Needs(rows.Count) * MostStretch));
+                var at = PictureTop + Gap + Math.Min(MostPicture, Room(PictureTop + Gap) - Needs(rows.Count) * Taller);
+                return Math.Max(RowsAt, Hang + (at - Hang) / Letters);
             }
         }
 
+        /// <summary>So large are the words of this player. All of a list gets as much higher, also what lies above its first row; the picture hangs at the top and does not.</summary>
+        private protected float Letters => Math.Max(1, Desk.Look.LetterScale);
+
+        /// <summary>A list begins to get higher from here on: the foot of the title plate.</summary>
+        private const float Hang = 479;
+
+        /// <summary>Where the first row really lies.</summary>
+        private float FirstSeen => Hang + (First - Hang) * Letters;
+
+        /// <summary>How many times as high as drawn a few rows get in all. Larger words come first.</summary>
+        private protected float Taller => Math.Max(MostStretch, Letters);
+
         /// <summary>From there down to Back, on this glass.</summary>
-        private protected float Room(float from) => MenuFrame.AboveBack - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - Desk.GlassHigh) - from;
+        private protected float Room(float from) => MenuFrame.AboveBack - 2 * Placing.Air - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - Desk.GlassHigh) - from;
 
         /// <summary>What so many rows need, as drawn, with the banner that stands under a few.</summary>
-        private protected float Needs(int rows) => rows * Step + (LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null ? 274 : 0);
+        private protected float Needs(int rows) => rows * Step + (LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null ? 298 : 0); // the air above it, itself, and the end of the list
 
         /// <summary>What stands over the rows, at "list" too, and where they begin then.</summary>
         protected virtual (IEnumerable<Element> Parts, float First) Head() => (Array.Empty<Element>(), First);
@@ -60,8 +73,8 @@ namespace Game.Quests
             if (Picture is { } picture)
             {
                 // Its words are on the title plate. The fewer rows there are, the more one sees of it.
-                yield return Make.Part("Picture", "art", "top", 0, PictureTop, 1080, First - Gap - PictureTop, e => (e.Art, e.Form, e.Wide) = (picture, "cover", true));
-                yield return Make.Part("Picture/Edge", "art", "top", 0, First - Gap - 3, 1080, 6, e => (e.Art, e.Form, e.Wide, e.Tint) = ("line", "cover", true, "gold"));
+                yield return Make.Part("Picture", "art", "top", 0, PictureTop, 1080, FirstSeen - Gap - PictureTop, e => (e.Art, e.Form, e.Wide) = (picture, "cover", true));
+                yield return Make.Part("Picture/Edge", "art", "top", 0, FirstSeen - Gap - 3, 1080, 6, e => (e.Art, e.Form, e.Wide, e.Tint) = ("line", "cover", true, "gold"));
             }
             var (head, y) = Head();
             foreach (var e in head) yield return e;
@@ -213,7 +226,7 @@ namespace Game.Quests
             : Desk.Words.Text(TextIds.Earn, ("count", _event.CurrencyPerEnergy), ("thing", Things.Name(Desk.Words, _event.Currency)));
 
         /// <summary>Its picture takes the room that its few stages leave.</summary>
-        private float High => Math.Max(200, Math.Min(520, Room(512) / MostStretch - Needs(Rows()?.Count ?? 9) - 40));
+        private float High => Math.Max(200, Math.Min(520, (Room(512) - 33 * (Letters - 1)) / Taller - Needs(Rows()?.Count ?? 9) - 40));
 
         protected override (IEnumerable<Element> Parts, float First) Head() => (new[] { Make.Part("Event", "banner-card", "list", 20, 512, 1040, High, e =>
         {

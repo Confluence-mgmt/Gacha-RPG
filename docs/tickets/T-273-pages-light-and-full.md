@@ -15,8 +15,8 @@
 **Blocked by:** T-250, T-271
 
 **Done when:**
-1. Lists, menu, shop, missions and items: less than 45 of 100 points darker than 40, a mean near 60 with their words, clearly more detail than before, and no ground that looks pressed flat or is louder than what lies on it. Raid, Gifts, News and the pages of mere facts keep their dark ground, because blind judges liked them better so -> `LightPagesTests`
-2. No page ends in nothing: under the lowest thing lies at most a quarter of the glass, on a small phone, a tall one and a tablet -> `EmptyEnd`, asked by `PreviewFile` for every page that a test writes down
+1. Lists, menu, shop, missions and items: less than 45 of 100 points darker than 40, a mean near 60 with their words, clearly more detail than before, and no ground that looks pressed flat or is louder than what lies on it. Raid, Gifts, News, the pages of a summon and those of mere facts keep their dark ground, because blind judges liked them better so -> `LightPagesTests`
+2. No page ends in nothing: under the lowest thing lies at most a quarter of the glass, on a small phone, a tall one and a tablet, also with the largest words -> `EmptyEnd`, asked by `PreviewFile` for every page that a test writes down
 3. Few rows get higher, a long list stays as drawn, and no button is pulled -> `ListTests`
 4. Each kind of mission has its color and says its name, and what it brings is the largest thing in its row -> `HomeTests`
 5. Clouds go over the sky of Exploring, and stand with "less movement" -> `QuestScreenTests`

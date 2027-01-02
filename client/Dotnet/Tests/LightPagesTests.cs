@@ -31,8 +31,8 @@ namespace Game.Client.Tests
         private const float MostDark = .45f, LeastLight = 52, LeastSpread = 26, LeastDetail = .33f;
 
         /// <summary>
-        /// By the feature whose tests build them. Words are not counted: with them a page is about 5 lighter and has more detail. Three have numbers of their own. Raid and Gifts keep the dark: five blind
-        /// judges of five liked them better on black, where the boss glows and a window closes off what is behind it (T-273). The eye wins over the number there; these only hold what they have. And a chapter is filled by five banners, each dark at the left, where its name lies.
+        /// By the feature whose tests build them. Words are not counted: with them a page is about 5 lighter and has more detail. Some have numbers of their own. Raid and Gifts keep the dark: five blind
+        /// judges of five liked them better on black, where the boss glows and a window closes off what is behind it (T-273). The eye wins over the number there; these only hold what they have. The poster of a summon fades into the dark at both ends. And a chapter is filled by five banners, each dark at the left, where its name lies.
         /// </summary>
         private static readonly (string Feature, string Page, float Mean, float Dark)[] Pages =
         {
@@ -40,7 +40,7 @@ namespace Game.Client.Tests
             ("Quests", "Quests-exploring", LeastLight, MostDark), ("Quests", "Quests-giants", LeastLight, MostDark), ("Quests", "Quests-list", LeastLight, MostDark), ("Quests", "Quests-list-hard", LeastLight, MostDark),
             ("Quests", "Quests-event", LeastLight, MostDark), ("Quests", "Quests-energy", LeastLight, MostDark), ("Quests", "Quests-chapter", LeastLight, .46f), ("Quests", "Quests-map", LeastLight, MostDark),
             ("ShopScreens", "Shop", LeastLight, MostDark), ("MenuPages", "Menu-Menu", LeastLight, MostDark), ("MenuPages", "Menu-Friends", LeastLight, MostDark),
-            ("RaidScreens", "Raid-page", 40, .62f),
+            ("RaidScreens", "Raid-page", 40, .62f), ("SummonScreens", "Banner", 30, .80f),
             ("Units", "Units-list", LeastLight, MostDark), ("Equip", "Equip-list", LeastLight, MostDark), ("Town", "Town-Forge", LeastLight, MostDark),
         };
 

@@ -13,12 +13,12 @@ namespace Game.Menu
         public const string Missions = "banner_missions", Sky = "banner_sky", Join = "banner_join", Town = "banner_town", Arena = "banner_yard", Raid = "banner_giant", Event = "banner_event", Cloud = "ground_cloud";
 
         /// <summary>The painted ground behind what is to be read, one for each part of the app, by the names of the colors in look.json without "hue_".</summary>
-        public static readonly IReadOnlyList<string> Grounds = new[] { "units", "equip", "shop", "summon", "quests", "people" };
+        public static readonly IReadOnlyList<string> Grounds = new[] { "units", "equip", "shop", "quests", "people" };
 
         /// <summary>The evening sky by night, for the news: its own pictures shine on it, and both blind judges liked it best there.</summary>
         public const string Quiet = "ground_quiet";
 
-        /// <param name="hue">Look.HueOf a page. The raid and the Arena keep the dark stone: their own pictures glow, and five blind judges of five liked them better on black. So do pages of mere facts, such as the options.</param>
+        /// <param name="hue">Look.HueOf a page. The raid and the Arena keep the dark stone: their own pictures glow, and five blind judges of five liked them better on black. So do the pages of a summon, whose posters fade into it. So do pages of mere facts, such as the options.</param>
         public static string GroundOf(string? hue)
         {
             var name = hue != null && hue.StartsWith("hue_", StringComparison.Ordinal) ? hue.Substring(4) : "";

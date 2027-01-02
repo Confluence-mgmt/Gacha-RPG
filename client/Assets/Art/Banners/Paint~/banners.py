@@ -116,7 +116,6 @@ GROUNDS = dict(
     units=('home_heroes', (0, 0, 1, 1), (.5, .5), (.95, .95, 1.1), 73),
     equip=('field_b_far', (0, 0, 1, 1), (.5, .5), (.86, .92, 1.20), 73),
     shop=('field_a_far', (0, 0, 1, 1), (.5, .5), (1, .92, 1.02), 73),
-    summon=('scene_exploring', (0, 0, 1, 1), (.16, .5), (1, 1, 1), 71),
     people=('scene_town', (0, 0, 1, 1), (.5, .5), (.95, 1, 1.05), 71))
 
 def ground(n, soft=2, spread=22):

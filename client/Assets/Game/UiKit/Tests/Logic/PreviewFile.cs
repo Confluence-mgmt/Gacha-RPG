@@ -39,7 +39,7 @@ namespace Game.UiKit.Tests
             // And its capitals are not higher than it: "Victory" stood out of its plate at the top and at the foot, and the jewel lay on it (T-272).
             CollectionAssert.IsEmpty(top.Where(p => p.Kind == PieceKind.Word && p.Text != "" && look.Role(p).Size * .75f > p.Box.Height + 2 * Slack).Select(p => p.Id + ": " + p.Text), screen + " " + glassName + ": higher than its own box");
             foreach (var p in pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "")) Assert.That(look.Role(p).Size, Is.GreaterThanOrEqualTo(KitTests.Smallest), screen + " " + p.Id);
-            if (look.LetterScale == 1 && !EmptyEnd.May.Keys.Any(k => screen.StartsWith(k, StringComparison.Ordinal))) Assert.That(EmptyEnd.Of(pieces, glass) ?? 0, Is.LessThanOrEqualTo(EmptyEnd.Most), screen + " " + glassName + " ends in nothing");
+            if (!EmptyEnd.May.Keys.Any(k => screen.StartsWith(k, StringComparison.Ordinal))) Assert.That(EmptyEnd.Of(pieces, glass) ?? 0, Is.LessThanOrEqualTo(EmptyEnd.Most), screen + " " + glassName + " ends in nothing");
             // A page is for one thing. Every page of every feature comes by here.
             Assert.That(KitTests.Jewels(pieces.Skip(pieces.ToList().FindLastIndex(p => p.Counts == "scrim") + 1)).Length, Is.LessThanOrEqualTo(1), screen + " " + glassName + " calls twice");
             var file = Path.Combine(build, "pieces", look.LetterScale > 1 ? "Largest" : look.Name, screen, glassName + ".json");

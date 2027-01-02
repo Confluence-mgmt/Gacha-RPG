@@ -235,7 +235,7 @@ namespace Game.UiKit
         private float Down => _glass.Height - _glass.Below - (DrawnHeight - DrawnBelow);
 
         /// <summary>
-        /// Between what hangs at the top and what stands at the bottom. A list that goes on ends with a whole row: then it ends a little before the room there is, and under it stands an arrow. Where no row ends in the lower part of the room it takes all of it.
+        /// Between what hangs at the top and what stands at the bottom. A list that goes on ends with a whole row: then it ends a little before the room there is, and under it stands an arrow. Where no row ends in the last third of the room it takes all of it: a page with so much free at its foot would end in nothing (T-273).
         /// </summary>
         public Box Window
         {
@@ -246,7 +246,7 @@ namespace Game.UiKit
                 var rows = _layout.Elements.Where(e => e.At == List).SelectMany(Rows).ToArray();
                 if (rows.Length > 0 && Listed(_listEnd) + Up + Air > end)
                 {
-                    var whole = rows.Select(r => r.Bottom).Where(y => y <= end && y >= top + (end - top) * .55f && !rows.Any(r => r.Y < y - 1 && r.Bottom > y + 1)).DefaultIfEmpty(0).Max();
+                    var whole = rows.Select(r => r.Bottom).Where(y => y <= end && y >= top + (end - top) * .65f && !rows.Any(r => r.Y < y - 1 && r.Bottom > y + 1)).DefaultIfEmpty(0).Max();
                     if (whole > 0) end = whole + 2;
                 }
                 _window = new Box(0, top, _glass.Width, end - top);
