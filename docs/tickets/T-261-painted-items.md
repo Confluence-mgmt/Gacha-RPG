@@ -69,6 +69,27 @@ The smallest place of all is 52 (what a hero wears).
 
 **By eye, each time** (`look.png` beside the cut things, enlarged, red where green was taken out): patina on tinker button, gold seal, raid core and giant fragment, green reflections in cracked mirror and storm glass. Green that belongs to a thing is taken for ground, and no number tells. Things of both sheets are laid beside each other at 48, shard, prism and heartstone above all.
 
+**The two judges, tried on the signs of today** (`art-src/items/pages.py` makes the pages and holds the questions; no name or word on them says what is hoped for):
+
+| | Signs of today, with horn and vial among them |
+|---|---|
+| Sorted by the way they are painted | Three groups: horn and vial alone; spear, glass, seal, mirror and hammer; all others, "look like placeholders" |
+| Weakest | Seed, shard, fragment |
+| Named at 48 | 14 of 14 rightly or nearly, the seed as a gray fruit. Shard and fragment could be mistaken for each other, next ingots and whetstone |
+
+Sheet 1 passes when the first judge puts the new things into one group with horn and vial, and names no fault that is seen at the size of the game; and when the second mistakes no two for each other at 48. Gray things are judged as forms: their color comes later.
+
+**Sheet 1, bought 2 January 2027, first try, .06 dollars: passed.** Fingerprint `4edfe87f12d0...`.
+
+| | |
+|---|---|
+| First judge, hand | All 14 in **one single group** with horn and vial. Best: vial, hammer, horn, close behind the storm glass. Weakest: seed, fragment, shard, which are gray for now |
+| Second judge, 48, 96, 300 | Every thing named rightly or nearly. Nearest at 48: shard and fragment, "only mildly" |
+| Said of the cut | Grains of the gold dust with a green rim: the cut was at fault. Gold mixed with green turns olive, and no number saw it. Now `olive` does, planted in the test, and grains under 60 pixels fall away |
+| By eye, painted beside cut | Glass, rock and seal the same. The mirror lost a little green reflection, no mark is left |
+
+Before and after at 144 and 48: `docs/pictures/T-261/3-sheet-1-before-and-after.png`. Left to see: the seed has corners in its outline, the mirror can be read as a magnifying glass, the bolt in the storm glass lies a little on top.
+
 **Old, plain and polished** get pictures of their own in a pull request of its own, after the paintings: it is made out of them, and it changes the names the fight, the menus and some ten tests share.
 
 **Tests to come with the pictures:** each pair in the app at 48, each thing one file.

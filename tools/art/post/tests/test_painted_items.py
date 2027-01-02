@@ -52,6 +52,14 @@ class Painted(unittest.TestCase):
         pic = np.asarray(Image.open(file).convert("RGB")).astype("f8"); whole, each = cut.sheet(pic, "blade staff bow shield potion tome lantern horn ring boots heart armour".split())
         self.assertEqual([], cut.faults(cut.measured(whole, pic))); self.assertEqual([], cut.too_alike(each)); self.assertEqual(12, len(each))
 
+    def test_gold_dust_over_the_ground(self):
+        """Grains smaller than the brush: each is gold with green in it. Cut like all else they were olive, and the smallest were dirt (sheet 1, 2 January 2027)."""
+        dice = np.random.RandomState(3); m = np.zeros(self.pic.shape[:2], "u1")
+        for _ in range(500): x, y = dice.normal((1700, 1100), (90, 25)); cv2.circle(m, (int(x), int(y)), int(dice.randint(1, 4)), 255, -1, cv2.LINE_AA)
+        m = (cv2.GaussianBlur(m, (0, 0), 1.2) / 255.)[..., None]; pic = self.pic * (1 - m) + np.array((225, 170, 50.)) * m; whole, each = cut.sheet(pic, THINGS); self.assertNotIn("olive", self.said(whole))
+        olive = whole.copy(); edge = (olive[..., 3] > 24) & (olive[..., 3] < 240) & (olive[..., 0] > olive[..., 2].astype(int) + 20); olive[edge, 1] = olive[edge, 0]
+        self.assertIn("olive", self.said(olive)); n, _, stats, _ = cv2.connectedComponentsWithStats((each["gold"][..., 3] > 60).astype("u1"), connectivity=8); self.assertGreaterEqual(stats[1:, 4].min(), cut.CRUMB)
+
     def test_one_that_the_border_cuts(self):
         pic = self.pic.copy(); pic[200:400, :60] = (110, 60, 210); self.assertGreater(cut.measured(cut.sheet(pic, THINGS)[0], pic)["edge"], 100)
 
