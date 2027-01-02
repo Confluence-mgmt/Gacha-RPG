@@ -102,7 +102,10 @@ namespace Game.Impact
         private readonly Fight _fight;
         private readonly Seat[] _seats;
         private int _newest;
-        private float _leadStays;
+        private float _leadStays, _isWon;
+
+        /// <summary>So long after the last blow he who struck it stays where he was: one sees that it was he.</summary>
+        private const float SeenToStrike = .35f;
 
         public Casting(Fight fight)
         {
@@ -151,7 +154,7 @@ namespace Game.Impact
         public void Clear()
         {
             Array.Clear(_seats, 0, _seats.Length);
-            (Lowest, Lead, _leadStays) = (-1, -1, 0);
+            (Lowest, Lead, _leadStays, _isWon) = (-1, -1, 0, 0);
             foreach (var figure in _fight.Figures) (figure.StageX, figure.StageY, figure.Front, figure.Poised, figure.Goes, figure.Hops, figure.KeepsOff, figure.StandsStill) = (0, 0, 0, null, 1, 1, 0, false);
         }
 
@@ -368,8 +371,12 @@ namespace Game.Impact
         {
             var at = Math.Min(Places.Length - 1, seat.IsBack ? seat.Row : 2 + seat.Row);
             var place = (_isHers ? HerPlaces : Places)[at];
+            if (_isWon > 0) return Shown((place.X + (at == 2 ? 60 : at == 3 ? 160 : 0), at == 2 && !_isHers ? 210 : place.Up)); // nobody is left to strike, and a raised sword needs room
             if (!_isHers && at == 2) place = (Lead >= 0 && _seats[Lead].Casts ? MakesWay : place.X, _besideTheLine);
-            return (Math.Min(layout.Width, _right) - Math.Max(RoomBehind(figure), FromTheRight + ((place.X - FromTheRight) * Together(layout))), Math.Min(layout.BandBottom - _higher, _low) - (place.Up * Math.Min(1, layout.FieldHeight / HighEnough)));
+            return Shown(place);
+
+            (float, float) Shown((float X, float Up) place) =>
+                (Math.Min(layout.Width, _right) - Math.Max(RoomBehind(figure), FromTheRight + ((place.X - FromTheRight) * Together(layout))), Math.Min(layout.BandBottom - _higher, _low) - (place.Up * Math.Min(1, layout.FieldHeight / HighEnough)));
         }
 
         /// <summary>
@@ -391,6 +398,13 @@ namespace Game.Impact
         /// </summary>
         private void Choose(float seconds)
         {
+            // The fight is won, and the sim stands still in the middle of a blow: he would rejoice before the faces of the others, where the enemy was.
+            _isWon = _fight.IsOver ? _isWon + seconds : 0;
+            if (_isWon > SeenToStrike)
+            {
+                Lead = -1;
+                return;
+            }
             var figures = _fight.Figures;
             int next = -1;
             float soonest = float.PositiveInfinity;

@@ -62,6 +62,39 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
+        /// The fight is won and all of them rejoice: with swords and staffs raised three of four stood in one heap (T-254, the first fight). Each team that a new player can have, a moment after the last blow.
+        /// </summary>
+        [Test]
+        public void TheWinnersStandApart([Values("s1_1", ArtsStage.Giant)] string place, [Values(0, 1, 2, 3, 4, 5, 6)] int part)
+        {
+            Need();
+            var count = new Count { AsksAll = true };
+            int at = 0, won = 0;
+            for (var bits = 0; bits < 1 << Ten.Length; bits++)
+            {
+                var team = Ten.Where((_, i) => (bits >> i & 1) != 0).ToArray();
+                if (team.Length != 4 || at++ % 7 != part) continue;
+                team = team.Skip(at % 4).Concat(team.Take(at % 4)).ToArray();
+                var stage = new ArtsStage(place, 1, true, party: team, height: 2400);
+                for (var k = 0; k < 90; k++) stage.Next();
+                foreach (var figure in stage.Fight.Figures.Where(f => f.IsEnemy)) figure.Unit.Health = 1;
+                for (var k = 0; k < 60 * 30 && !stage.Fight.IsOver; k++) stage.Next();
+                if (!stage.Fight.IsOver) continue;
+                won++;
+                var glass = new Glass(stage.Fight, stage.Layout, Scale) { Hers = Hers.Value, Painted = new PlayedGlass(stage, place) };
+                for (var k = 0; k < 150; k++)
+                {
+                    stage.Next();
+                    if (k >= 60 && k % 15 == 0) count.Look(stage, glass, $"{string.Join(" ", team)} {k / 60f:0.0} s after", false);
+                }
+            }
+            count.Say();
+            Assert.That(won, Is.EqualTo(30));
+            Assert.That(count.Most, Is.LessThanOrEqualTo(AQuarter), count.Who);
+            Assert.That(count.Face, Is.LessThanOrEqualTo(AFace), count.WhoseFace);
+        }
+
+        /// <summary>
         /// Four abilities asked for at once, and everybody is asked in every second picture: also who leads, and who is on his way out or home. Three moments of it were the worst of a film: 3050, 5300 and 5550 ms after the
         /// first flick at the giant, all four in one heap (T-264).
         /// </summary>
