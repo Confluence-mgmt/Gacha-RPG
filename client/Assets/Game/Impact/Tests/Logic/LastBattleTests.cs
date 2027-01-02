@@ -11,6 +11,7 @@ namespace Game.Impact.Tests
     /// The robot saw "Last battle" for 1.8 s as a pale band over the faces of two cut-ins: the cut-in stops the time, and the band stood still in the middle of its flash. Here the real cut-ins come at every
     /// moment of the word, one or two of them (R120, T-274).
     /// </summary>
+    [Parallelizable(Fights.AtOnce)]
     public sealed class LastBattleTests
     {
         /// <param name="second">So many seconds after the first cut-in the second one is called. Below 0: there is none.</param>

@@ -8,16 +8,23 @@ GOOD = "import unittest\nclass A(unittest.TestCase):\n    def test_a(self): self
 
 
 class Every(unittest.TestCase):
-    def said(self, folder="tests", **files):
+    def said(self, folder="tests", at_once=2, **files):
         with tempfile.TemporaryDirectory() as home:
             for name, text in {"tests/__init__.py": "", "tests/pictures/__init__.py": "", **{k.replace("__", "/") + ".py": v for k, v in files.items()}}.items():
                 file = Path(home) / name; file.parent.mkdir(parents=True, exist_ok=True); file.write_text(text)
             out = io.StringIO()
-            with contextlib.redirect_stdout(out): code = every.main(home, folder)
+            with contextlib.redirect_stdout(out): code = every.main(home, folder, at_once)
             return int(code), out.getvalue()
 
     def test_a_new_file_is_run_without_a_word(self):
         code, said = self.said(tests__test_one=GOOD.format(True), tests__test_two=GOOD.format(True)); self.assertEqual(0, code, said); self.assertIn("test_one.py", said); self.assertIn("2 files, all green", said)
+
+    def test_more_at_once_and_still_each_one(self):
+        # "4" as it comes from the command line of tools/art/jobs/run.sh, whose 311 tests ran one after another for half of the part "art".
+        files = {f"tests__test_{i}": GOOD.format(True) for i in range(6)}
+        code, said = self.said(at_once="4", **files); self.assertEqual(0, code, said); self.assertEqual(6, said.count("Ran 1 test in"), said)
+        code, said = self.said(at_once="4", **{**files, "tests__test_3": GOOD.format(False)}); self.assertEqual(1, code, said); self.assertTrue(said.splitlines()[-1].endswith("RED or without a test: test_3.py"), said)
+        jobs = Path(every.__file__).parents[1] / "jobs"; self.assertIn('EVERY_HOME="$here" exec "$venv/bin/python" ../post/every.py tests 4', (jobs / "run.sh").read_text())
 
     def test_what_is_red(self):
         fine = {"tests__test_one": GOOD.format(True)}
