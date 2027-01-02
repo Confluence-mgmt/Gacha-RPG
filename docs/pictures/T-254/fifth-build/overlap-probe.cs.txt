@@ -1,0 +1,59 @@
+using System;
+using System.Linq;
+using Game.BattleView;
+using Game.Sim;
+using Game.Sim.FromConfig;
+using NUnit.Framework;
+
+namespace Game.Impact.Tests
+{
+    public sealed class OverlapProbe
+    {
+        // The party of the play: Pell, Sable, Oriel, Dorrin with their numbers of then.
+        private static Fight Start(string stage, ulong seed, string[] ids)
+        {
+            var config = Fights.Config;
+            var (hp, atk, def) = (new[] { 1245, 1099, 1149, 1386 }, new[] { 577, 422, 405, 367 }, new[] { 464, 422, 439, 524 });
+            var units = ids.Select((id, i) => new PlayerUnit { UnitId = id, MaxHealth = hp[i], Attack = atk[i], Defense = def[i], Equipment = new string?[3], PlayerSlot = 0, UnitSlot = i }).ToArray();
+            var setup = SetupFromConfig.Make(config, stage, units);
+            var all = ids.Concat(config.Tables.StageTable.FindById(stage).Waves.SelectMany(w => w.Enemies).Select(s => s.Enemy!)).ToArray();
+            var fight = new Fight(RulesFromConfig.Make(config), setup, seed, all, config.Combat.Auto.SoloSpeeds);
+            fight.SkipMoment();
+            return fight;
+        }
+
+        [Test]
+        public void HowManyStandInEachOther()
+        {
+            foreach (var team in new[] { new[] { "u08", "u15", "u05", "u07" }, new[] { "u08", "HALDEN", "u05", "u04" } })
+            {
+                double all = 0, heroes = 0, hidden = 0, sumWorst = 0;
+                foreach (var stageId in new[] { "s1_4", "s1_5" })
+                    for (ulong seed = 1; seed <= 15; seed++)
+                    {
+                        var fight = Start(stageId, seed, team);
+                        var stage = Stage.Of(fight);
+                        for (var i = 0; i < 60 * 150 && !fight.IsOver; i++)
+                        {
+                            stage.Next();
+                            if (i % 6 != 0 || fight.Clock.IsHeld || fight.Moment.Kind != MomentKind.None) continue;
+                            var boxes = fight.Figures.Take(4).Where(f => f.Unit.Present && f.Unit.Alive).Select(f => fight.PlaceOnGlass(stage.Layout, f)).Select(p => (L: p.X - p.Width * .35f, R: p.X + p.Width * .35f, T: p.FeetY - p.Height * .9f, B: p.FeetY)).ToArray();
+                            float worst = 0;
+                            for (var a = 0; a < boxes.Length; a++)
+                                for (var b = a + 1; b < boxes.Length; b++)
+                                {
+                                    float w = Math.Min(boxes[a].R, boxes[b].R) - Math.Max(boxes[a].L, boxes[b].L), h = Math.Min(boxes[a].B, boxes[b].B) - Math.Max(boxes[a].T, boxes[b].T);
+                                    if (w <= 0 || h <= 0) continue;
+                                    var least = Math.Min((boxes[a].R - boxes[a].L) * (boxes[a].B - boxes[a].T), (boxes[b].R - boxes[b].L) * (boxes[b].B - boxes[b].T));
+                                    worst = Math.Max(worst, w * h / least);
+                                }
+                            all++; sumWorst += worst;
+                            if (worst > .25f) heroes++;
+                            if (worst > .5f) hidden++;
+                        }
+                    }
+                TestContext.Out.WriteLine($"OVERLAP {string.Join(",", team)}: two heroes share more than a quarter of a body {heroes / all:0%} of the time, more than half {hidden / all:0%}, the worst pair on average {sumWorst / all:0%}");
+            }
+        }
+    }
+}

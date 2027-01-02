@@ -27,3 +27,29 @@ Build `6b958180` (robot run 53226315171), a fresh install, 1080x2400. Team in 1-
 **A way out, not tried:** bring them back while the panel is still there, in its last 0.1 s, so that they stand there whole when it goes.
 
 **The log of the app** has no error and no exception. Its one line for this fight: 1884 pictures, in the middle 154 ms each, the longest 409 ms, and that is this machine without a graphics card. In the game each picture counts 1/30 s, so a slow machine does not make this. There is no logcat, for this is the app for Linux.
+
+## A tap on Home can get lost
+
+"Continue" did not answer at 276.6 and 285.9, "Quests" not at 280.0 ([film](lost-taps-on-home.mp4)). After that I tapped "Continue" 30 times, each time after another wait: 29 worked, the one at 392.3 was lost. **In all about 4 of 35.** The button goes dark under the finger or not even that, and nothing follows.
+**Each time the banner or the hero had just begun or ended its slide.** While one slides, Home has one part more (`HomePage.cs:147`). Then `Layer.Show` does not change the page, it opens a new one, and once more at the end of the slide. A finger that is down in that moment goes with the old page. Banner every 4.5 s, hero every 5.5 s: that makes about three such moments in four seconds. Not new, it is as old as the slides; nobody had met it yet.
+**A way out, not tried:** keep the second part there all the time, unseen, so that the page stays the same one.
+
+## Two faults when Arts come at once with a battle
+
+| Time | | Picture |
+|---|---|---|
+| 520.1 to 521.9 | **"Last battle" lies across two cut-ins**, as a pale band over the faces of Halden and Oriel, and goes on only when the fight goes on. It stands still in the middle of its flash, because the cut-in stops the time | [03](03-last-battle-over-cut-ins.jpg), [film](last-battle-over-cut-ins.mp4) |
+| 488.0 | **The second of two cut-ins is dim**, hero and panel. Halden is grey and the field shines through him, like a ghost | [04](04-cut-in-like-a-ghost.jpg) |
+
+## Checked, and good
+
+| | Before | Now |
+|---|---|---|
+| Black field at the beginning of a battle, flicks 0.1 s after it, 1x | 90 times in 60 fights (probe) | **Not in 1-4 and 1-5** (4 beginnings after another battle), and never in the probe |
+| Grey box at the last blow of 1-4 | there | **Gone**, seen once |
+| Heroes in each other: a pair shares more than half a body ([probe](overlap-probe.cs.txt), 30 fights for each of two teams) | 52 % and 56 % of the time | **0 %.** More than a quarter: 69 % and 75 %, now 1 % |
+| The place that one still sees in 1-4 on Auto, on average | 55 % (third build), 40 % (fourth) | **60 %.** Less than half of it: 43 %, 56 %, now 42 % of the time. Another team each time |
+
+The color itself is calmer: dark red, dark green and brown instead of bright ones, and the ruins stay there. But on Auto it is still there for nearly half of the time.
+
+**Lost and told well:** I lost 1-5 (Auto off, my own fault). The page says what helps, "Continue" on Home says "Your books help first", "Use what I have" gives Halden 7 levels, and "To the battle" leads back. Four taps.
