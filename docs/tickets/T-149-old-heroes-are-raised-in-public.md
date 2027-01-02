@@ -12,7 +12,7 @@
 
 **Stays out of:** the kits themselves, `sim/`, prices
 
-**Blocked by:** T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218, T-225, T-242, T-245
+**Blocked by:** T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218, T-225, T-242, T-245, T-279
 **Done when:**
 1. A raise is a line: hero, date, old and new version of the kit, two lines of text; the validator refuses one that is not over the old and not under the year line → `RaisesTests.OnlyUpToTheLine`
 2. At its hour everybody who has the hero has the new kit, nobody pays or pulls → `RaisesTests.FreeForAll`

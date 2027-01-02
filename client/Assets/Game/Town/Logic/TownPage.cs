@@ -39,7 +39,7 @@ namespace Game.Town
             new House(TownPlaces.Alchemist, TextIds.Alchemist, "town_alchemist", 0, 290, 1268, 590, 467, 290, 1545),
             new House("Arena", TextIds.Arena, "town_arena", 0, 866, 800, 430, 290, 866, 988),
             new House("Guild", TextIds.GuildHouse, "town_guild", 0, 745, 1618, 620, 522, 745, 1922),
-            new House(TownPlaces.Shrine, TextIds.Shrine, "town_shrine", 1, 540, 1000, 800, 612, 540, 1350),
+            new House(TownPlaces.Shrine, TextIds.Shrine, "town_shrine", 1, 552, 1140, 900, 689, 552, 1550),
         };
 
         private const float NameWide = 320, NameHigh = 70;
@@ -78,8 +78,8 @@ namespace Game.Town
             var open = Open;
             if (open.Length < 2) yield break;
             // An arrow only where something is: the parts have two ends.
-            if (_part > open[0]) yield return Arrow(Before, 130, "icon_before");
-            if (_part < open[open.Length - 1]) yield return Arrow(After, 953, "icon_next");
+            if (_part > open[0]) yield return Arrow(Before, 72, "icon_before");
+            if (_part < open[open.Length - 1]) yield return Arrow(After, 1008, "icon_next");
         }
 
         private static Element Arrow(string id, float x, string art) =>
@@ -87,6 +87,9 @@ namespace Game.Town
 
         /// <summary>How much of its drawn height the picture has on this glass: the islands get smaller with it, or they would touch their names.</summary>
         private float Share => Desk.GlassHigh > 0 ? Math.Min(1, (Desk.GlassHigh - 196) / (End - Top)) : 1;
+
+        /// <summary>The same without an end: on a taller phone the islands stay as large as drawn, and the names move further from them.</summary>
+        private float Spread => Desk.GlassHigh > 0 ? (Desk.GlassHigh - 196) / (End - Top) : 1;
 
         private static bool IsCalm => Still?.Invoke() == true;
 
@@ -124,7 +127,7 @@ namespace Game.Town
                 (e.Form, e.Art, e.Value, e.Swipe, e.Still) = ("picture", house.Art, Hangs, Side, walks);
                 // The air round it takes no tap, and its name does.
                 var (left, right) = (Math.Min(-wide * .34f, house.NameX - house.X - NameWide / 2), Math.Max(wide * .34f, house.NameX - house.X + NameWide / 2));
-                var foot = (house.NameY - house.Y) * Share + NameHigh / 2 + 3 * Far;
+                var foot = (house.NameY - house.Y) * Spread + NameHigh / 2 + 3 * Far;
                 e.HitNumbers = new[] { house.X + aside + left, e.Numbers[1] + high * .2f, right - left, foot + high * .3f };
                 Desk.Sign(e, place);
                 e.Mark = null; // it stands on the name
