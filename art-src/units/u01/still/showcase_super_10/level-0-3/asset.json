@@ -1,0 +1,80 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "showcase_super_10",
+  "trial": "showcases",
+  "level": 0,
+  "try": 3,
+  "file": {
+    "name": "generated.png",
+    "sha256": "2347e1149c05a5b78f197930a79250d5844f6872274c7e1390a317b975375ee2",
+    "bytes": 4322427
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "8e7ca133ded5be34f3ef7ad4f3c3083994bd659239cc9f15a64a042e997717df"
+  },
+  "provider": "fal.ai",
+  "model": "openai/gpt-image-2.6/sunburst/edit",
+  "prompt": "Picture 1 shows pose, framing and proportions only: copy them exactly.\nPicture 2 shows who this is: same face, same body, clothes and weapon as in picture 2, but: blade: the clay shell is gone, the bare steel glows white gold with edges of orange fire; hair: the ends of the curls turn into bright flames; coat: slim sleeves with narrow cuffs close at the wrist, the torn hems burn and trail long tongues of flame; vest: closed down to the black trousers, all cloth under the buckle.\nA grown woman of 27, tall and slim, with a fine grown face, freckles, strong brows and long copper red curls. Wind tears hair and coat to the right. One straight unbroken blade runs up to the upper right, its tip inside the picture. Her shoulders are twisted against her hips. She draws the greatsword back over her head with both hands, about to strike, merciless. Cut at the middle of the thighs.\nThe hand at the left of the picture grips the black handle right beside the gold pommel. This arm lies in front: its upper arm runs level to the left, its elbow is clearly bent to the left of the shoulder plate, and its forearm stands upright.\nThe hand at the right of the picture grips the same black handle right beside the gold guard. This arm is raised behind: its elbow points out to the left, and sleeve, cuff, wrist and hand follow one after the other.\nBoth eyes look at us. Clear green eyes, the same in both.\nYoung, slim, smooth hands, closed firmly, each with four tapered fingers and a thumb.\nModern anime card illustration: clean ink line, two flat steps of shadow with hard edges, one light from the left.\nFlat bright blue #0047FF background, nothing else.",
+  "date": "2027-01-02T00:59:23Z",
+  "terms": {
+    "read_on": "2027-01-02",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-02/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-02/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=openai/gpt-image-2.6/sunburst/edit",
+        "copy": "artifacts/art/terms/2027-01-02/model-730f93f4a5e9.json",
+        "sha256": "730f93f4a5e9ea28639d54b534f950ecd0a6a1f2b661fbd444679daf81615c5b"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "auto"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/pose_super_2/pose_super_2.png",
+      "sha256": "5da6fa09bd4975dc3446d0436f6e078feb35e8015f9f8d7a9da71569430ff511"
+    },
+    {
+      "path": "art-src/units/u01/still/showcase_arts_2/level-0-1/generated.png",
+      "sha256": "e5e7d4de1f602ea1ef98059b68fcad06ddeb462a5be1c0ebfba0e3da5b81f306"
+    }
+  ],
+  "request_id": "01a2d3e8-94b2-7941-ae6f-d5050841ae75",
+  "reservation": "1fe67f40330646c0b6c3230724b520f5",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.3474,
+    "state": "list_price",
+    "estimate_usd": 0.3474,
+    "basis": "at most 1652 tokens text_in, 14000 tokens image_in, 12000 tokens text_out, 3568 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}
