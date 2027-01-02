@@ -1,0 +1,68 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u03",
+  "name": "look_c",
+  "trial": "looks",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "effb4f008e25ffb64fc98540f5898c164fcc8e30ee2152a54262eb1b733ac968",
+    "bytes": 5419663
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "786d2e9b86c273b3f486655ac1eeee408055b0d30f78799b5b43c0eeb0f093a3"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "A character design sheet on a plain light warm grey background. On the left, filling two thirds of the width, one full-body figure from head to boots, nothing cut off. On the right, above, a close portrait of the same woman's face; on the right, below, the blade of the same sword alone. The same person, clothes and sword everywhere. No writing, no labels, no frames. Painted anime card illustration: clean tapered ink line, two flat steps of shadow with crisp edges, painted material on metal, leather and cloth, one warm light from the upper left, a thin violet rim light from the right. A grown woman with an athlete's build: broad shoulders, strong upper arms, about seven and a half heads tall, legs in natural length. She has exactly two arms and two legs. She stands firmly with both feet flat on the ground and looks calmly and directly at the viewer, with both eyes the same color. Her whole body, both elbows, both wrists and both knees can be seen clearly. She is about forty five, tall, heavy boned and very strong, once the warden of a great church. Olive skin, grey eyes, laugh lines, a straight nose with a small scar across it. Chestnut brown hair with one wide streak of grey, tied up into a thick high knot with a brass pin. She wears a smooth rounded breastplate of dark violet enamel with brass edges, the same on both shoulders, small and round, over a quilted cream white gambeson whose skirt ends at the middle of the thigh with a clean straight hem. Violet hose, smooth violet enamelled greaves and brown boots. The sleeve of her right arm is rolled up above the elbow; on her left hand is a brown leather glove. No coat, no cape, nothing torn, no spikes. Her two-handed sword is built like a tall narrow church window: two slim parallel edges of bright steel meet in a pointed arch at the top, and between them, held by thin lead bars, stand panes of violet and smoky glass. One pane in the middle is broken out. It has a brass crossguard and a long cream white grip. She carries it resting on her right shoulder, with her right hand on the grip in front of her chest, and her left fist hangs relaxed at her side. Her own mark: three thick glowing crimson threads, like veins outside the body, run from the wound of the blade into the inside of her bare right wrist, as if woman and sword share one bloodstream. Crimson appears in these threads and nowhere else. Anatomy is correct: each hand has four fingers and a thumb that close around what they hold, and each wrist is straight.",
+  "date": "2027-01-02T07:50:31Z",
+  "terms": {
+    "read_on": "2027-01-02",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-02/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-02/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2027-01-02/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "4:3"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2d560-f690-7df1-9bea-5582eeb1ae03",
+  "reservation": "8bb7f319202a4797aeeeaa4ae3c112b5",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}
