@@ -141,6 +141,7 @@ namespace Game.Impact
                     (_at[i], _struck[i], _halo[i], _looks[i], figure.IsDark) = (double.NegativeInfinity, 0, 0, default, false);
                     continue;
                 }
+                if (figure.Veil >= 1) _at[i] = double.NegativeInfinity; // the time stood behind the cut-in, and he came back from it as a shape of one flat color
                 var wanted = 1 - SheetCamera.Smooth((((float)(_fight.Clock.Time - _at[i]) / SimInfo.TicksPerSecond) - _stays[i]) / Goes);
                 wanted *= _strength[i];
                 _struck[i] = isCalm ? Math.Min(wanted, _struck[i] + (seconds / Goes)) : wanted;
