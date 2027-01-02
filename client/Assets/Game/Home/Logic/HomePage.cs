@@ -148,8 +148,8 @@ namespace Game.Home
                 // Like cards on each other: the upper one slides out over the edge of the glass, and the next one lies below it already.
                 var upper = (int)Math.Floor(_offers.At);
                 // It is always there, and waits beside the glass: so nothing is opened anew when a slide begins or ends, and no finger loses its button (T-278).
-                if (banners.Length > 1) yield return Offer(Under, banners[Turning.Of(upper + 1, banners.Length)], _offers.Moves ? 0 : Beside);
-                yield return Offer(Banner, banners[Turning.Of(upper, banners.Length)], -(_offers.At - upper) * (560 + (Desk.GlassWidth - 1080) / 2));
+                if (banners.Length > 1) yield return Offer(Under, banners[Turning.Of(upper + 1, banners.Length)], 0, !_offers.Moves);
+                yield return Offer(Banner, banners[Turning.Of(upper, banners.Length)], -(_offers.At - upper) * (560 + (Desk.GlassWidth - 1080) / 2), false);
                 yield return Make.Part("Banner/Dots", "star-row", "top", 150, 550, 240, 30, e => (e.Form, e.Count, e.Max) = ("orbs", Turning.Of(_offers.To, banners.Length) + 1, banners.Length));
             }
             yield return Make.Part("Console", "art", "bottom", 0, 1582, 1080, 470, e => (e.Art, e.Held) = ("home_console", true));
@@ -288,9 +288,9 @@ namespace Game.Home
 
         private bool RaidRuns => _raid is { Refused: null } raid && raid.EndsAtMs > Desk.Now.ToUnixTimeMilliseconds();
 
-        private Element Offer(string id, MenuBanner b, float aside) => Make.Part(id, "banner-card", "top", 4 + aside, 384, 530, 160, e =>
+        private Element Offer(string id, MenuBanner b, float aside, bool waits) => Make.Part(id, "banner-card", "top", 4 + (waits ? Beside : aside), 384, 530, 160, e =>
         {
-            (e.Form, e.Role, e.Text, e.Art, e.Swipe, e.Held) = ("place", b.Text.Length > LongTitle ? "label" : "button", b.Text, b.Art, Banner, id == Under);
+            (e.Form, e.Role, e.Text, e.Art, e.Swipe, e.Held) = (waits ? "waits" : "place", b.Text.Length > LongTitle ? "label" : "button", b.Text, b.Art, Banner, id == Under);
             (e.Means, e.Runs) = (b.Place + " " + b.With, b.UntilMs != null);
             if (b.UntilMs is { } until) e.Text2 = Desk.Left(until);
         });
