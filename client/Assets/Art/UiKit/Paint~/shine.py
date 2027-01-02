@@ -207,7 +207,7 @@ for n in ('card','card-waiting'): dusk(f'{OUT}/Pictures/{n}.png',STEEL_,1.0,4)
 save('panel-well',plate(128,128,enamel(128,128,STEEL_,.004,.006,.009,edge=0,line=0,at=.5),LINE,2.0,c=10),24)
 def night(n):
     a=np.asarray(Image.open(f'{OUT}/Pictures/{n}.png').convert('RGBA')).astype('f4');c=a[...,:3];l=c@np.array([.3,.59,.11],'f4');gold=np.clip((c[...,0]-c[...,2]-42)/40,0,1)[...,None]*np.clip((l-70)/50,0,1)[...,None]
-    h=a.shape[0];y=np.linspace(0,1,h)[:,None];v=(l*.95+9+13*np.clip(y*1.25,0,1) if 'top' in n else l*.95+24-14*y)[...,None]*np.array([.52,.86,1.66],'f4');a[...,:3]=c*gold+v*(1-gold);im=Image.fromarray(a.clip(0,255).round().astype('u1'));im.save(f'{OUT}/Pictures/{n}.png',optimize=True)
+    h=a.shape[0];y=np.linspace(0,1,h)[:,None];v=(l*.95+23+7*np.clip(y*1.25,0,1) if 'top' in n else l*.95+29-4*y)[...,None]*np.array([.52,.86,1.66],'f4');a[...,:3]=c*gold+v*(1-gold);im=Image.fromarray(a.clip(0,255).round().astype('u1'));im.save(f'{OUT}/Pictures/{n}.png',optimize=True)
 # ---- the six tabs: the same pictures, a little brighter at their edge, with a lit rim
 def tile(n,on):
     im=Image.open(f'{OUT}/Pictures/{n}.png').convert('RGBA');w,h=im.size;m=mask(w,h,cutc(w,h,2.4,18),ss=2);a=np.asarray(im).astype('f4');d=depth(m)[0];k=np.clip(1-d/70,0,1)[...,None]**1.5
@@ -231,7 +231,7 @@ P=dict(card=brightest('card-waiting'),row=top(*[p+'-'+k for p in ('row','single'
 for k in ('danger','physical','heal','support','defense','magic','button','off'): P[k]=top(*[p+'-'+k for p in ('button','band_points','ribbon','pill') if os.path.exists(f'{OUT}/Pictures/{p}-{k}.png')])
 for k in MARK: P[k]=brightest('mark-'+k)
 P['button']=max(P['button'],brightest('back-button'),key=lum)
-for k,h in dict(HUE,count='#1C3A66',players='#2C5FA8',rank='#128C94',**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F7F3EB'),raised='#16243C',night='#0B0F17',bar_ground='#0C1119',well='#11131C',title='#3E5CB6',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallPale='#D3DEEE',fallGold='#FF9A1C',gain='#94FABA',fallGain='#22D46A',fallMain='#7A2A00',edge='#7C90AC').items(): col(k,h)
+for k,h in dict(HUE,count='#1C3A66',players='#2C5FA8',rank='#128C94',**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F7F3EB'),raised='#16243C',night='#0C1018',bar_ground='#0C1119',well='#11131C',title='#3E5CB6',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallPale='#D3DEEE',fallGold='#FF9A1C',gain='#94FABA',fallGain='#22D46A',fallMain='#7A2A00',edge='#7C90AC').items(): col(k,h)
 def grow(a,b,**v): R[a]=json.loads(json.dumps(R.get(a) or R[b]));R[a]['$extensions']['game.uikit'].update(v)
 R=L['role'];own=lambda n,**v:R[n]['$extensions']['game.uikit'].update(v)
 for n in ('title','section'): own(n,firm=True,fall='fallCream',width='word')
