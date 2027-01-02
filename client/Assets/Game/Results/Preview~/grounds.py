@@ -41,5 +41,5 @@ def dimmed(page):
 
 
 if __name__ == '__main__':
-    for place in ('dusk', 'day'):
-        dimmed(laid(place)).quantize(256, method=Image.MEDIANCUT, dither=Image.FLOYDSTEINBERG).save(os.path.join(OUT, f'ground_{place}.png'), optimize=True)
+    for place in ('dusk', 'day'): # RGB and no palette: the hand-over and the drop-in take nothing else (tools/handover/files.py)
+        dimmed(laid(place)).save(os.path.join(OUT, f'ground_{place}.png'), optimize=True)
