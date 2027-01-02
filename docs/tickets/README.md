@@ -146,7 +146,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | merged |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | merged |
-| T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156, T-226 | todo |
+| T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156, T-226, T-284 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140, T-241 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
 | T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | merged |
@@ -158,7 +158,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
-| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224, T-230, T-236, T-241, T-248, T-252, T-258, T-274, T-261 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224, T-230, T-236, T-241, T-248, T-252, T-258, T-274, T-261, T-285 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | merged |
@@ -171,7 +171,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-163 | The enemy takes part | parallel | T-159 | merged |
 | T-164 | A player has a name: server | serial | T-117 | merged |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | merged |
-| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218, T-225, T-241, T-245, T-252, T-279, T-280 | todo |
+| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218, T-225, T-241, T-245, T-252, T-279, T-280, T-285 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | merged |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
@@ -201,7 +201,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201, T-208, T-210, T-216, T-219, T-221, T-236, T-246, T-252, T-258, T-261, T-267, T-273, T-274 | todo |
 | T-194 | News, and what runs just now | parallel | none | merged |
 | T-195 | Options that do something, and help | parallel | none | merged |
-| T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
+| T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145, T-284 | todo |
 | T-197 | The menus sound | parallel | T-189, T-194, T-195 | merged |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | merged |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
@@ -231,7 +231,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-223 | Chests that open | serial | T-206, T-235 | merged |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | merged |
-| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237, T-267, T-276 | todo |
+| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237, T-267, T-276, T-284 | todo |
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
 | T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
 | T-229 | The server's check has room again | parallel | T-209 | merged |
@@ -257,7 +257,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-249 | The town and the shop are places | serial | none | merged |
 | T-250 | A calmer kit: what matters stands out | serial | none | merged |
 | T-251 | Menus answer sooner and move in one piece | serial | none | merged |
-| T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253, T-258, T-264, T-274, T-261 | todo |
+| T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253, T-258, T-264, T-274, T-261, T-285 | todo |
 | T-253 | Maren fights with her own moves in the app | serial | T-240, T-241, T-258, T-264 | todo |
 | T-254 | The real app is played from the first tap, filmed and heard | serial | none | in flight |
 | T-255 | No dead end in the first session | serial | none | merged |
@@ -281,7 +281,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-273 | The pages are light and full | serial | T-250, T-271, T-276 | merged |
 | T-274 | A win feels like a win | serial | T-223 | merged |
 | T-275 | No picture too many, and a heavy hit weighs | serial | T-270, T-264 | merged |
-| T-276 | The summon page shows him at once, and small finds of the fourth build | serial | none | in flight |
+| T-276 | The summon page shows him at once, and small finds of the fourth build | serial | none | merged |
 | T-277 | A trial of paid sounds | serial | none | merged |
 | T-278 | No tap on Home is lost | serial | T-250 | merged |
 | T-281 | Small finds of the first play | serial | T-278 | merged |
@@ -289,3 +289,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-282 | Surfaces that shine | serial | none | in flight |
 | T-279 | Tall phones | serial | T-273, T-245, T-274 | merged |
 | T-283 | Every thing shows its own picture, in every list | serial | T-261, T-279 | merged |
+| T-284 | Every stage is a fight of its own | serial | T-267 | in flight |
+| T-285 | Each fight stands where the story says | serial | T-264 | todo |

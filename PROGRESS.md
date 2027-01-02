@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-02T11:59Z | 457 merged; notes
+Heartbeat: 2027-01-02T13:25Z | 458 and 459 merged; T-284 and T-285: every stage its own fight and place
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,17 +20,18 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 
 | Work | Pull request | State |
 |---|---|---|
-| T-254 a robot plays the real app, film and sound | waits for a build with 431 in it; then the first fifteen minutes must be clean | builder ghTfmweVCHNvvoqCY |
-| T-264 an Arts looks finished | first part merged (431). 457 merged (pale flash at the start of a fight). Name bar before the painting at 2x, empty picture after a cut-in: gVR7Z6FKAjMAi2uBk. Unity run and robot must prove it. Second part: overlaps of more teams, hounds and bosses at the edge, name bar, effects by size, dim paintings | local worker, new branch, reviewer gdyomScuFvn8moM99 |
+| T-254 a robot plays the real app | build a6c67350: fifteen clean minutes, no pale flash. Taps and swipes are being played. Phone build 53299478105 and server 53299479926 (7be755e4) wait for its yes | builder ghTfmweVCHNvvoqCY |
+| T-284 every stage its own fight, T-285 places | found by the robot: 1-3 to 1-9 are one and the same fight, two places in the whole game | builders: i4LYkg6YRkL26ujSb, gVR7Z6FKAjMAi2uBk after 460 |
+| T-264 an Arts looks finished | 431, 457 merged. In review: 460 (name with painting, konH5) and 461 (overlaps, edge, gdyom); they go in TOGETHER. Then win pose, effects by size, dim paintings | gVR7Z6FKAjMAi2uBk and a local worker |
 | Purchases: crash tests | merged (450). Three missing tests follow (telling after a crash, two servers at once, notes of direct pulls) | builder kQihoUxCe3rutLL3w |
-| Account deletion hung twice in 225 full checks (GetDeletionWarning) | 453 merged: calls of the app end in time, a hanging test names its request. Left: a test for every call, live connections without a limit, the cause | kQihoUxCe3rutLL3w |
+| Account deletion hung twice in 225 full checks | 453 and 459 merged: every call ends in time. Follow-up: limit for lost refunds, wrapper round the hub, the cause | kQihoUxCe3rutLL3w |
 | T-274, T-278, T-261 | merged (436, 428, 437, 445: old, polished and best have pictures of their own). Left of T-261: fragments of earth and light join the element test when those giants come | nobody |
 | T-262 a look of her own for Veska | 446 and 447 merged: three looks painted, .18 dollars. The person has the picture and chooses; nothing goes into the app before | builder gVR7Z6FKAjMAi2uBk |
-| T-276 the summon page, and the check | 441, 443, 454 merged (config is three parts). Next: part art (717 s of 900), client-11, client-5, double work | builder khxY5ohN8unKfU4EU |
+| T-276 the check | merged (458). Follow-up: part pictures, seeds of Pace.cs, each robot red alone | builder khxY5ohN8unKfU4EU |
 | T-279 tall phones | merged (440). Left: two paths of the mail count without a test (kiRa) | nobody |
 | T-280 quiet pages | merged (444). Left: the page with one guild found is a third empty | nobody |
 | T-277 trial of paid sounds | merged (432). The film is with the person; no answer yet. Before a sound goes in: a clear written sentence on the rights (BORROWED.md) | nobody |
-| T-282 surfaces that shine | "bolder" chosen on 2 January against the reference, with depth, more colors, element colors, larger medals; three pages again, then all | builder j6FBox3xHMFWQEFbV |
+| T-282 surfaces that shine | 456. Second round lost against main with four judges; third round (color only in a band, dark blue steel) wins on three pages. Beside the reference 6 to 7 and 6.5 to 8: bevels, plate of the head, bands, medals. Then all pages, judges again, review | builder j6FBox3xHMFWQEFbV |
 | T-145 (344), T-231 (346), T-232 (354) | finished, no review yet, do not merge before the slice passes | nobody |
 
 Freeze of a fight (endless loop in Unity when numbers stacked): repaired, proved by Unity run 53124614302 (331 of 331). Three other play mode tests were red there: repaired and proved by Unity run 53144817603. That run found a real dead end in the Arts lesson (cut-in and lesson held the time against each other, since T-258): repaired by PR 388 and proved by Unity run 53160447976. Lesson: a test without Unity must join ImpactShow with the overlay (LessonCutInTests). A server test stood still once (PlayerNameTests.ExportAndDeletion): cause not found in 1,200 runs; StoodWatch (PR 387) says where the next one stands. Unity keeps the middle of a float sum more exact than a field: cast to `(float)` and bound each loop that compares sums. To write: a lint for it, and the layout check before a merge train starts.
@@ -48,8 +49,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-284 (up to T-283 are given) |
-| Ruling | R125 |
+| Ticket | T-286 (up to T-285 are given) |
+| Ruling | R126 |
 | Migration | 0053 (0051 T-231, 0052 T-232, 0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
