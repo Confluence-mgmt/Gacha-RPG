@@ -40,17 +40,18 @@ public sealed class StoodWatchTests
         var file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
-            using var watch = new StoodWatch(file, TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(500));
-            var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = Path.GetTempPath() }); // not with the settings of the game server
-            builder.WebHost.UseUrls("http://127.0.0.1:0");
-            builder.Logging.ClearProviders();
-            await using var server = builder.Build();
-            server.MapGet("/quick", () => "");
-            server.MapGet("/stands", async () => await _never.Task);
-            await server.StartAsync();
-            using var phone = new HttpClient { BaseAddress = new(server.Urls.Single()) };
-            await phone.GetStringAsync("/quick");
-            await WhenSaidAsync(file, phone.GetStringAsync("/stands"), "/stands");
+            await using (var server = await ServerAsync())
+            await using (var busy = await ServerAsync())
+            {
+                using var phone = new HttpClient { BaseAddress = new(server.Urls.Single()) };
+                using var others = new HttpClient { BaseAddress = new(busy.Urls.Single()) };
+                using (new StoodWatch(file, TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(500))) // ended before it is read, so that no report is half written
+                {
+                    await phone.GetStringAsync("/quick");
+                    for (var i = 0; i < 30; i++) await others.GetStringAsync("/beside"); // other tests run at the same time, each with its server
+                    await WhenSaidAsync(file, phone.GetStringAsync("/stands"), "/stands");
+                }
+            }
 
             var said = await File.ReadAllTextAsync(file);
             // On a slow machine it speaks before the request is there too. What counts is the first report that has it.
@@ -79,6 +80,19 @@ public sealed class StoodWatchTests
     /// <summary>The guard of scripts/check.d/lib.sh ends the run after five minutes. By then it must be there twice.</summary>
     [Fact]
     public void ItSpeaksBeforeTheGuardEndsTheRun() => Assert.InRange(2 * (StoodWatch.TooLong + StoodWatch.Every), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(4.5));
+
+    private async Task<WebApplication> ServerAsync()
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = Path.GetTempPath() }); // not with the settings of the game server
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        var server = builder.Build();
+        server.MapGet("/quick", () => "");
+        server.MapGet("/beside", () => "");
+        server.MapGet("/stands", async () => await _never.Task);
+        await server.StartAsync();
+        return server;
+    }
 
     private async Task StandsAsync() => await _never.Task;
 
