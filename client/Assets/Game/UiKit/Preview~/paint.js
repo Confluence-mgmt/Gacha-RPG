@@ -36,7 +36,7 @@ window.paint=(pieces,W,H,words)=>{const c=document.querySelector('canvas');c.wid
       const cap=g.measureText('H').actualBoundingBoxAscent,lead=e.size*1.2,top=p.wrap?y+(e.size*1.2-cap)/2:y+(h-cap)/2,lines=[];let cut=rows.length*lead>h+e.size*.4;
       if(e.slant)g.transform(1,0,-.21,1,.21*(top+cap),0);
       rows.forEach((r,n)=>{const m=g.measureText(r),pen=p.align==='left'?x:p.align==='right'?x+w-m.width:x+(w-m.width)/2,base=top+cap+n*lead;if(m.width>w+.5)cut=true;
-        if(words){if(e.outline){g.strokeStyle=e.outline;g.lineWidth=2*e.width;if(e.shadow){g.strokeText(r,pen,base+e.shadow);}g.strokeText(r,pen,base);}g.fillStyle=col;g.fillText(r,pen,base);}
+        if(words){if(e.outline){g.strokeStyle=e.outline;g.lineWidth=2*e.width;if(e.shadow){g.strokeText(r,pen,base+e.shadow);}g.strokeText(r,pen,base);}if(e.fall&&!p.own){const f=g.createLinearGradient(0,base-cap,0,base);f.addColorStop(0,col);f.addColorStop(.35,col);f.addColorStop(1,e.fall);g.fillStyle=f;}else g.fillStyle=col;g.fillText(r,pen,base);}
         lines.push([pen-m.actualBoundingBoxLeft,base-m.actualBoundingBoxAscent,m.actualBoundingBoxLeft+m.actualBoundingBoxRight,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent].map(v=>Math.round(v*100)/100));});
       out[p.id]={lines,cut};}g.restore();if(seen)m.lay(alone,X0,Y0,word?'':p.tint,p.alpha??1);}
   m.end(all);return out;};

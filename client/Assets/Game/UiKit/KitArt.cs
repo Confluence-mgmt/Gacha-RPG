@@ -158,6 +158,13 @@ namespace Game.UiKit
             text.fontSize = role.Size;
             if (role.Slant) text.fontStyle = FontStyles.Italic;
             text.color = Color(wordColor == "" ? role.Color : wordColor);
+            if (role.Fall != "" && wordColor == "")
+            {
+                Color top = Color(role.Color), foot = Color(role.Fall);
+                text.color = UnityEngine.Color.white; // the two are multiplied with it
+                text.enableVertexGradient = true;
+                text.colorGradient = new VertexGradient(top, top, foot, foot);
+            }
             text.richText = false;
             text.raycastTarget = false;
             text.textWrappingMode = TextWrappingModes.NoWrap;

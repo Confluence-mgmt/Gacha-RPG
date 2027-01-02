@@ -40,7 +40,7 @@ namespace Game.Client.Tests
     {
         private const string Old = "eq_worn_storm_glass", Polished = "eq_polished_warding_bell", Best = "eq_yoke_hammer", Hero = "u08";
 
-        private static readonly (string Id, string Picture)[] Things = { (Old, "item_worn_storm_glass"), (Polished, "item_polished_warding_bell"), (Best, "item_yoke_hammer"), (Hero, "face_u08") };
+        private static readonly (string Id, string Picture)[] Things = { (Old, "item_worn_storm_glass"), (Polished, "item_polished_warding_bell"), (Best, "item_yoke_hammer"), (Hero, "head_u08") };
 
         /// <summary>What stands small in the corner of a card, for the first three of them: magic, defense, strength. It was a sword for each.</summary>
         private static readonly string[] Kinds = { "icon_staff", "icon_shield", "icon_blade" };
@@ -60,7 +60,7 @@ namespace Game.Client.Tests
             }
             var hero = new Element();
             Menu.Things.Show(PaperMenu.Config, hero, Hero);
-            Assert.AreEqual(("face_u08", "units"), (hero.Art, hero.Icon));
+            Assert.AreEqual(("head_u08", "units"), (hero.Art, hero.Icon));
             var goods = new Element();
             Menu.Things.Show(PaperMenu.Config, goods, "xp_fire");
             Assert.AreEqual(((string?)null, "book_fire"), (goods.Art, goods.Icon));
@@ -74,7 +74,7 @@ namespace Game.Client.Tests
             menu.WritePieces("Own-" + page, "tall");
             for (var i = 0; i < places.Length; i++)
             {
-                var painted = menu.Pieces.Where(p => p.Kind == PieceKind.Picture && (p.Id == places[i] || p.Id.StartsWith(places[i] + "/", StringComparison.Ordinal))).Select(p => p.Picture).ToArray();
+                var painted = menu.Pieces.Where(p => p.Kind == PieceKind.Picture && (p.Id == places[i] || p.Id.StartsWith(places[i] + "/", StringComparison.Ordinal))).Select(p => p.Picture.Replace("face_", "head_")).ToArray(); // a large card has the face with its shoulders, a small cell the head (T-282)
                 CollectionAssert.Contains(painted, Things[i].Picture, $"{page}: {places[i]} is {Things[i].Id}");
             }
         }
@@ -191,12 +191,12 @@ namespace Game.Client.Tests
                 }
                 menu.Pass(1000);
                 menu.WritePieces("Own-Reveal-" + some.Length, "tall");
-                var painted = menu.Pieces.Where(p => p.Id.StartsWith("Card/", StringComparison.Ordinal)).Select(p => p.Picture).ToArray();
+                var painted = menu.Pieces.Where(p => p.Id.StartsWith("Card/", StringComparison.Ordinal)).Select(p => p.Picture.Replace("face_", "head_")).ToArray();
                 CollectionAssert.IsSubsetOf(some.Select(t => t.Picture), painted);
                 if (some.Length > 1)
                     for (var i = 0; i < 3; i++)
                     {
-                        var card = menu.Pieces.Single(p => p.Id.StartsWith("Card/", StringComparison.Ordinal) && p.Picture == Things[i].Picture).Id;
+                        var card = menu.Pieces.Single(p => p.Id.StartsWith("Card/", StringComparison.Ordinal) && p.Picture.Replace("face_", "head_") == Things[i].Picture).Id;
                         Assert.AreEqual(Kinds[i], Corner(menu, card[..card.LastIndexOf('/')]), Things[i].Id);
                     }
                 menu.Desk.Close(reveal);

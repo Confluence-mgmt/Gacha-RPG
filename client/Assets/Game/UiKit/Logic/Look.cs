@@ -30,7 +30,7 @@ namespace Game.UiKit
     /// <summary>How the words of one kind look. Color and Outline are names of tokens, "" is no outline.</summary>
     public sealed class Role
     {
-        public Role(string size, float points, string family, int weight, string color, string outline, float width, float shadow, bool slant = false)
+        public Role(string size, float points, string family, int weight, string color, string outline, float width, float shadow, bool slant = false, string fall = "", bool firm = false, string mark = "")
         {
             SizeName = size;
             Size = points;
@@ -41,6 +41,9 @@ namespace Game.UiKit
             OutlineWidth = width;
             ShadowDown = shadow;
             Slant = slant;
+            Fall = fall;
+            Firm = firm;
+            Mark = mark;
         }
 
         /// <summary>The token of the size, such as "size.body", and its value.</summary>
@@ -56,11 +59,23 @@ namespace Game.UiKit
         /// <summary>In italics. No font of ours has them: the letters lean.</summary>
         public bool Slant { get; }
 
+        /// <summary>The color at the foot of the letters, which begin in Color at their top. "": one color. A word with a color of its own has none.</summary>
+        public string Fall { get; }
+
+        /// <summary>It keeps its outline in a box too: what is to be seen first, such as a title, a button and a value.</summary>
+        public bool Firm { get; }
+
+        /// <summary>The picture that lies behind such a word, mark-hp for "hp", or "": none. Only a word that stands by itself has it (Parts.Text).</summary>
+        public string Mark { get; }
+
         /// <summary>The same letters, so many times as large, and their outline with them.</summary>
-        public Role Sized(float scale) => scale == 1 ? this : new Role(SizeName, Size * scale, Family, Weight, Color, Outline, OutlineWidth * scale, ShadowDown * scale, Slant);
+        public Role Sized(float scale) => scale == 1 ? this : new Role(SizeName, Size * scale, Family, Weight, Color, Outline, OutlineWidth * scale, ShadowDown * scale, Slant, Fall, Firm, Mark);
 
         /// <summary>The same letters without outline and shadow: for words in a box (Piece.Bare).</summary>
-        public Role Plain() => Outline == "" ? this : new Role(SizeName, Size, Family, Weight, Color, "", 0, 0, Slant);
+        public Role Plain() => Outline == "" || Firm ? this : new Role(SizeName, Size, Family, Weight, Color, "", 0, 0, Slant, Fall, Firm, Mark);
+
+        /// <summary>The same letters, not leaning: a number leans, a name in the same letters stands.</summary>
+        public Role Upright() => new Role(SizeName, Size, Family, Weight, Color, Outline, OutlineWidth, ShadowDown, false, Fall, Firm, Mark);
 
         /// <summary>The file beside the token file, without its ending: "Barlow Semi Condensed", 700 is BarlowSemiCondensed-700.</summary>
         public string FontFile => Family.Replace(" ", "") + "-" + Weight.ToString(CultureInfo.InvariantCulture);
@@ -130,7 +145,7 @@ namespace Game.UiKit
         private static readonly HashSet<string> Plates = new HashSet<string>(StringComparer.Ordinal)
         {
             "button", "button_down", "button_flat", "main", "main_down", "main_flat", "back", "back_down", "back_flat", "tab", "tab_on", "title", "title_down", "flag", "flag_down",
-            "pill", "pill_down", "band_points", "speech", "speech_down", "ribbon", "item", "call",
+            "pill", "pill_down", "band_points", "speech", "speech_down", "ribbon", "item", "call", "mark",
         };
 
         /// <summary>The color that words on a plate of this color stand against: the one nearest to the words, for a painted plate has more than one.</summary>
@@ -161,6 +176,9 @@ namespace Game.UiKit
         {
             ["card"] = "card",
             ["row"] = "row",
+            ["head"] = "row",
+            ["single"] = "row",
+            ["field"] = "panel_",
             ["panel"] = "panel_",
             ["window"] = "window",
             ["popup"] = "raised",
@@ -226,14 +244,20 @@ namespace Game.UiKit
             var size = Target((string)value["fontSize"]!);
             var outline = (string?)own["outline"] ?? "";
             var role = new Role(size, Number(size), Family(Value(Target((string)value["fontFamily"]!))), (int)value["fontWeight"]!, (string)own["color"]!,
-                outline, outline == "" ? 0 : Number("outline." + ((string?)own["width"] ?? "text")), outline == "" ? 0 : Number("outline.shadow"), (bool?)own["slant"] ?? false);
+                outline, outline == "" ? 0 : Number("outline." + ((string?)own["width"] ?? "text")), outline == "" || (bool?)own["flat"] == true ? 0 : Number("outline.shadow"), (bool?)own["slant"] ?? false,
+                (string?)own["fall"] ?? "", (bool?)own["firm"] ?? false, (string?)own["mark"] ?? "");
             _ = Color(role.Color);
             if (outline != "") _ = Color(outline);
+            if (role.Fall != "") _ = Color(role.Fall);
             return _roles[name] = role;
         }
 
         /// <summary>The letters of a piece, as large as it draws them.</summary>
-        public Role Role(Piece piece) => (piece.Bare ? Role(piece.Role).Plain() : Role(piece.Role)).Sized(piece.Scale);
+        public Role Role(Piece piece)
+        {
+            var role = piece.Bare ? Role(piece.Role).Plain() : Role(piece.Role);
+            return (role.Slant && piece.Text.Any(char.IsLetter) ? role.Upright() : role).Sized(piece.Scale);
+        }
 
         public IEnumerable<string> Roles => _tokens.Keys.Where(k => k.StartsWith("role.", StringComparison.Ordinal)).Select(k => k.Substring(5));
 

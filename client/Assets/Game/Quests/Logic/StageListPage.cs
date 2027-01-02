@@ -117,14 +117,14 @@ namespace Game.Quests
         }
 
         /// <summary>
-        /// The row, and on it what the kit's row has no place for: number, name, battles, energy. A normal one is blue and a Hard one red. What was won is dark, and only its number still has the color.
+        /// The row, and on it what the kit's row has no place for: number, name, battles, energy. What waits is red, what was won is blue, and what is shut is gray. The plate of the number is blue for a normal one and red for a Hard one.
         /// </summary>
         private IEnumerable<Element> One(Stage stage, float y)
         {
             var words = Desk.Words;
             var known = Stages.Known(Desk, stage.Id);
             var kind = stage.Story?.HardOf != null || stage.Story == null && Stages.IsGiant(Desk, stage) ? "danger" : "button";
-            yield return Make.Part(Row + stage.Id, "stage-row", "list", 20, y, 1040, 246, e => Fill(e, stage, known, known?.Won == true ? "title" : kind == "button" ? "defense" : kind));
+            yield return Make.Part(Row + stage.Id, "stage-row", "list", 20, y, 1040, 246, e => Fill(e, stage, known, known?.Won == true ? "button" : "danger"));
             var left = 48f;
             if (Stages.Number(Desk, stage) is { } number)
             {
@@ -133,7 +133,7 @@ namespace Game.Quests
                 left = 208;
             }
             yield return Make.Text("Name/" + stage.Id, "list", left, y + 30, 726 - left, 60, Stages.Name(Desk, stage.Id), "number");
-            yield return Make.Text("Battles/" + stage.Id, "list", 750, y + 148, 284, 44, words.Text(TextIds.Battles, ("battles", stage.Waves.Count)), "label", "right");
+            yield return Make.Text("Battles/" + stage.Id, "list", 750, y + 148, 284, 44, words.Text(TextIds.Battles, ("battles", stage.Waves.Count)), "count", "right");
             yield return Make.Part("Energy/" + stage.Id + "/Sign", "art", "list", 926, y + 190, 46, 46, e => e.Art = "icon_energy");
             yield return Make.Text("Energy/" + stage.Id, "list", 974, y + 189, 60, 48, Written.Number(Stages.Cost(Desk, stage)), "number", "right");
         }

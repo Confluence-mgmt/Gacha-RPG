@@ -72,7 +72,7 @@ namespace Game.Quests
         {
             Standing.New => (TextIds.New, "danger"),
             Standing.Clear => (TextIds.Clear, "heal"),
-            Standing.Complete => (TextIds.Complete, "title"),
+            Standing.Complete => (TextIds.Complete, "support"),
             _ => ((string, string)?)null,
         };
 

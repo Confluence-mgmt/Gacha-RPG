@@ -242,6 +242,7 @@ namespace Game.UiKit
                 var text = holder.AddComponent<TextMeshProUGUI>();
                 _art.Dress(text, p.Role, p.WordColor, p.Bare);
                 text.fontSize = _art.Look.Role(p).Size;
+                text.fontStyle = _art.Look.Role(p).Slant ? FontStyles.Italic : FontStyles.Normal; // a name in the letters of a number stands
                 text.alignment = p.Align == "left" ? TextAlignmentOptions.CaplineLeft : p.Align == "right" ? TextAlignmentOptions.CaplineRight : TextAlignmentOptions.Capline;
                 text.text = line;
                 holder.SetActive(true);

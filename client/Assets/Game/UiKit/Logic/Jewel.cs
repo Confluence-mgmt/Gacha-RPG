@@ -45,7 +45,7 @@ namespace Game.UiKit
             for (var i = 0; i < pieces.Count; i++)
             {
                 var word = pieces[i];
-                if (word.Kind != PieceKind.Word) continue;
+                if (word.Kind != PieceKind.Word || look.Role(word.Role).Firm) continue;
                 var ink = Ink(word, look);
                 var (known, ground) = Find(pieces, i, ink, word, look);
                 if (!known && before != null)

@@ -294,7 +294,41 @@ namespace Game.UiKit
             s.whiteSpace = WhiteSpace.NoWrap;
             s.overflow = Overflow.Visible;
             s.unityTextAlign = p.Align == "left" ? TextAnchor.MiddleLeft : p.Align == "right" ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
+            if (outline == 0 && role.Fall != "" && p.WordColor == "")
+            {
+                Color top = _art.Color(role.Color), foot = _art.Color(role.Fall);
+                var space = MenuLettering.Padding * role.Size / Lettering.Sampled;
+                label.PostProcessTextVertices = glyphs => Fall(glyphs, top, foot, space);
+            }
             return label;
+        }
+
+        /// <summary>
+        /// From one color at the top of the letters to another at their foot (Role.Fall). Each letter is a square with room around it, for its outline: space.
+        /// So the color at a corner lies beyond the one that the letter begins or ends with. https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/uielements/textelement/postprocesstextvertices
+        /// </summary>
+        private static void Fall(TextElement.GlyphsEnumerable glyphs, Color top, Color foot, float space)
+        {
+            float from = float.MaxValue, to = float.MinValue;
+            foreach (var glyph in glyphs)
+                for (var i = 0; i < glyph.vertices.Length; i++)
+                {
+                    var y = glyph.vertices[i].position.y;
+                    (from, to) = (Mathf.Min(from, y), Mathf.Max(to, y));
+                }
+            (from, to) = (from + space, to - space);
+            if (to <= from) return;
+            foreach (var glyph in glyphs)
+            {
+                var corners = glyph.vertices;
+                for (var i = 0; i < corners.Length; i++)
+                {
+                    var corner = corners[i];
+                    var color = Color.LerpUnclamped(top, foot, (corner.position.y - from) / (to - from));
+                    corner.tint = new Color(Mathf.Clamp01(color.r), Mathf.Clamp01(color.g), Mathf.Clamp01(color.b), corner.tint.a / 255f);
+                    corners[i] = corner;
+                }
+            }
         }
 
         /// <summary>What goes with the size of the letters: it can be new when the words are.</summary>
@@ -302,6 +336,7 @@ namespace Game.UiKit
         {
             var s = label.style;
             s.fontSize = role.Size;
+            s.unityFontStyleAndWeight = role.Slant ? FontStyle.Italic : FontStyle.Normal;
             s.translate = new Translate(0, down);
             if (outline > 0)
             {

@@ -171,7 +171,9 @@ namespace Game.Units
                 {
                     var (chosen, word) = (on == i, choices[i]);
                     var (x, sign) = (203 + 146.6f * i, Sign(row, i));
-                    yield return Make.Part(key + i, "tab", "top", x, y, 132, 78, e => (e.Means, e.Text, e.Role, e.State) = (word, sign == null ? word : null, "small", chosen ? State.Selected : State.Normal));
+                    var stars = sign == null && word.Length > 1 && word[0] >= '1' && word[0] <= '5' && word[1] == ' ' ? word[0] - '0' : 0; // "3 stars": as many as it says
+                    yield return Make.Part(key + i, "tab", "top", x, y, 132, 78, e => (e.Means, e.Text, e.Role, e.State) = (word, sign == null && stars == 0 ? word : null, "small", chosen ? State.Selected : State.Normal));
+                    if (stars > 0) yield return Make.Part(key + i + "/Stars", "star-row", "top", x + 4, y + 21, 124, 36, e => e.Count = e.Max = stars);
                     if (sign == null) continue;
                     yield return Make.Part(key + i + "/Sign", "element-badge", "top", x + 3, y + 18, 42, 42, e => e.Icon = sign);
                     yield return Make.Text(key + i + "/Word", "top", x + 46, y + 14, 84, 50, word, "small");

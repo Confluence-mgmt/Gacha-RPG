@@ -66,6 +66,8 @@ namespace Game.UiKit
         private static void Art(Pen p)
         {
             var b = p.Box;
+            // form lit, icon: the light of this element lies behind it, wider than it is.
+            if (p.E.Form == "lit" && p.E.Icon != null) p.Picture("/Light", new Box(b.MiddleX - b.Height * .62f, b.Y - b.Height * .10f, b.Height * 1.24f, b.Height * 1.24f), "shine", "element_" + p.E.Icon, "art");
             p.Picture("", b, p.E.Art ?? "place", p.E.Tint ?? "", "art", p.E.Form == "cover");
             if (p.Shape is { } element) p.Badge("/Shape", b.Part(b.Width * .54f, b.Height * .54f, b.Width * .46f, b.Height * .46f), element, "mark");
         }
@@ -134,14 +136,17 @@ namespace Game.UiKit
             // The one main call has end pieces of the same metal. They are in its plate, so it never reaches over its place.
             var calls = p.Calls && p.Ready;
             var painted = p.Plate(back ? "back" : calls ? Jewel.Call : plate, tint);
-            var ink = !painted && tint == "main" ? "onMain" : ""; // dark letters on gold
+            var ink = !painted && tint == "main" ? p.InkOf(role) : ""; // dark letters on gold
             var sink = p.State == State.Pressed ? 4 : 0;
             float left = back ? 44 : calls ? p.Ends : 14, right = calls ? p.Ends : e.Text2 != null && (e.Icon == null || p.State == State.Disabled) ? 28 : 14; // a lock sits at that corner
             if (e.Icon != null && !painted)
             {
-                var size = Math.Min(84, Math.Min(b.Height - 32, calls ? (b.Width - 2 * left) * .19f : b.Width * (b.Width < Narrow ? .21f : .27f))); // between the end pieces and on a narrow one the words need the room
+                // form big: the sign fills the left end.
+                var big = e.Form == "big";
+                if (big) left = 4;
+                var size = big ? Math.Min(b.Height - 26, 128) : Math.Min(84, Math.Min(b.Height - 32, calls ? (b.Width - 2 * left) * .19f : b.Width * (b.Width < Narrow ? .21f : .27f))); // between the end pieces and on a narrow one the words need the room
                 p.Icon("/Icon", b.Part(left + 4, (b.Height - size) / 2 + sink, size, size), e.Icon, role + "Icon");
-                left += size + 12;
+                left += size + (big ? 4 : 12);
             }
             var two = e.Text2 != null;
             // A line under the label may be two, when the page breaks it: then both stand closer.
@@ -203,12 +208,18 @@ namespace Game.UiKit
         {
             // A large one is the frame of its page, one in it or beside it is plain.
             if (p.E.Rect.Width >= 900 && p.E.Rect.Height >= 640 && p.E.At != Placing.List) p.Plate("window", "");
+            else if (p.E.Form == "head")
+            {
+                // As a row of a list: what it is called stands on a band in the strong color.
+                p.Plate("field", p.Hue);
+                p.Picture("/Band", p.Box.Part(6, 6, p.Box.Width - 12, 44), "head", p.Hue, "art");
+            }
             else p.Plate("panel", p.Hue);
             var top = 20f;
             if (p.E.Text != null)
             {
+                p.Picture("/Band", p.Box.Part(6, 6, p.Box.Width - 12, 82), "head", p.Hue, "art"); // what it is about stands on the band, as in a row
                 p.Word("/Title", p.Box.Part(28, 24, p.Box.Width - 56, 60), p.E.Text, "section", "left");
-                p.Picture("/Line", p.Box.Part(24, 88, p.Box.Width - 48, 4), "line", "edge", "art");
                 top = 104;
             }
             if (p.E.Text2 != null) p.Word("/Words", p.Box.Part(28, top, p.Box.Width - 56, p.Box.Height - top - 20), p.E.Text2, "body", "left", lines: true);
@@ -459,8 +470,8 @@ namespace Game.UiKit
             for (var i = 1; i < p.E.Max; i++) p.Picture("/Step " + i, new Box(b.X + b.Width * i / p.E.Max - 3, b.Bottom - Math.Min(30, b.Height), 6, Math.Min(30, b.Height)), "line", "shade", "art");
             if (!words) return;
             p.MarksFrom = b.Height - 24;
-            p.Word("/Name", b.Part(0, 0, p.E.Text2 == null ? b.Width : b.Width * .6f, b.Height - 32), p.E.Text, "label", "left");
-            if (p.E.Text2 != null) p.Word("/Number", b.Part(b.Width * .6f, 0, b.Width * .4f, b.Height - 32), p.E.Text2, "label", "right");
+            p.Word("/Name", b.Part(0, 0, p.E.Text2 == null ? b.Width : b.Width * .6f, b.Height - 32), p.E.Text, "body", "left");
+            if (p.E.Text2 != null) p.Word("/Number", b.Part(b.Width * .6f, 0, b.Width * .4f, b.Height - 32), p.E.Text2, "body", "right");
         }
 
         private static void StarRow(Pen p) => Stars(p, p.Box, Math.Max(1, p.E.Max), p.E.Count);
@@ -550,22 +561,30 @@ namespace Game.UiKit
             p.Word("/Left/Time", left.Grown(-4), p.E.Text2, "small");
         }
 
+        /// <summary>What kind of equipment has this sign (Things.Kind): its cell has the color of the kind.</summary>
+        private static readonly Dictionary<string, string> KindOfSign = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["blade"] = "physical",
+            ["staff"] = "magic",
+            ["shield"] = "defense",
+            ["heal"] = "heal",
+            ["horn"] = "support",
+        };
+
         private static void ListRow(Pen p)
         {
             var e = p.E;
             var b = p.Box;
-            p.Plate("row", p.Hue);
+            // With a line of its own under it the name stands on the head of the row. One line alone has the row in one color: nothing runs behind its letters.
+            p.Plate(e.Text2 != null || e.Text == "" && b.Height >= 100 ? "row" : "single", p.Hue);
             var left = 24f;
             if (e.Art != null || e.Icon != null)
             {
                 var size = b.Height - 32;
-                if (e.Art != null) p.Picture("/Face", b.Part(16, 16, size, size), e.Art, "", "art");
-                else
-                {
-                    // The thing lies in a cell of its own, like everything that can be owned.
-                    if (p.State != State.Loading) p.Picture("/Cell", b.Part(18, 16, size, size), "card", "", "art");
-                    p.Icon("/Icon", b.Part(18, 16, size, size).Grown(-size * .06f), e.Icon!, "buttonIcon");
-                }
+                // Everything lies in the same cell, in the color of its kind. A face fills it to the rim, a thing has air around it.
+                if (p.State != State.Loading) p.Picture("/Cell", b.Part(18, 16, size, size), "cell", e.Art != null && e.Icon != null && KindOfSign.TryGetValue(e.Icon, out var kind) ? kind : "", "art");
+                if (e.Art != null) p.Picture("/Face", b.Part(18, 16, size, size).Grown(e.Art.StartsWith("head_", StringComparison.Ordinal) || e.Art.StartsWith("face_", StringComparison.Ordinal) ? -size * .05f : -size * .09f), e.Art, "", "art");
+                else p.Icon("/Icon", b.Part(18, 16, size, size).Grown(-size * .09f), e.Icon!, "buttonIcon");
                 left = size + 36;
             }
             // form words: at the right end stands a sentence, in up to two lines.
@@ -599,14 +618,16 @@ namespace Game.UiKit
         {
             var e = p.E;
             var b = p.Box;
-            p.Plate("row", p.Hue);
+            // The name stands on a head in the strong color, all that is small on the dark field under it.
+            p.Plate("field", p.Hue);
+            p.Picture("/Head", b.Part(6, 6, b.Width - 12, 84), "head", p.Hue, "art");
+            if (!string.IsNullOrEmpty(e.Text2)) p.Picture("/Inset", b.Part(16, 144, b.Width - 334, b.Height - 156), "inset", "", "art");
             p.Free = 150;
             p.Word("/Name", b.Part(28, 26, b.Width - 360, 58), e.Text, "body", "left");
             // form no-goals: a stage that never has any, such as a daily one. Three empty ones would say that it does.
             for (var i = 0; i < (e.Form == "no-goals" ? 0 : Math.Max(3, e.Icons.Length)); i++)
                 p.Icon("/Goal " + (i + 1), b.Part(b.Width - 322 + i * 56, 30, 50, 50), i < e.Count ? "done" : "open", i < e.Count ? "star" : "faded");
-            p.Picture("/Line", b.Part(20, 92, b.Width - 180, 3), "line", "edge", "art");
-            p.Word("/Players", b.Part(28, 100, 180, 44), e.Tag, "label", "left");
+            p.Mark("/Players", b.Part(28, 101, 168, 42), e.Tag, "players");
             for (var i = 0; i < Math.Min(10, e.Max); i++) p.Icon("/Hard " + (i + 1), b.Part(212 + i * 44, 102, 40, 40), "star", "star");
             p.Word("/Words", b.Part(28, 150, b.Width - 350, b.Height - 160), e.Text2, "quiet", "left", lines: true);
             p.Word("/Cost", b.Part(b.Width - 310, 150, 284, b.Height - 160), e.Text3, "label", "right", lines: true);
@@ -681,7 +702,32 @@ namespace Game.UiKit
             p.Word("/Change", b.Part(2 * third + 8, 8, third - 24, b.Height - 16), p.E.Text3, "gain", "right");
         }
 
-        private static void Text(Pen p) => p.Word("", p.Box, p.E.Text, p.E.Role ?? "body", p.E.Align ?? "left", p.E.On);
+        /// <summary>
+        /// Words of the page. The role of a label can have a colored mark behind it. "count" is a label and its number, such as "Battles 3": the mark lies behind the label, and the number stands beside it, large.
+        /// </summary>
+        private static void Text(Pen p)
+        {
+            var (e, b, role) = (p.E, p.Box, p.E.Role ?? "body");
+            var mark = p.MarkOf(role);
+            if (mark == "" || string.IsNullOrEmpty(e.Text) || p.State != State.Normal)
+            {
+                p.Word("", b, e.Text, role, e.Align ?? "left", e.On);
+                return;
+            }
+            var cut = role == "count" ? e.Text!.LastIndexOf(' ') : -1;
+            if (role == "count" && cut < 0)
+            {
+                p.Word("", b, e.Text, "number", e.Align ?? "left");
+                return;
+            }
+            var word = cut < 0 ? e.Text! : e.Text!.Substring(0, cut);
+            float high = Math.Min(b.Height, 44), wide = cut < 0 ? Math.Min(b.Width + 10, 88) : 34 + word.Length * 15.5f, number = cut < 0 ? 0 : 14 + (e.Text!.Length - cut - 1) * 24;
+            var x = e.Align == "right" ? b.Width - wide - number : cut < 0 ? -8 : 0;
+            var plate = b.Part(x, (b.Height - high) / 2, wide, high);
+            p.Picture("/Under", plate, mark, "", "art");
+            p.Word(cut < 0 ? "" : "/Label", plate, word, role);
+            if (cut >= 0) p.Word("", b.Part(x + wide, 0, number, b.Height), e.Text!.Substring(cut + 1), "number", "right");
+        }
 
         private static string ElementTint(Element e) => e.Tint ?? "element_" + (e.Icon ?? "fire");
         private static string Percent(float share) => Number((int)Math.Round(share * 100)) + "%";
@@ -738,6 +784,12 @@ namespace Game.UiKit
 
             /// <summary>Gold has a color of its own, a chest does not need one.</summary>
             public string ColorOf(string icon) => _look.HasColor(icon) ? icon : "sign";
+
+            /// <summary>The color of the words of a plate that is painted in one color for all looks.</summary>
+            public string InkOf(string role) => _look.Role(role).Color;
+
+            /// <summary>The picture behind a word of this role, or "".</summary>
+            public string MarkOf(string role) => _look.Role(role).Mark is { Length: > 0 } mark ? "mark-" + mark : "";
 
             /// <summary>True: the look has painted this plate for the very sign that the part shows, such as button-arena, and the sign with it.</summary>
             /// <summary>So wide is each of the end pieces of the main call, and a little air. Nothing lies on them.</summary>
@@ -802,6 +854,13 @@ namespace Game.UiKit
                     var (picture, tint) = InColor("element_" + element, State == State.Disabled ? "faded" : "element_" + element);
                     _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture, Tint = tint, Counts = counts });
                 }
+            }
+
+            /// <summary>A short label in the middle of its mark, if the look has one for it.</summary>
+            public void Mark(string name, Box box, string? text, string role)
+            {
+                if (!string.IsNullOrEmpty(text) && State != State.Loading && MarkOf(role) is { Length: > 0 } mark) Picture(name + "/Under", box, mark, "", "art");
+                Word(name, box, text, role);
             }
 
             public void Ring(string name, Box box, float share, string tint) =>
@@ -888,12 +947,12 @@ namespace Game.UiKit
                 {
                     // Over a tab it is as wide as the tab. Over anything else it starts beside the sign for new.
                     var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
-                    var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
+                    var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -20, wide, 54);
                     if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = Box.Part(30, -14, Box.Width - 40, 40);
                     if (E.FlagRole != null) flag = Box.Part(20, -26, Box.Width - 40, 54);
                     flag = E.Flag == null ? NoRoom : FlagAt ?? flag;
                     Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
-                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = E.FlagRole ?? "small", Counts = "text" });
+                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = E.FlagRole ?? (flag.Height >= 54 ? "flag" : "small"), Counts = "text" });
                 }
                 if (E.Mark == null) return;
                 // The last tab at the foot ends at the edge of the glass: there it stands further in, whole, and the tick beside it. On a tab that has only a word it would touch that.

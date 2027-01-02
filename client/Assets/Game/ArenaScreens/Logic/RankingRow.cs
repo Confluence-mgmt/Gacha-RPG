@@ -53,7 +53,7 @@ namespace Game.ArenaScreens
             var two = PlayerNames.Wide(name) * desk.Look.Role(role).Size > b.Width - 36;
             if (two) role = "small";
             yield return Make.Text(id + "/Name", "list", b.X + 18, b.Bottom - (two ? 142 : 118), b.Width - 36, two ? 78 : 54, two ? PlayerNames.Broken(desk.Look, name, b.Width - 36, role) : name, role, "center", two);
-            yield return Make.Text(id + "/Rating", "list", b.X + 18, b.Bottom - 64, b.Width - 36, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "label", "center");
+            yield return Make.Text(id + "/Rating", "list", b.X + 18, b.Bottom - 64, b.Width - 36, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "rule", "center");
         }
 
         /// <summary>One of the first three cards while nobody stands on it.</summary>
@@ -81,11 +81,11 @@ namespace Game.ArenaScreens
                 (e.Art, e.Form, e.Tint) = ("card_podium", "plate", first ? "chosen" : metal);
                 if (whose != null) (e.Means, e.HitNumbers) = (whose, new[] { b.X, b.Y, b.Width, b.Height });
             });
-            // Both carry the crystal of our world. The middle of the ring is at 56 and 52 of 100 of its picture, that of the shield at 50 and 57.
-            var (size, high) = first ? (b.Height * .38f, b.Height * .38f) : (126, 119);
-            var (x, y) = (b.MiddleX - size * (first ? .5f : .56f), b.Y - (first ? 8 : 30));
+            // The middle of the medal is that of its picture, that of the crest at 50 and 57 of 100.
+            var (size, high) = first ? (b.Height * .38f, b.Height * .38f) : (186, 186);
+            var (x, y) = (b.MiddleX - size * .5f, b.Y - (first ? 8 : 66));
             yield return Make.Part(id + "/Medal", "art", "list", x, y, size, high, e => (e.Art, e.Tint) = first ? ("icon_" + NoPlaceSign, null) : ("medal", metal));
-            yield return Make.Text(id + "/Place", "list", b.MiddleX - 45, y + high * (first ? .57f : .52f) - 32, 90, 64, Written.Number(place), "numberBig", "center");
+            yield return Make.Text(id + "/Place", "list", b.MiddleX - 45, y + high * (first ? .57f : .5f) - 32, 90, 64, Written.Number(place), "numberBig", "center");
         }
 
         /// <summary>What is missing, on a plate between the player and whoever stands above: words of gold and the sign for up.</summary>
@@ -133,20 +133,21 @@ namespace Game.ArenaScreens
             // In a low row all stands beside each other: the digits and the change are left out.
             var low = high < 100;
             var face = high - (low ? 14 : 18);
-            var medal = high - 14;
-            var middle = high / 2;
+            // The sign of the place is as high as its row, and a fifth of it hangs over the end.
+            var medal = high;
+            var (middle, at) = (high / 2, 38);
             return new (string Name, Box Box, Func<MenuDesk, ArenaRankingPlace, bool, Element> Fill)[]
             {
-                ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "name-plate", Tint = "title" } : new Element { Part = "list-row", Means = p.Tag.ToString(), Form = CanLook(p) && !low ? "" : "still", Text = "" }),
-                ("Medal", new Box(84 - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) == null ? "clear" : "disc", Tint = Metal(p.Place) }),
+                ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "list-row", Tint = "button", Form = "still", Text = "" } : new Element { Part = "list-row", Means = p.Tag.ToString(), Form = CanLook(p) && !low ? "" : "still", Text = "", Tint = p.Place == 1 ? "gold" : Metal(p.Place) ?? "rank" }), // its color tells the place
+                ("Medal", new Box(at - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) != null ? "disc" : "shield", Tint = Metal(p.Place) ?? (p.IsMe ? "button" : null) }),
             }
-            // The change stands below the place, because it is one of places and not of the rating. Without one the place stands in the middle.
-            .Concat(Cells("Place", new Box(8, 6, 152, 64), places, "center", (_, p, __) => Written.Number(p.Place, 1_000_000), (p, moves) => low || !Changed(p, moves) ? middle - 38 : 0, "numberBig", "number", "label", "small"))
+            // The change stands beside the place, because it is one of places and not of the rating.
+            .Concat(Cells("Place", new Box(at - 46, 6, 92, 64), places, "center", (_, p, __) => Written.Number(p.Place, 1_000_000), (_, __) => middle - 38, low ? new[] { "number", "label", "small" } : new[] { "numberBig", "number", "label", "small" }))
             .Concat(new (string Name, Box Box, Func<MenuDesk, ArenaRankingPlace, bool, Element> Fill)[]
             {
-                ("Moved", new Box(6, 68, 90, 42), (desk, p, moves) => Word(low || !Changed(p, moves) || p.PlaceBefore == 0 ? "" : Moved(p), "label", "right")),
-                ("New", new Box(12, 68, 146, 42), (desk, p, moves) => Word(!low && Changed(p, moves) && p.PlaceBefore == 0 ? desk.Words.Text(TextIds.RankingNew) : "", "rule", "center")),
-                ("Sign", low ? new Box(0, 0, 1, 1) : new Box(104, 73, 32, 32), (_, p, moves) => low || !Changed(p, moves) || p.PlaceBefore == 0 ? new Element { Part = "art", Art = "clear" } : Arrow(p.PlaceBefore > p.Place)),
+                ("Moved", new Box(84, middle - 2, 84, 42), (desk, p, moves) => Word(low || !Changed(p, moves) || p.PlaceBefore == 0 ? "" : Moved(p), "label", "center")),
+                ("New", new Box(98, middle - 21, 72, 42), (desk, p, moves) => Word(!low && Changed(p, moves) && p.PlaceBefore == 0 ? desk.Words.Text(TextIds.RankingNew) : "", "rule", "center")),
+                ("Sign", low ? new Box(0, 0, 1, 1) : new Box(116, middle - 34, 32, 32), (_, p, moves) => low || !Changed(p, moves) || p.PlaceBefore == 0 ? new Element { Part = "art", Art = "clear" } : Arrow(p.PlaceBefore > p.Place)),
                 ("Face", new Box(178, (high - face) / 2 + 8, face - 16, face - 16), (_, p, __) => new Element { Part = "art", Art = Face(p) }),
                 ("Edge", new Box(170, (high - face) / 2, face, face), (_, p, __) => new Element { Part = "art", Art = "edge_metal", Tint = p.IsMe ? "ready" : "bone" }),
                 // With the digits below it, or alone in the middle.

@@ -18,7 +18,7 @@ namespace Game.UiKit.Tests
         public void OneSource()
         {
             var look = KitFiles.Plain();
-            Assert.AreEqual("#12100E", look.Color("night").Hex);
+            Assert.AreEqual("#0C1018", look.Color("night").Hex);
             Assert.AreEqual("#FFC24A", look.Color("main").Hex);
             Assert.AreEqual("#FFEBA8", look.Color("chosen").Hex);
             Assert.AreEqual("#FFFFFF", look.Color("text").Hex);
@@ -109,13 +109,13 @@ namespace Game.UiKit.Tests
             {
                 var layers = MenuLettering.For(role);
                 Assert.AreEqual((0f, 0f), (layers[layers.Count - 1].Outline, layers[layers.Count - 1].Down), role.SizeName + ": the letters lie in front, in their place and bare");
-                Assert.AreEqual(role.Outline == "" ? 1 : 3, layers.Count, role.SizeName);
+                Assert.AreEqual(role.Outline == "" ? 1 : role.ShadowDown > 0 ? 3 : 2, layers.Count, role.SizeName + ": a value has no shadow, each layer costs (T-282)");
                 foreach (var layer in layers.Take(layers.Count - 1))
                 {
                     Assert.AreEqual(role.OutlineWidth, layer.Outline / 2, .001f, role.SizeName + ": what grows outwards");
                     Assert.That(layer.ShareFor(role), Is.LessThan(1f), role.SizeName + ": UI Toolkit cuts it off");
                 }
-                if (role.Outline != "") Assert.AreEqual(new[] { role.ShadowDown, 0f, 0f }, layers.Select(l => l.Down).ToArray(), role.SizeName);
+                if (role.Outline != "" && role.ShadowDown > 0) Assert.AreEqual(new[] { role.ShadowDown, 0f, 0f }, layers.Select(l => l.Down).ToArray(), role.SizeName);
             }
         }
 

@@ -35,7 +35,7 @@ namespace Game.Home
         private static (string Hue, string Word, string Flag) KindOf(MissionInfo m) => m.Repeat switch
         {
             MissionRepeat.Daily => ("hue_quests", TextIds.MissionDaily, "button"),
-            MissionRepeat.Weekly => ("hue_summon", TextIds.MissionWeekly, "magic"),
+            MissionRepeat.Weekly => ("hue_units", TextIds.MissionWeekly, "support"),
             _ => ("hue_equip", TextIds.MissionOnce, "heal"),
         };
 
@@ -92,7 +92,7 @@ namespace Game.Home
                 if (m.State == MissionProgress.Ready)
                     yield return Make.Part(ClaimOne + id, "main-button", "list", 790, y + 24, 200, 142, e => e.Text = words.Text(TextIds.Claim));
                 else if (m.State == MissionProgress.Open && MenuPlaces.ForMission(Does(Desk.Config, m.Id)) != null)
-                    yield return Make.Part(GoTo + id, "second-button", "list", 800, y + 24, 180, 142, e => (e.Text, e.Tint) = (words.Text(TextIds.Go), IsShut(m) ? "off" : "support")); // a tap says when it opens
+                    yield return Make.Part(GoTo + id, "second-button", "list", 800, y + 24, 180, 142, e => (e.Text, e.Tint) = (words.Text(TextIds.Go), IsShut(m) ? "off" : "defense")); // a tap says when it opens
                 y += 254;
             }
             if (y == 845f) yield return Make.Text("None", "list", 80, 960, 920, 60, words.Text(_claimed ? TextIds.MissionsNoneClaimed : TextIds.MissionsNone), "body", "center");

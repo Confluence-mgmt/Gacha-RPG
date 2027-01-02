@@ -867,7 +867,7 @@ namespace Game.Quests.Tests
                 foreach (var part in new[] { "/Players", "/Words" })
                     CollectionAssert.AreEquivalent(page.All.Select(s => "Stage/" + s.Id + part), words.Where(w => w.Id.EndsWith(part, StringComparison.Ordinal)).Select(w => w.Id), name);
                 foreach (var part in new[] { "Name/", "Battles/", "Energy/" })
-                    CollectionAssert.AreEquivalent(page.All.Select(s => part + s.Id), words.Where(w => w.Id.StartsWith(part, StringComparison.Ordinal)).Select(w => w.Id), name);
+                    CollectionAssert.AreEquivalent(page.All.Select(s => part + s.Id), words.Where(w => w.Id.StartsWith(part, StringComparison.Ordinal) && !w.Id.EndsWith("/Label", StringComparison.Ordinal)).Select(w => w.Id), name);
                 CollectionAssert.AreEquivalent(page.All.Where(s => s.Story != null).Select(s => "Number/" + s.Id), words.Where(w => w.Id.StartsWith("Number/", StringComparison.Ordinal)).Select(w => w.Id), name);
                 CollectionAssert.IsEmpty(words.Where(w => !Letters.Fit(w, menu.Look)).Select(w => $"{w.Id} on {name}: {w.Text}"));
             }

@@ -185,7 +185,7 @@ namespace Game.Units.Tests
             menu.Pass(300);
             foreach (var (choice, words, tier) in new[] { (1, "3 stars", 0), (2, "4 stars", 1), (3, "5 stars", 2), (4, "Awaken", 3) })
             {
-                Assert.AreEqual(words, menu.Part("First/" + choice).Text);
+                Assert.AreEqual(words, menu.Part("First/" + choice).Means); // it shows as many stars (T-282)
                 menu.Tap("First/" + choice);
                 menu.Pass(300);
                 CollectionAssert.AreEquivalent(menu.Player.Units.Where(u => u.Tier == tier).Select(u => "Lv " + u.Level), Enumerable.Range(0, Shown(menu)).Select(i => menu.Part("Card/" + i).Text), words);

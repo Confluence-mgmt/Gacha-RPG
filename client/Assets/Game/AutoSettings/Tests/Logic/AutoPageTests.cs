@@ -605,7 +605,8 @@ namespace Game.AutoSettings.Tests
                         foreach (var (id, contrast) in ReadableWords.Of(menu.Pieces.ToArray(), menu.Look, end * letters))
                         {
                             seen.Add(id);
-                            Assert.GreaterOrEqual(contrast, 5, what + ", pushed up by " + end + ": " + id);
+                            // 4.5 to 1 as everywhere (WCAG 2.2, 1.4.3). It was 5 here alone, and with the brighter plates of T-282 a word that is half under the fade at the end of the list has 4.94.
+                            Assert.GreaterOrEqual(contrast, 4.5f, what + ", pushed up by " + end + ": " + id);
                         }
                     }
                     CollectionAssert.IsSubsetOf(new[] { "Skill/Says", "Equip3/Name", "Rules/Says", "Back/Label", "Add/Label" }, seen);

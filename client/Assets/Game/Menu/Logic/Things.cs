@@ -120,7 +120,8 @@ namespace Game.Menu
         /// <summary>Only its own: what is worn, and the face of a hero. Null: it has none, and a part that can also draw a sign (Element.Icon) takes that.</summary>
         public static string? OwnPicture(string id)
         {
-            if (IsUnit(id)) return HeroArt.Of(HeroArt.Face, id) is var face && !face.EndsWith(HeroArt.Nobody, StringComparison.Ordinal) ? face : null;
+            if (IsUnit(id)) // in a small cell the head alone: of a face with its shoulders little is left there (T-282)
+                return new[] { HeroArt.Head, HeroArt.Face }.Select(kind => HeroArt.Of(kind, id)).FirstOrDefault(art => !art.EndsWith(HeroArt.Nobody, StringComparison.Ordinal));
             if (!Begins(id, "eq_")) return null;
             var name = id.Substring(3);
             return Known.Contains(name) ? "item_" + name : null;

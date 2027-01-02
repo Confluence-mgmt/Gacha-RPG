@@ -361,7 +361,7 @@ namespace Game.Results
                 var info = _known ? his?.Goals.FirstOrDefault(g => g.Id == goal.Id) : null;
                 var done = info?.Done == true;
                 all &= done;
-                yield return Make.Part("Goal/" + goal.Id, "list-row", "top", 50, y, 980, _goalHigh, e => e.Form = "button");
+                yield return Make.Part("Goal/" + goal.Id, "list-row", "top", 50, y, 980, _goalHigh, e => (e.Form, e.Tint) = ("button", done ? "chosen" : null)); // what is reached is gold
                 yield return Make.Part("Goal/" + goal.Id + "/Sign", "art", "top", 101 - sign / 2, y + (_goalHigh - sign) / 2, sign, sign, e => (e.Art, e.Tint) = (done ? "icon_done" : "icon_open", done ? "star" : "faded"));
                 var gets = info?.Rewards ?? goal.Gets.Select(g => new ItemCount { Item = g.Id ?? "", Count = g.Count });
                 yield return Words("/Asks", 156, 610, "body", "left", Stages.Asks(Desk, goal));
@@ -371,7 +371,7 @@ namespace Game.Results
                 y += _goalStep;
             }
             if (!all) yield break;
-            yield return Make.Part("All", "list-row", "top", 50, y, 980, _goalHigh, e => (e.Form, e.Tint) = ("button", "title"));
+            yield return Make.Part("All", "list-row", "top", 50, y, 980, _goalHigh, e => (e.Form, e.Tint) = ("button", "chosen"));
             yield return Make.Part("All/Sign", "art", "top", 101 - sign / 2, y + (_goalHigh - sign) / 2, sign, sign, e => (e.Art, e.Tint) = ("icon_star", "star"));
             yield return Make.Text("All/Words", "top", 156, y + (_goalHigh - 64) / 2, 800, 64, Desk.Words.Text(TextIds.AllGoals), "body");
         }
@@ -379,7 +379,7 @@ namespace Game.Results
         /// <summary>What counts is larger than the words beside it.</summary>
         private IEnumerable<Element> Sum(string id, float x, float y, string text, long number, float share)
         {
-            yield return Make.Part(id + "/Strip", "art", "top", x, y, 480, 84, e => (e.Art, e.Tint) = ("band", "shade"));
+            yield return Make.Part(id + "/Strip", "art", "top", x, y, 480, 84, e => (e.Art, e.Tint) = ("band", "title"));
             yield return Make.Text(id + "/Word", "top", x + 24, y, 230, 84, text);
             yield return Make.Text(id, "top", x + 230, y, 226, 84, Up(number, share), "numberBig", "right");
         }
