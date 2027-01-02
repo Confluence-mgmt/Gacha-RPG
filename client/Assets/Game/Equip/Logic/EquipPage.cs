@@ -10,6 +10,8 @@ namespace Game.Equip
     /// <summary>The tab Equip: built as the tab of the units, so that everything is where one looks for it. The recording never opens it.</summary>
     public sealed class EquipPage : MenuPage
     {
+        public override bool HasScene => true;
+
         public override bool HasBack => false;
         public override string? Title => Desk.Words.Text(TextIds.Title);
 

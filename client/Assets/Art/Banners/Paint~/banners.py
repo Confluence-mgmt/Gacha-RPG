@@ -1,9 +1,10 @@
 # The banners of chapters, events, giants, material, training, missions and news, each a cut of its own out of pictures we own (T-216).
-#   [HEROES=<folder>] python3 banners.py [name ... | heroes]      writes into ../Resources/Looks/Plain/Pictures. Needs numpy, scipy, opencv, pillow. No model is asked, nothing is painted anew.
+#   [HEROES=<folder>] python3 banners.py [name ... | heroes | grounds]      writes into ../Resources/Looks/Plain/Pictures. Needs numpy, scipy, opencv, pillow. No model is asked, nothing is painted anew.
 # Each is 1200 x 400. A banner shows the middle 270 of it, the news and the missions more. What it is about stands right of the middle; at the left it is dark, there the name lies.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from town import *
+import cv2
 W, H = 1200, 400
 
 def sky(n, y, turned=False, up=1.0, x=0):
@@ -107,17 +108,45 @@ def heroes(where):
         i = premul(i, (462, 420)); x = np.linspace(0, 1, 462)[None]; y = np.linspace(0, 1, 420)[:, None]; soft = np.clip(x / .24, 0, 1) * np.clip((1 - x) / .10, 0, 1) * np.clip(y / .05, 0, 1)
         a = np.asarray(i).copy(); a[..., 3] = (a[..., 3] * (soft * soft * (3 - 2 * soft))).astype('u1'); Image.fromarray(a).save(OUT + f'banner_{u}.png')
 
+# The ground behind what is to be read, one for each part of the app (T-273): a place one knows again, in its own colors, at dusk and a little out of focus. Blind judges refused the other ways:
+# pressed into one color it looks like a print, and as sharp and as bright as it was painted it fights with what lies on it. What they liked best was our sky of violet clouds.
+#   picture, the part of it (left, top, right, bottom), where it is cut, how much red, green and blue of it is left, how bright
+GROUNDS = dict(
+    quests=('field_a_far2', (0, 0, 1, 1), (.5, .5), (.80, .80, 1.22), 75),
+    units=('home_heroes', (0, 0, 1, 1), (.5, .5), (.95, .95, 1.1), 73),
+    equip=('field_b_far', (0, 0, 1, 1), (.5, .5), (.86, .92, 1.20), 73),
+    shop=('field_a_far', (0, 0, 1, 1), (.5, .5), (1, .92, 1.02), 73),
+    people=('scene_town', (0, 0, 1, 1), (.5, .5), (.95, 1, 1.05), 71))
+
+def ground(n, soft=2, spread=22):
+    src, box, at, left, mean = GROUNDS[n]; i = raw(src); w, h = i.size; grey = np.array([.3, .59, .11])
+    i = cover(i.crop(tuple(round(v * k) for v, k in zip(box, (w, h, w, h)))), 720, 1560, *at); a = np.asarray(i).astype('f8') / 255
+    if n == 'people': # under the village its painting is empty: there it stands over our sea of clouds, in its own night
+        sea = np.asarray(cover(raw('field_a_far2'), 720, 1560, .8, .5)).astype('f8') / 255; sea = (sea @ grey)[..., None] * np.array([.30, .62, .58]); to = np.clip((np.linspace(0, 1, 1560) - .50) / .10, 0, 1)[:, None, None]; a = a * (1 - to) + sea * to
+    a = cv2.GaussianBlur(a * left + .02, (0, 0), soft); l = a @ grey; y, x = np.mgrid[-1:1:1560j, -1:1:720j]
+    edge = 1.1 - .34 * np.clip(np.hypot(x * .8, y * .9) - .25, 0, 1); f = (l - l.mean()) / l.std(); v = np.maximum(mean + spread * 1.6 * np.tanh(f / 1.6), 14) * edge # the brightest places calmer, the order of light and dark as it was
+    p = a * (v / np.maximum(l * 255, 5))[..., None] * 255; p = p * .9 + .1 * (p @ grey)[..., None]
+    Image.fromarray(np.clip(p, 0, 255).round().astype('u1')).save(OUT + f'ground_{n}.png'); print('ground_' + n, round((p @ grey).mean()), round((p @ grey).std()))
+
 def quiet():
-    """The ground behind lists: our sky at dusk, dark and soft, so that nothing beside the rows calls."""
+    """The same sky by night, for the news: its own pictures shine on it."""
     i = cover(raw('field_a_far2'), 720, 1560, .5, .5).filter(ImageFilter.GaussianBlur(3)); a = np.asarray(i).astype('f4') * (.34, .32, .50)
     y = np.linspace(0, 1, 1560)[:, None, None]; Image.fromarray(np.clip(a * (1.1 - .5 * y), 0, 255).astype('u1')).save(OUT + 'ground_quiet.png')
 
+def cloud():
+    """A cloud of the sky behind the quests, which goes over it: soft, and a little lighter than what lies under it, in the violet it was painted in."""
+    i = trim(key(raw('cloud_bank'))); i = premul(i, (864, round(864 * i.height / i.width))); a = np.asarray(i).astype('f8'); there = a[..., 3] / 255; soft = lambda v: cv2.GaussianBlur(v, (0, 0), 2)
+    l = soft(a[..., :3] @ np.array([.3, .59, .11]) * there) / np.maximum(soft(there), 1e-3) # only what is there counts, so its edge is not darker
+    light_ = np.clip(l / max(l.max(), 1), 0, 1); o = np.zeros(a.shape); o[..., :3] = np.clip(np.array([96, 84, 150]) + 110 * light_[..., None], 0, 255); o[..., 3] = 255 * cv2.GaussianBlur(there, (0, 0), 9) * there * (.25 + .55 * light_)
+    Image.fromarray(np.clip(o, 0, 255).round().astype('u1')).save(OUT + 'ground_cloud.png')
+
 def fade():
-    """From nothing to the color of the quiet ground: the foot of a picture that ends in it."""
-    y = np.linspace(0, 1, 240)[:, None]; o = np.zeros((240, 48, 4), 'u1'); o[..., :3] = np.asarray(Image.open(OUT + 'ground_quiet.png').convert('RGB'))[430:500].mean((0, 1)).astype('u1'); o[..., 3] = 255 * y ** 1.2
+    """From nothing to the night of the town: over its sky, and behind what stands at the foot of a banner."""
+    y = np.linspace(0, 1, 240)[:, None]; o = np.zeros((240, 48, 4), 'u1'); o[..., :3] = (41, 21, 68); o[..., 3] = 255 * y ** 1.2
     Image.fromarray(o).save(OUT + 'ground_fade.png')
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['grounds']: [ground(n) for n in GROUNDS]; quiet(); cloud(); sys.exit()
     if sys.argv[1:] != ['heroes']: all_()
-    if len(sys.argv) < 2: quiet(); fade()
+    if len(sys.argv) < 2: [ground(n) for n in GROUNDS]; quiet(); cloud(); fade()
     if sys.argv[1:] in ([], ['heroes']): heroes(os.environ.get('HEROES') or os.path.join(OUT, '../../../../../Heroes/Resources/Looks/Plain/Pictures'))
