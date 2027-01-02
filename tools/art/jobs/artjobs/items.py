@@ -53,8 +53,15 @@ def _bought(studio):
     found = {n: line for n, line in studio.lines(RULES["unit"]).items() if "jobDir" in line}
     for paper, about in studio.records(RULES["unit"], "*").items():
         place, number = paper.parent.relative_to(studio.home / RULES["unit"]).as_posix(), about.get("reservation")
-        if number and number not in found: found[number] = {"jobDir": place, "status": about.get("ledger_status", "done"), "code": about.get("code"), "actualUsd": about["cost"]["usd"]}
+        if number and number not in found: found[number] = {"jobDir": place, "status": about.get("ledger_status", "done"), "code": about.get("code"), "actualUsd": about["cost"]["usd"], "sha256": (about.get("file") or {}).get("sha256")}
     return found
+
+
+def _passed(sheet, before):
+    """Has this sheet passed? A fingerprint under "passed" counts only when it is that of a picture that was really bought for this sheet."""
+    sha = RULES["passed"].get(sheet)
+    if sha and not any(line["status"] == "done" and line.get("sha256") == sha and line["jobDir"].split("/")[1] in (sheet, sheet + "_second") for line in before): raise Refused(f"passed: what stands there for {sheet} is the fingerprint of no sheet that was bought for it. Take it from the ledger of {RULES['unit']} ({RULES['ruling']})")
+    return bool(sha)
 
 
 def room(studio):
@@ -81,8 +88,9 @@ def check(studio, job):
         if line["status"] == "reserved": raise Refused(f"{RULES['unit']}/{line['jobDir']} was sent and has not come back yet. One picture, looked at, then the next. First: run.sh resume <job file>, it costs nothing")
     name_of = lambda line: line["jobDir"].split("/")[1]; counted = [name_of(line) for line in before if gate._counts(line)]; came = {name_of(line) for line in before if line["status"] == "done"}
     first = next(iter(said["things"]))
-    if sheet != first and not RULES["passed"].get(first): raise Refused(f"{job['name']}: {first} comes first and has not passed yet. When a judge held it beside horn and vial, its fingerprint goes into north_star.json, \"passed\", on main ({RULES['ruling']})")
-    if way != "single" and RULES["passed"].get(sheet): raise Refused(f"{job['name']}: {sheet} has passed. It is not bought again")
+    passed = {s: _passed(s, before) for s in said["things"]}
+    if sheet != first and not passed[first]: raise Refused(f"{job['name']}: {first} comes first and has not passed yet. When a judge held it beside horn and vial, its fingerprint goes into north_star.json, \"passed\", on main ({RULES['ruling']})")
+    if way != "single" and passed[sheet]: raise Refused(f"{job['name']}: {sheet} has passed. It is not bought again")
     tries = RULES["ways"][way]["tries"]
     if counted.count(job["name"]) >= tries: raise Refused(f"{job['name']}: {counted.count(job['name'])} of {tries} tries are used up. Stop and say so ({RULES['ruling']})")
     if way == "second":

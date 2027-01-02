@@ -44,9 +44,9 @@ class Items(World):
         for path, sha in rules["along"].items(): self.assertEqual(json.loads((PROJECT / path).with_name("asset.json").read_text())["file"]["sha256"], sha)
 
     def test_each_way_goes_through(self):
-        self.assertEqual(self.run_job(self.thing())[1]["ledger_status"], "done")
+        about = self.run_job(self.thing())[1]; self.assertEqual(about["ledger_status"], "done")
         self.assertEqual(self.run_job(self.thing("one_seal"))[1]["ledger_status"], "done")
-        with mock.patch.dict(items.RULES, {"passed": {"items_1": "0" * 64}}): self.assertEqual(self.run_job(self.thing("items_2"))[1]["ledger_status"], "done")
+        with mock.patch.dict(items.RULES, {"passed": {"items_1": about["file"]["sha256"]}}): self.assertEqual(self.run_job(self.thing("items_2"))[1]["ledger_status"], "done")
         self.assertEqual(len(self.fal.sent), 3)
 
     def test_no_twenty_first(self):
@@ -91,6 +91,18 @@ class Items(World):
         for name in ("items_2", "one_acorn", "items_2_second"): self.refused("items_1 comes first and has not passed yet", self.thing(name))
         items.RULES["passed"]["items_1"] = "0" * 64
         self.refused("has passed. It is not bought again", self.thing()); self.refused("has passed. It is not bought again", self.thing("items_1_second"))
+
+    def test_passed_is_the_fingerprint_of_a_sheet_that_was_bought(self):
+        items.RULES["passed"]["items_1"] = "0" * 64
+        for name in ("items_2", "items_1", "one_acorn"): self.refused("the fingerprint of no sheet that was bought", self.thing(name))
+        self.paid("one_seal", .03); self.refused("the fingerprint of no sheet that was bought", self.thing("items_2"))  # the same bytes, but a single thing
+        self.paid("items_1", status="failed"); self.refused("the fingerprint of no sheet that was bought", self.thing("items_2"))
+        self.paid("items_1", number=2); items.RULES["passed"]["items_1"] = "1" * 64; self.refused("the fingerprint of no sheet that was bought", self.thing("items_2"))
+        items.RULES["passed"]["items_1"] = "0" * 64; self.assertEqual(self.run_job(self.thing("items_2"))[1]["ledger_status"], "done")
+
+    def test_the_dearer_sheet_can_pass_too(self):
+        self.used(); sha = self.run_job(self.thing("items_1_second"))[1]["file"]["sha256"]; items.RULES["passed"]["items_1"] = sha
+        self.assertEqual(self.run_job(self.thing("items_2"))[1]["ledger_status"], "done")
 
     def test_the_dearer_painter_comes_last_and_once(self):
         self.paid("items_1"); self.refused("only when all tries of items_1 are used", self.thing("items_1_second"))

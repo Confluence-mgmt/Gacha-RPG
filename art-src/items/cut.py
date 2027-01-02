@@ -1,5 +1,6 @@
 """Cuts a painted sheet of items off its flat green ground and apart (T-261, rulings R120 and R123). No model, and nothing is painted over.
-usage: cut.py <items_1|items_2|items_1_second|...|one_...> <generated.png> <folder>        one clear picture for each thing, and its numbers"""
+usage: cut.py <items_1|items_2|items_1_second|...|one_...> <generated.png> <folder>
+one clear picture for each thing and its numbers. Both sheets go into one folder: each thing is laid beside all that lie there already. look.png: what the numbers cannot tell, as it was bought and as it is cut, enlarged"""
 import json, sys
 from pathlib import Path
 
@@ -13,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MOST = {"ground": 0, "missing": 0, "faded": 90, "left over": 0, "edge": 0, "crumbs": 0}
 # Two things closer than this at 48 pixels are one thing to somebody who plays (mean difference of 255, on the card of the drops).
 APART, CARD = 12, (38, 58, 104)
+# Green that belongs to the thing is taken for ground, and no number tells: patina on old metal, and the ground mirrored in glass. These are looked at by eye, each time.
+BY_EYE = ("seal", "mirror", "storm_glass", "fragment", "button", "core")
 
 
 def ground_of(pic): return np.median(np.concatenate([pic[:30, :30], pic[:30, -30:], pic[-30:, :30], pic[-30:, -30:]]).reshape(-1, 3), axis=0)
@@ -71,6 +74,23 @@ def too_alike(pictures):
     return sorted((round(float(np.abs(at[a] - at[b]).mean()), 1), a, b) for i, a in enumerate(names) for b in names[i + 1:] if np.abs(at[a] - at[b]).mean() < APART)
 
 
+def beside(folder, each):
+    """too_alike over these and all things that were cut into this folder before, from whichever sheet."""
+    known = json.loads((ROOT / "art-src/items/words.json").read_text())["things"]; names = [t for s in known.values() for t in s]
+    return too_alike({**{t: np.asarray(Image.open(Path(folder) / f"{t}.png").convert("RGBA")) for t in names if (Path(folder) / f"{t}.png").exists()}, **each})
+
+
+def enlarged(pic, whole, each):
+    """Those of BY_EYE: the painted sheet, the cut on the card, and where green was taken out, in red."""
+    share = whole[..., 3:] / 255.; gone = (np.abs(pic - whole[..., :3] * share - np.array(CARD) * (1 - share)).max(-1) > 20) & (whole[..., 3] > 100); rows = []  # other than it was painted, or the card shines through
+    high, wide = pic.shape[:2]; columns = min(4, len(each)); lines = -(-len(each) // 4)
+    for i, thing in enumerate(each):
+        if thing not in BY_EYE: continue
+        box = (slice(i // 4 * high // lines, (i // 4 + 1) * high // lines), slice(i % 4 * wide // columns, (i % 4 + 1) * wide // columns)); a = whole[box][..., 3:] / 255.
+        views = [pic[box], whole[box][..., :3] * a + np.array(CARD) * (1 - a), np.where(gone[box][..., None], (255, 0, 0), pic[box] * .5)]; rows.append(np.hstack([cv2.resize(v.astype("u1"), (700, 700), interpolation=cv2.INTER_CUBIC) for v in views]))
+    return np.vstack(rows) if rows else None
+
+
 def sheet(pic, things):
     color, there = cut(pic); rgba = np.dstack([color, there * 255]).round().astype("u1"); return rgba, parts(rgba, things)
 
@@ -78,6 +98,7 @@ def sheet(pic, things):
 if __name__ == "__main__":
     name, source, folder = sys.argv[1:]; said = json.loads((ROOT / "art-src/items/words.json").read_text())["things"]
     things = [name[4:]] if name.startswith("one_") else list(said[name.removesuffix("_second")]); pic = np.asarray(Image.open(source).convert("RGB")).astype("f8")
-    whole, each = sheet(pic, things); got = measured(whole, pic); print(got, "too alike at 48:", too_alike(each)); Path(folder).mkdir(parents=True, exist_ok=True)
+    whole, each = sheet(pic, things); got = measured(whole, pic); Path(folder).mkdir(parents=True, exist_ok=True); twins = beside(folder, each); print(got, "too alike at 48:", twins)
     for thing, one in each.items(): Image.fromarray(one, "RGBA").save(Path(folder) / f"{thing}.png")
-    if wrong := faults(got): sys.exit("; ".join(wrong))
+    if (look := enlarged(pic, whole, each)) is not None: Image.fromarray(look).save(Path(folder) / "look.png"); print(f"look by eye: {folder}/look.png, {', '.join(t for t in each if t in BY_EYE)}")
+    if wrong := faults(got) + [f"{a} and {b} are too alike at 48: {far}" for far, a, b in twins]: sys.exit("; ".join(wrong))

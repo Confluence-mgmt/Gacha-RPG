@@ -67,6 +67,8 @@ The smallest place of all is 52 (what a hero wears).
 
 **Cut-out:** `art-src/items/cut.py` takes things off green, apart, and measures ground, holes, faded places, leftovers, border and loose pieces, each planted in `test_painted_items.py`. On the real sheet that horn and vial come from all are 0, but 54 half clear pixels in the glass of the vial.
 
+**By eye, each time** (`look.png` beside the cut things, enlarged, red where green was taken out): patina on tinker button, gold seal, raid core and giant fragment, green reflections in cracked mirror and storm glass. Green that belongs to a thing is taken for ground, and no number tells. Things of both sheets are laid beside each other at 48, shard, prism and heartstone above all.
+
 **Old, plain and polished** get pictures of their own in a pull request of its own, after the paintings: it is made out of them, and it changes the names the fight, the menus and some ten tests share.
 
 **Tests to come with the pictures:** each pair in the app at 48, each thing one file.

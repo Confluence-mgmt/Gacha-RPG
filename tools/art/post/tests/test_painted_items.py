@@ -1,5 +1,5 @@
 """R120 for the painted items (T-261): art-src/items/cut.py takes them off a green ground as bought.py takes Kaeda off a blue one. Every fault is planted here, in a sheet that this file draws itself."""
-import sys, unittest
+import sys, tempfile, unittest
 from pathlib import Path
 
 import cv2
@@ -67,6 +67,21 @@ class Painted(unittest.TestCase):
     def test_two_that_are_alike_at_48(self):
         twin = self.each["stone"].copy(); twin[..., 0] = np.minimum(twin[..., 0].astype(int) + 14, 255)
         self.assertEqual([], cut.too_alike(self.each)); self.assertEqual([("stone", "twin")], [pair[1:] for pair in cut.too_alike({**self.each, "twin": twin})])
+
+
+    def test_alike_across_both_sheets(self):
+        """A shard of the first sheet and a prism of the second."""
+        with tempfile.TemporaryDirectory() as folder:
+            Image.fromarray(self.each["stone"], "RGBA").save(Path(folder) / "shard.png")
+            self.assertEqual([("prism", "shard")], [pair[1:] for pair in cut.beside(folder, {"prism": self.each["stone"], "core": self.each["gold"]})])
+            self.assertEqual([], cut.beside(folder, {"prism": self.each["bow"], "core": self.each["gold"]}))
+
+    def test_green_that_belongs_to_the_thing_is_shown_to_the_eye(self):
+        """Patina on gold: no number tells, so the picture for the eye marks it red. Plain gold has only a thin line, 209 pixels against 10329."""
+        pic = self.pic.copy(); pic[860:940, 1710:1790] = (70, 150, 110); red = []
+        for p in (self.pic, pic):
+            whole, each = cut.sheet(p, [*THINGS[:-1], "button"]); look = cut.enlarged(p, whole, each)[150:550, 1550:1950]; red.append(int((look == (255, 0, 0)).all(-1).sum()))
+        self.assertLess(red[0], 300); self.assertGreater(red[1], 5000)
 
 
 if __name__ == "__main__": unittest.main()
