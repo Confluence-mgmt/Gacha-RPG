@@ -53,6 +53,17 @@ namespace Game.Menu.Tests
             }
         }
 
+        /// <summary>Which id shows which file, by a list made by hand (art-src/items/shown.json). That the painted thing of the list is in the file is asked by tools/art/post/tests/pictures.</summary>
+        [Test]
+        public void EachPaintedItemShowsWhatTheListSays()
+        {
+            var shown = ((JObject)JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, "art-src/items/shown.json")))["shown"]!).Properties().ToDictionary(p => p.Name, p => (string)p.Value[0]!);
+            CollectionAssert.IsSubsetOf(shown.Keys, Named().Distinct().ToArray(), "the list names what the config has");
+            CollectionAssert.IsEmpty(shown.Where(s => Things.Picture(s.Key).Art != s.Value).Select(s => $"{s.Key} is drawn as {Things.Picture(s.Key).Art}, and the list says {s.Value}"));
+            // Whoever adds a stone, a seed or a fragment adds it there too.
+            CollectionAssert.IsEmpty(Named().Distinct().Where(id => !shown.ContainsKey(id) && shown.ContainsValue(Things.Picture(id).Art)), "a second thing with a painted picture, and not on the list");
+        }
+
         /// <summary>
         /// Ruling R120, by what is IN the files and not by their names: two names of one file are one picture. Not a family either: five kinds of stones in one gray file were five colors only on pages that asked for the color (T-272).
         /// </summary>
