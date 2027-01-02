@@ -107,12 +107,10 @@ namespace Game.Impact
             over[BandAt].Alpha = over[ShineAt].Alpha = over[PlateAt].Alpha = 0;
         }
 
-        /// <summary>The bar of the name and its lines so much lower. Null: none.</summary>
-        internal static void LowerName(Piece[] over, float? by)
+        /// <summary>Without the bar of the name and its lines.</summary>
+        internal static void NoName(Piece[] over)
         {
-            for (var i = BandAt; i <= PlateAt; i++)
-                if (by is { } units) over[i].Y += units;
-                else over[i].Alpha = 0;
+            for (var i = BandAt; i <= PlateAt; i++) over[i].Alpha = 0;
         }
 
         /// <summary>No white over the whole field here either (see LightLimits).</summary>
@@ -133,6 +131,8 @@ namespace Game.Impact
 
         /// <summary>The panel is there: it lies over a large part of the field.</summary>
         public static bool HasPanel(Piece[] over) => over[PanelAt].Alpha > 0;
+        /// <summary>That of an Arts opens and closes like an eye, and keeps its strength all the while: a slit covers nobody. The others are as high as the field.</summary>
+        public static bool IsPanelOpen(Piece[] over, ActionSlot level) => level != ActionSlot.Arts || over[PanelAt].Height > (PanelTop - PanelFoot) * .95f;
         public static bool HasBand(Piece[] over) => over[BandAt].Alpha > 0;
         public static bool HasFigure(Piece[] over) => over[FirstLayer + 1].Alpha > 0 || over[PaintAt].Alpha > 0;
 

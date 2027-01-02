@@ -112,7 +112,7 @@ namespace Game.Impact.Tests
                 // That of a trueArts is the whole field: who stands there is behind it, and its edge uncovers him again. Without them, the edge ran over an empty place (T-264, both judges).
                 var panel = stage.Show.Over[CutInShow.PanelAt];
                 if (tap == InputAction.TrueArts) Assert.That(panel.Alpha == 1 && panel.Height >= stage.Layout.FieldHeight && panel.X - (panel.Width / 2) < 1, $"picture {k}: the painting covers them");
-                else if (!isNew) foreach (var figure in stage.Fight.Figures) Assert.That(figure.Veil, Is.EqualTo(1f), $"picture {k}: {figure.Id}");
+                else if (!isNew && CutInShow.IsPanelOpen(stage.Show.Over, stage.Show.CutIn.Level)) foreach (var figure in stage.Fight.Figures) Assert.That(figure.Veil, Is.EqualTo(1f), $"picture {k}: {figure.Id}");
             }
             Assert.That(seen, Is.GreaterThan(40));
             Assert.That(burned, Is.GreaterThan(100), "there is fire in this fight");

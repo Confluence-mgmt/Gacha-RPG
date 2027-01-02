@@ -1,5 +1,5 @@
 """The parts GitHub runs side by side are together the whole check (T-151)."""
-import concurrent.futures, hashlib, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
+import concurrent.futures, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -13,7 +13,7 @@ def steps(part):
 # dotnet ends in one of two ways, by how much it is asked to say.
 PASSED = "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3'; echo '     Passed: 3'"
 # What the other commands of the steps say when all is well.
-FINE = PASSED + "; echo 'Ran 3 tests in 0.1s'; echo 'prepare: ok'; echo 'config: ok, version 1'; echo 'balance: ok, 1000 fights'; echo 'tokens_only: ok'; echo 'pictures: ok'"
+FINE = PASSED + "; echo 'Ran 3 tests in 0.1s'; echo 'prepare: ok'; echo 'config: ok, version 1'; echo 'balance: ok, 1000 fights'; echo 'tokens_only: ok'; echo 'pictures: ok'; echo 'Build succeeded.'"
 # How a pretend command ends. What the real dotnet says when no test fits the filter is green for it: it ends with 0. So is a Python file without tests.
 RED = {
     "fails": "echo 'Failed!  - Failed:     1, Passed:     2, Skipped:     0, Total:     3'; exit 1",
@@ -157,9 +157,9 @@ class CheckParts(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/check.yml").read_text()
         jobs = self.jobs()
         self.assertEqual({"part": ["15"], "notes": ["15"], "check": ["5"], "plan": ["5"]}, {name: re.findall(r"timeout-minutes: *(.*)", job) for name, job in jobs.items()})
-        # Reading only. "plan" may also read how other runs ended (T-256).
+        # Reading only. "plan" may also read how other runs ended (T-256), and "check" how long the parts of its own ran.
         self.assertEqual(["\npermissions:\n  contents: read\n"], re.findall(r"\npermissions:.*\n(?: +.*\n)*", workflow))
-        self.assertEqual({"plan": ["    permissions:\n      contents: read\n      actions: read"]},
+        self.assertEqual(dict.fromkeys(("plan", "check"), ["    permissions:\n      contents: read\n      actions: read"]),
                          {name: found for name, job in jobs.items() if (found := [re.sub(r" *#.*", "", one).rstrip() for one in re.findall(r"    permissions:.*\n(?:      .*\n)*", job)])})
         # The cache is the one of client.yml, at the same commit (T-268).
         caches = {f"actions/cache/{what}@caa296126883cff596d87d8935842f9db880ef25" for what in ("restore", "save")}
@@ -199,7 +199,7 @@ class CheckParts(unittest.TestCase):
         self.assertTrue(jobs["plan"].startswith("    if: github.event_name == 'push'\n"))
         for name, job in jobs.items():
             self.assertEqual(1, len(re.findall(r"(?m)^    if:", job)), name)
-            self.assertEqual(3 if name == "part" else 0, len(re.findall(r"(?m)^ {5,}(?:- )?if:", job)), name + ": only the pictures have steps with a condition")
+            self.assertEqual({"part": 3, "check": 1}.get(name, 0), len(re.findall(r"(?m)^ {5,}(?:- )?if:", job)), name + ": only the pictures have steps with a condition, and the word about a red verdict")
         self.assertIn("        run: python3 -I scripts/proof.py need\n", jobs["plan"])
         reads = re.search(r'READ_NOTES = \((.*?)\)', (ROOT / "scripts/proof.py").read_text()).group(1).replace('"', "")
         self.assertIn(f"        reads: [{reads}]\n", jobs["notes"])
@@ -297,10 +297,21 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         self.assertGreater(int(re.search(r"<AssemblySelectLimit>(\d+)<", (project / "nunit.runsettings").read_text()).group(1)), 100_000)
 
     folders = {**{part: ["server/Game.Server.Tests"] for part in cut["40-server"]}, **{part: ["client/Dotnet/Tests"] for part in cut["50-client"]},
-               "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer"],
-               "client-6": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"], "config": ["shared/Game.Config.Tests"]}
+               "config": ["shared/Game.Config.Tests"],
+               "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer", "client/Dotnet/RealServer"],
+               "client-6": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"]}
     # These run whole, and what is said to them besides.
-    whole = {"shared/Game.Config.Tests": [], "client/Dotnet/ServerTests": [], "client/Dotnet/RealServer": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
+    whole = {"shared/Game.Config.Tests": [], "client/Dotnet/ServerTests": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
+
+    # Cut inside one part, into programs side by side: the last takes what the others leave.
+    beside = {"client/Dotnet/RealServer": ["~Game.Client.RealServer.StretchTests.", "!~Game.Client.RealServer.StretchTests."]}
+    of_step = {"server/Game.Server.Tests": "40-server", "client/Dotnet/Tests": "50-client"}
+
+    def test_what_is_cut_inside_a_part_is_whole(self):
+        for folder, ways in self.beside.items():
+            self.assertEqual(sorted(way.replace("!", "") for way in ways[:-1]), sorted(one.replace("!", "") for one in ways[-1].split("&")))
+            self.assertTrue(all(way[0] == "~" for way in ways[:-1]) and all(one.startswith("!~") for one in ways[-1].split("&")))
+            for way in ways[:-1]: self.assertIn(way[1:], tests_in(folder + "/**/*.cs"), "no such class any more")
 
     def test_a_red_run_makes_the_part_red(self):
         for part in self.parts:
@@ -321,8 +332,11 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         for part, folders in self.folders.items():
             asked = [one[1:] for one in pretend(part)[2] if one[:2] == ["dotnet", "test"]]
             self.assertEqual([["test", folder] for folder in folders], [one[:2] for one in asked])
-            for one in asked:
-                step = next((step for step, own in self.cut.items() if part in own and one[1] not in self.whole), None)
+            for folder, ways in self.beside.items():  # side by side, so either may be first
+                mine = [one[2:] for one in asked if one[1] == folder]
+                if mine: self.assertEqual(sorted(["--no-build", "--filter", "FullyQualifiedName" + way] for way in ways), sorted(mine))
+            for one in (one for one in asked if one[1] not in self.beside):
+                step = self.of_step.get(one[1])
                 own = ["--filter", self.filters(step, part)] if step else self.whole[one[1]]
                 self.assertEqual(own, one[2:2 + len(own)])
                 rest = one[2 + len(own):]
@@ -347,7 +361,7 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         self.assertEqual(["matrix.part == 'pictures'", "matrix.part == 'pictures'", keep], re.findall(r"(?m)^        if: (.*)", part))
         self.assertTrue(part.rstrip().endswith("      - name: Run this part of the project check\n        run: bash scripts/check.sh ${{ matrix.part }}"), "no condition at the check itself")
         self.assertIn("    needs: [plan, part, notes]\n    if: always()\n", last)
-        self.assertEqual(1, len(re.findall(r"run:", last)))
+        self.assertEqual(2, len(re.findall(r"run:", last)))  # the verdict, and then a word about it that changes nothing
 
     def test_a_test_that_hangs_is_named(self):
         """T-236: a part said nothing for 15 minutes and was stopped by GitHub. dotnet ends a test that hangs, long before that, and says its name."""
@@ -534,7 +548,7 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
 
     def test_the_last_job_is_red_with_any_part(self):
         """GitHub gives it one word for each job it waits for. Green is: all parts, or what "plan" left out and nothing else."""
-        script = re.sub(r"(?m)^ {10}", "", self.jobs()["check"].split("        run: |\n")[1])
+        script = re.sub(r"(?m)^ {10}", "", self.jobs()["check"].split("        run: |\n")[1].split("\n      #")[0])
         words = ("success", "failure", "cancelled", "skipped", "")
         good = {("success", "nothing", "skipped", "skipped"), ("success", "notes", "skipped", "success")}
         cases = [(plan, need, part, notes) for plan in words for need in ("all", "notes", "nothing", "") for part in words for notes in words]
@@ -548,6 +562,21 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         with concurrent.futures.ThreadPoolExecutor() as many:
             for case, code in zip(cases, many.map(ends, cases)):
                 self.assertEqual(0 if case in good else 1, code, case)
+
+    def test_a_part_that_was_cut_off_is_named(self):
+        """GitHub ends a part after 15 minutes and calls that "cancelled", as when a newer push stops it. On 2 January 2027 somebody looked for a test that fails, and there was none."""
+        limit = int(re.search(r"timeout-minutes: (\d+)", self.jobs()["part"]).group(1))
+        step = self.jobs()["check"].split("      - name: Say which parts were cut off\n")[1]
+        self.assertTrue(step.startswith("        if: failure()\n"), "after the verdict, and only when it is red")
+        ask = re.search(r"--jq '(.+)'", step).group(1)
+        self.assertIn(f">= {limit * 60})", ask); self.assertIn(f"cut off at {limit} minutes", ask)
+        self.assertIn(f"minutes={limit})", re.search(r"(?m)^LIMIT = .*", (ROOT / "scripts/proof.py").read_text()).group())
+        job = lambda name, end, at: {"name": name, "conclusion": end, "started_at": "2027-01-02T10:17:58Z", "completed_at": at}
+        jobs = {"jobs": [job("part config", "cancelled", "2027-01-02T10:33:13Z"), job("part art", "cancelled", "2027-01-02T10:30:00Z"), job("part tools", "failure", "2027-01-02T10:33:13Z"), job("part rules", "success", "2027-01-02T10:33:13Z"),
+                         {"name": "part server-1", "conclusion": "cancelled", "started_at": None, "completed_at": None}]}
+        said = subprocess.run(["jq", "-r", ask], input=json.dumps(jobs), capture_output=True, text=True)
+        self.assertEqual(0, said.returncode, said.stderr)
+        self.assertRegex(said.stdout, r"^::error::part config was cut off at 15 minutes[^\n]*\n$")
 
     def test_the_early_look_names_real_tests(self):
         """T-268: a filter that fits nothing is red by itself, but one that has lost one of its names would not be."""
