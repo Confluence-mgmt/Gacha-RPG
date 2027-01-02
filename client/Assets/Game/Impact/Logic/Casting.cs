@@ -216,6 +216,10 @@ namespace Game.Impact
                 var step = isNew ? float.PositiveInfinity : GlidesOfThem * seconds;
                 figure.StageX += Math.Min(step, Math.Max(-step, x - figure.StageX));
                 figure.StageY += Math.Min(step, Math.Max(-step, y - figure.StageY));
+                // The edge of the glass never passes him: when the camera comes faster than he glides, he goes with it.
+                var (low, high) = Reach(figure, _fight.Place(layout, figure), layout);
+                var sims = Sims(figure, layout);
+                figure.StageX = Math.Max(low - sims, Math.Min(high - sims, figure.StageX));
                 // He walks on in the sim, and here he is where he wanted to be already.
                 var stood = figure.StageX + Sims(figure, layout);
                 figure.StandsStill = !isNew && Math.Abs(stood - seat.Stood) <= Walks * seconds;
@@ -617,11 +621,14 @@ namespace Game.Impact
             return most;
         }
 
-        /// <summary>So far he may be drawn to both sides. An enemy keeps the glass that his blows need (<see cref="Body.Needs"/>), whatever the camera does.</summary>
+        /// <summary>A hard blow pushes the camera nearer by so much in one picture, after all have their places.</summary>
+        private const float AtTheEdge = 24;
+
+        /// <summary>So far he may be drawn to both sides. An enemy keeps the glass that his blows need (<see cref="Body.Needs"/>), and of the field only what the camera shows now.</summary>
         private (float Low, float High) Reach(Figure figure, in FigurePlace place, FieldLayout layout)
         {
             var half = place.Width / 2;
-            var (low, high) = figure.Body.Needs is var (back, front) && back + front > 0 ? (back * FieldLayout.ArtPixel, layout.Width - (front * FieldLayout.ArtPixel)) : (_left + half, _right - half);
+            var (low, high) = figure.Body.Needs is var (back, front) && back + front > 0 ? (Math.Max(0, _left + AtTheEdge) + (back * FieldLayout.ArtPixel), Math.Min(layout.Width, _right - AtTheEdge) - (front * FieldLayout.ArtPixel)) : (_left + half, _right - half);
             return (low, Math.Max(low, Math.Min(high, EndOfTheirs(layout) - Drawn(figure).Right)));
         }
 
