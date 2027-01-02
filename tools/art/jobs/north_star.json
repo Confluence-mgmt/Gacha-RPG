@@ -45,7 +45,7 @@
   "usd": 1.1,
   "usd_why": "All tries of all three cost 1.02. The orchestrator gave 3 dollars with a stop at 2.50: the rest waits for a second round of words, in a reviewed change.",
   "closed": null,
-  "words": {"file": "art-src/looks/words.json", "sha256": "66444e3e0926eb21089423c5d3af62091e6ad3401c744bf0b604f6e3d8770889"},
+  "words": {"file": "art-src/looks/words.json", "sha256": "a1b7feb878063300ed7f62b196b4c025281e401bb3957245e00f54eebf8139bb"},
   "ways": {
    "first": {"model": "blackforestlabs/flux-3.1/text-to-image", "size": "2K", "shape": "4:3", "tries": 3},
    "second": {"model": "bytedance/seedream/v5.5/text-to-image", "size": "2K", "shape": "auto", "tries": 3}
