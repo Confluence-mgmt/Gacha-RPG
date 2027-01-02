@@ -34,6 +34,9 @@ namespace Game.Units
         /// <param name="high">Of the place of one hero, which a finger taps.</param>
         public static TeamStrip At(float top, float feet, float high = 440) => new TeamStrip(top, feet, "top", high);
 
+        /// <summary>It stands on what comes below it, which stands on the foot of the page: the wall takes whatever a taller phone has.</summary>
+        public static TeamStrip StandingOn(float feet, float high) => new TeamStrip(480, feet, "bottom", high);
+
         /// <summary>Under the figures. Arrows and dots of a page with several teams stand there.</summary>
         public float Foot => _feet + 142;
 
@@ -57,7 +60,7 @@ namespace Game.Units
         private Element Light(TeamLife life)
         {
             var high = _feet + OnFloor - _top;
-            return Make.Part("StripLight", "art", _hangs == "bottom" ? "between" : "top", 540 - LightWide / 2 + LightWay * life.Side, _top, LightWide, high, e => e.Art = "strip_light");
+            return Make.Part("StripLight", "art", _hangs == "bottom" ? "tall" : "top", 540 - LightWide / 2 + LightWay * life.Side, _top, LightWide, high, e => e.Art = "strip_light");
         }
 
         private const float LightWide = 1400, LightWay = 420, OnFloor = 150;

@@ -151,7 +151,7 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(("card-element_water", ""), (paper.Now["A"].Picture, paper.Now["A"].Tint));
             Assert.AreEqual("orb_on", paper.Now["A/Orb 1"].Picture);
             Assert.AreEqual("orb", paper.Now["A/Orb 2"].Picture);
-            Assert.AreEqual(new Box(290, 946, 104, 40), live.Pieces.Single(p => p.Id == "A/Level").Box);
+            Assert.AreEqual(new Box(290, 1042, 104, 40), live.Pieces.Single(p => p.Id == "A/Level").Box);
 
             // The light comes up where the row is now, and only what is new is touched when it walks on as it is.
             paper.Hands["A"].Down(300, 1000);

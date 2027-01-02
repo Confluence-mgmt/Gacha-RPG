@@ -20,14 +20,12 @@ namespace Game.Units
         /// <summary>The light goes to the other side and comes back. It only moves and never grows brighter, so nothing here can be one of the flashes that R85 counts.</summary>
         public const float Light = 4800;
 
-        /// <summary>The page goes one step in every third picture. One sees no difference, and two of three pictures make nothing.</summary>
-        private const int Every = 3;
-
         /// <summary>He wants less movement: nobody breathes and the light stands. UnitsFeature asks the settings.</summary>
         public static Func<bool>? Still { get; set; }
 
         private float _time;
-        private int _pictures, _out, _turned;
+        private Beat _beat;
+        private int _out, _turned;
         private bool _calm;
 
         /// <summary>Where the light is, from -1 at the left to 1 at the right.</summary>
@@ -43,7 +41,7 @@ namespace Game.Units
         public bool Tick(float milliseconds)
         {
             _time += milliseconds;
-            if (++_pictures % Every != 0) return false;
+            if (!_beat.Tick(milliseconds)) return false;
             var (calm, before) = (Still?.Invoke() == true, _out);
             if (calm && _calm) return false; // once when it has just been switched, and then no more
             (_calm, _out) = (calm, 0);
