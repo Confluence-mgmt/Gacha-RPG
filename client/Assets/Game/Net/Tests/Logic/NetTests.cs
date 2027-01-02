@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Grpc.Core;
+using MagicOnion;
 using NUnit.Framework;
 
 namespace Game.Net.Tests
@@ -265,35 +267,160 @@ namespace Game.Net.Tests
             foreach (var limit in _server.Limits) Assert.That(limit.TotalSeconds, Is.InRange(5, 10));
         }
 
+        /// <summary>Every call of every service in Game.Contracts, so a new one is here by itself. Login has a way of its own, and the test above.</summary>
+        private static IEnumerable<string> EveryCall() => Services().SelectMany(service => service.GetMethods().Select(call => service.Name + "/" + call.Name)).Where(call => "/" + call != GameConnection.LoginCall);
+
+        private static IEnumerable<Type> Services() => typeof(IAccountService).Assembly.GetTypes().Where(type => type.IsInterface && type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IService<>)));
+
+        [Test]
+        public void AllCallsAreAsked()
+        {
+            CollectionAssert.IsSubsetOf(new[] { "IPrivacyService/GetDeletionWarning", "IPrivacyService/DeleteAccount", "IPrivacyService/GetExportPart", "IPurchasesService/DeliverPurchase", "IPrivacyService/GetPrivacy", "IPlayerService/GetState" }, EveryCall().ToArray());
+            Assert.Greater(EveryCall().Count(), 100);
+        }
+
         /// <summary>
-        /// The same for a question and for a change of somebody who is signed in, also for the two before a deletion: in the tests of the server the warning once got no
-        /// answer for four minutes, with a line that was alive. A player must never wait for that: he is asked whether to try again.
+        /// The same for whatever somebody asks who is signed in. In the tests of the server the warning before a deletion once got no answer for four minutes, over a line that
+        /// was alive. A player must never wait for that: he is asked whether to try again.
         /// </summary>
-        [TestCase("GetDeletionWarning")]
-        [TestCase("GetExportPart")]
-        [TestCase("ExportData")]
-        [TestCase("DeleteAccount")]
-        public async Task SilenceEndsInTimeForEveryCall(string call)
+        [TestCaseSource(nameof(EveryCall))]
+        public async Task SilenceEndsInTimeForEveryCall(string name)
         {
             var clock = TimeSpan.Zero;
-            _server.Silent = limit => clock += limit;
+            _server.Silent = limit => clock += limit == TimeSpan.MaxValue ? TimeSpan.FromDays(1) : limit;
             var phone = _server.Connect(new WaitingRequests(_folder, "1.0", () => _now, _ => { }), () => _now, () => clock);
             await phone.LoginAsync(Secret);
             _server.Limits.Clear();
             for (var i = 0; i < 9; i++) _server.Accidents.Enqueue(FakeServer.Accident.Silence);
-            var privacy = phone.Service<IPrivacyService>();
+            var service = Services().Single(type => name.StartsWith(type.Name + "/", StringComparison.Ordinal));
+            var call = service.GetMethods().Single(method => name == service.Name + "/" + method.Name);
 
-            var fault = await Fault(async () =>
+            var fault = await Fault(() =>
             {
-                if (call == "GetDeletionWarning") await privacy.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.AfterWait });
-                else if (call == "GetExportPart") await privacy.GetExportPart(new GetExportPartRequest { Id = Guid.NewGuid() });
-                else if (call == "ExportData") await privacy.ExportData(new ExportDataRequest { RequestId = Guid.NewGuid() });
-                else await privacy.DeleteAccount(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = DeletionChoice.AfterWait });
+                var client = typeof(GameConnection).GetMethod(nameof(GameConnection.Service))!.MakeGenericMethod(service).Invoke(phone, null);
+                var answer = call.Invoke(client, call.GetParameters().Select(parameter => Something(parameter.ParameterType)).ToArray())!;
+                return (Task)answer.GetType().GetProperty("ResponseAsync")!.GetValue(answer)!;
             });
 
             Assert.AreEqual(ServerFault.NoAnswer, ServerFaults.Of(fault));
             Assert.AreEqual(2, _server.Limits.Count);
             foreach (var limit in _server.Limits) Assert.That(limit.TotalSeconds, Is.InRange(5, 10));
+        }
+
+        private static object? Something(Type type)
+        {
+            var request = type == typeof(string) ? "" : Activator.CreateInstance(type);
+            if (request is IChangeRequest) type.GetProperty(nameof(IChangeRequest.RequestId))!.SetValue(request, Guid.NewGuid());
+            return request;
+        }
+
+        /// <summary>
+        /// A live connection that is never made, with a line that is alive: it ends after one try as well, and what was begun is given up. The questions over it: RoomScreenTests and
+        /// StrangerTests (ASilentServerIsNoEndlessWait).
+        /// </summary>
+        [Test]
+        public async Task ALiveConnectionThatNeverComesEndsInTime()
+        {
+            var (pause, asked) = (new TaskCompletionSource<bool>(), TimeSpan.Zero);
+            var before = Hubs.Pause;
+            Hubs.Pause = time =>
+            {
+                asked = time;
+                return pause.Task;
+            };
+            try
+            {
+                var wire = new NeverConnects(_server);
+                var phone = new GameConnection(wire, new WaitingRequests(_folder, "1.0", () => _now, _ => { }), () => _now);
+                await phone.LoginAsync(Secret);
+                var comes = phone.ConnectAsync<IRoomHub, IRoomHubReceiver>(new NobodyHears());
+                while (asked == TimeSpan.Zero) await Task.Yield();
+                Assert.IsFalse(comes.IsCompleted);
+                pause.SetResult(true);
+                var fault = await Fault(() => comes);
+                Assert.AreEqual((ServerFault.NoAnswer, NetTimes.OneTry), (ServerFaults.Of(fault), asked));
+                Assert.AreSame(wire.GivenUp, await Task.WhenAny(wire.GivenUp, Task.Delay(5000)), "the player has only one connection, this one would stay open");
+            }
+            finally { Hubs.Pause = before; }
+        }
+
+        /// <summary>An answer in time is that answer, a fault is that fault. One that comes too late is told to whoever has to put it away, and a fault that comes too late to nobody.</summary>
+        [Test]
+        public async Task TheFirstOfAnswerAndLimitCounts()
+        {
+            var (pause, before) = (new TaskCompletionSource<bool>(), Hubs.Pause);
+            Hubs.Pause = _ => pause.Task;
+            try
+            {
+                TaskCompletionSource<int> good = new TaskCompletionSource<int>(), bad = new TaskCompletionSource<int>(), late = new TaskCompletionSource<int>();
+                var put = 0;
+                var (first, second) = (Hubs.InTimeAsync(good.Task), Hubs.InTimeAsync(bad.Task));
+                var third = Hubs.InTimeAsync(late.Task, answer =>
+                {
+                    put = answer;
+                    return Task.CompletedTask;
+                });
+                good.SetResult(7);
+                bad.SetException(new InvalidOperationException("ours"));
+                pause.SetResult(true);
+                Assert.AreEqual(7, await first);
+                try
+                {
+                    await second;
+                    Assert.Fail("a fault is no answer");
+                }
+                catch (InvalidOperationException e) { Assert.AreEqual("ours", e.Message); }
+                Assert.AreEqual(ServerFault.NoAnswer, ServerFaults.Of(await Fault(() => third)));
+                late.SetResult(9);
+                Assert.AreEqual(9, put);
+            }
+            finally { Hubs.Pause = before; }
+        }
+
+        /// <summary>Ordinary calls go to the stand-in. A live connection is begun, and then nothing comes of it.</summary>
+        private sealed class NeverConnects : CallInvoker
+        {
+            private readonly CallInvoker _rest;
+
+            public NeverConnects(CallInvoker rest) => _rest = rest;
+
+            private readonly TaskCompletionSource<bool> _givenUp = new TaskCompletionSource<bool>();
+
+            public Task GivenUp => _givenUp.Task;
+
+            public override AsyncDuplexStreamingCall<TRequest, TResponse> AsyncDuplexStreamingCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options)
+            {
+                return new AsyncDuplexStreamingCall<TRequest, TResponse>(new Takes<TRequest>(), new Silent<TResponse>(), new TaskCompletionSource<Metadata>().Task, () => Status.DefaultSuccess, () => new Metadata(), () => _givenUp.TrySetResult(true));
+            }
+
+            public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request) => _rest.AsyncUnaryCall(method, host, options, request);
+            public override TResponse BlockingUnaryCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request) => throw new NotSupportedException();
+            public override AsyncServerStreamingCall<TResponse> AsyncServerStreamingCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request) => throw new NotSupportedException();
+            public override AsyncClientStreamingCall<TRequest, TResponse> AsyncClientStreamingCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options) => throw new NotSupportedException();
+
+            private sealed class Takes<T> : IClientStreamWriter<T>
+            {
+                public WriteOptions? WriteOptions { get; set; }
+                public Task WriteAsync(T message) => Task.CompletedTask;
+                public Task CompleteAsync() => Task.CompletedTask;
+            }
+
+            private sealed class Silent<T> : IAsyncStreamReader<T>
+            {
+                public T Current => throw new InvalidOperationException();
+                public Task<bool> MoveNext(CancellationToken stop) => new TaskCompletionSource<bool>().Task;
+            }
+        }
+
+        private sealed class NobodyHears : IRoomHubReceiver
+        {
+            public void OnRoom(RoomInfo room) { }
+            public void OnFight(RoomFightInfo fight) { }
+            public void OnSteps(RoomSteps steps) { }
+            public void OnResult(RoomResult result) { }
+            public void OnReward(RoomReward reward) { }
+            public void OnPhrase(RoomPhrase phrase) { }
+            public void OnClosed(RoomClosed closed) { }
         }
 
         /// <summary>A dead connection is found out within one try, with time left for a new one. Otherwise each Retry goes into it again.</summary>

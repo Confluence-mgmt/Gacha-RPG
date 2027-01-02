@@ -6,6 +6,7 @@
                                                     and no red one beside it. Lost: GitHub stopped it, so it says nothing, neither good nor bad
   proof.py state <owner/name> <commit> --main       the same for main, where its run may have taken over what was proved before
   proof.py state <owner/name> <commit> --job <name> for a workflow with one job, like remote.yml
+  proof.py cut <owner/name> <commit>                the parts that ran into their time limit, each on a line. GitHub calls them cancelled, like those that a newer push stopped
   proof.py need                                     on GitHub, after a push to main: all | notes | nothing. Any doubt is "all"
   proof.py hide <part>                              on GitHub: takes the notes away from a part that says it does not read them
 
@@ -21,6 +22,7 @@ READ_NOTES = ("rules", "art")  # the parts that run again when only notes change
 EVENTS = ("push", "workflow_dispatch", "schedule")  # each needs the right to write to this repo. A fork has only pull_request
 LOST = ("cancelled", "stale", "skipped", "neutral")  # no verdict: nobody is guilty for it, and it proves nothing
 MAX_AGE = datetime.timedelta(hours=50)  # a full run of main has to be younger than this: one daily run may fail to come, two not
+LIMIT = datetime.timedelta(minutes=15)  # timeout-minutes of a part in check.yml
 DEPTH, ASKS = 60, 40  # how far back, and how many commits GitHub is asked about
 
 
@@ -104,6 +106,13 @@ def state(repo, commit, main=False, job=None):
     return "lost" if runs else "none"
 
 
+def cut(repo, commit):
+    """Nobody is guilty for a part that was cut off, and asking again seldom helps: it is too slow."""
+    when = lambda text: datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    return sorted({job["name"] for run in own_runs(repo, commit) for job in jobs_of(repo, run)
+                   if job["conclusion"] == "cancelled" and job.get("started_at") and job.get("completed_at") and when(job["completed_at"]) - when(job["started_at"]) >= LIMIT})
+
+
 def trouble_on_main(repo):
     """Why nothing may be taken over, or None. The newest whole green run of main has to be young, and no run after it red."""
     runs = api(f"repos/{repo}/actions/workflows/check.yml/runs?branch=main&status=completed&per_page=100")["workflow_runs"]
@@ -142,6 +151,7 @@ def hide(part):
 def main(args):
     if args[:1] == ["state"] and len(args) in (3, 4, 5):
         print(state(args[1], args[2], main=args[3:] == ["--main"], job=args[4] if args[3:4] == ["--job"] else None))
+    elif args[:1] == ["cut"] and len(args) == 3: print("\n".join(cut(args[1], args[2])))
     elif args == ["need"]:
         env = os.environ
         try:
