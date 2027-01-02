@@ -296,6 +296,11 @@ namespace Game.SummonScreens.Tests
                 var at = Enumerable.Range(0, 4).Select(i => one.Place("Stage/All/" + i)).ToArray();
                 foreach (var box in at) Assert.That(Math.Min(box.Width, box.Height), Is.GreaterThanOrEqualTo(124), name + ": a finger");
                 for (var i = 1; i < 4; i++) Assert.That(at[i].X, Is.GreaterThanOrEqualTo(at[i - 1].Right), name);
+                StageFigures.Has = _ => false;
+                one.Pass(100);
+                var painting = one.Place("Stage/Figure");
+                Assert.AreEqual("figure_u01", one.Part("Stage/Figure").Art, name);
+                Assert.That(painting.Y + painting.Height * HeroArt.FootLine, Is.LessThanOrEqualTo(at[0].Y), name + ": the boots of the painting stand over the buttons");
                 for (var i = 0; i < 4; i++)
                 {
                     var (seen, felt) = (at[i], one.Finger("Stage/All/" + i));

@@ -69,6 +69,8 @@ namespace Game.SummonScreens
         public static StageFight? Of(GameConfig config, string unit, MotionSheets sheets, PaintedBook? book, Func<Element, string?> standIn, Action<string> say) =>
             config.Impact is { } rules && config.Tables.UnitTable.TryFindById(unit, out _) && config.Tables.StageTable.TryFindById(FightOrder.TestStage, out _) ? new StageFight(config, rules, unit, sheets, book, standIn, say) : null;
 
+        private (float Wide, float High) _glass;
+
         /// <summary>
         /// So much of the glass lies below the field, behind the buttons of his abilities: the camera comes close, and his feet would be behind them. The place and the dark go on there (FieldLayout.GoesOnBelow).
         /// </summary>
@@ -81,9 +83,9 @@ namespace Game.SummonScreens
         /// <param name="high">Of the glass. The field ends <see cref="BehindTheButtons"/> above its lower edge.</param>
         public bool Fit(float wide, float high)
         {
-            high -= BehindTheButtons;
-            if (wide == Layout.Width && high == Layout.Height - FieldLayout.ControlsHeight) return false;
-            Layout = Field(wide, high);
+            if (_glass == (wide, high)) return false;
+            _glass = (wide, high);
+            Layout = Field(wide, high - BehindTheButtons);
             Bodies.Fit(Layout, 1);
             Show.Fit(Layout);
             return true;

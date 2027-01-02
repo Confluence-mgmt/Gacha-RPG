@@ -383,10 +383,10 @@ namespace Game.SummonScreens
                 var one = moves != null && i < moves.Moves.Length ? moves.Moves[i] : null;
                 var isNow = one != null && _moves.IsNow(moves!, i);
                 var x = 14 + 264 * i;
-                yield return Make.Part(slot + "All/" + i, one != null && there ? "second-button" : "art", "bottom", x + (slot == Old || one != null ? aside : 0), 1374, 260, 126, e =>
+                yield return Make.Part(slot + "All/" + i, one != null && there ? "second-button" : "art", "bottom", x + (slot == Old || one != null ? aside : 0), Bottom - 126, 260, 126, e =>
                 {
                     // The glass lays out once where a finger can go down, when the page is built: so on every page of the stage it is where the buttons of his page will stand. The page that goes takes no taps.
-                    if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { x, 1374f, 260, 126 });
+                    if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { x, Bottom - 126, 260, 126 });
                     if (one == null || !there)
                     {
                         e.Art = "clear";

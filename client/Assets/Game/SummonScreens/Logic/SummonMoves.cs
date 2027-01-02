@@ -14,7 +14,7 @@ namespace Game.SummonScreens
         private const float Frame = 1000f / 24, Away = 3000;
 
         /// <summary>The painting, as drawn on the glass of the pages. Middle and feet.</summary>
-        public const float Middle = 540, Feet = 1478, High = 930, Wide = High * 1050 / 1694;
+        public const float Middle = 540, Feet = 1330, High = 774, Wide = High * 1050 / 1694;
 
         private int _move, _frame;
         private float _since;

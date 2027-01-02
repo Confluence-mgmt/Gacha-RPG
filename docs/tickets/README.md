@@ -276,3 +276,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-270 | The first swipe after the card counts | serial | T-266 | merged |
 | T-271 | The town, and the length of a summon | serial | T-250, T-267 | merged |
 | T-272 | The pages Unity really draws | serial | none | merged |
+| T-276 | The summon page shows him at once, and small finds of the fourth build | serial | none | in flight |
