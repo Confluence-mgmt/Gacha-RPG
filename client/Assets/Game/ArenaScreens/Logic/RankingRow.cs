@@ -138,7 +138,7 @@ namespace Game.ArenaScreens
             return new (string Name, Box Box, Func<MenuDesk, ArenaRankingPlace, bool, Element> Fill)[]
             {
                 ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "name-plate", Tint = "title" } : new Element { Part = "list-row", Means = p.Tag.ToString(), Form = CanLook(p) && !low ? "" : "still", Text = "" }),
-                ("Medal", new Box(84 - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) == null ? "clear" : "disc", Tint = Metal(p.Place) }),
+                ("Medal", new Box(84 - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) != null ? "disc" : low ? "clear" : "shield", Tint = Metal(p.Place) }),
             }
             // The change stands below the place, because it is one of places and not of the rating. Without one the place stands in the middle.
             .Concat(Cells("Place", new Box(8, 6, 152, 64), places, "center", (_, p, __) => Written.Number(p.Place, 1_000_000), (p, moves) => low || !Changed(p, moves) ? middle - 38 : 0, "numberBig", "number", "label", "small"))

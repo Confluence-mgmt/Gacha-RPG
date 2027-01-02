@@ -64,6 +64,7 @@ namespace Game.UiKit.Tests
                     ["window"] = p.Window is { } w ? new JArray(w.X, w.Y, w.Width, w.Height) : null,
                     ["slice"] = new JArray(look.SliceDown(p.Picture), look.Slice(p.Picture)),
                     ["role"] = p.Kind == PieceKind.Word ? Role(look, look.Role(p)) : null,
+                    ["own"] = p.WordColor != "",
                 })),
                 ["layout"] = JObject.Parse(CaptureFile.Write(pieces, look, glass, _ => new Box[0], null, null)),
             }.ToString(Formatting.None));
@@ -81,6 +82,8 @@ namespace Game.UiKit.Tests
             ["outline"] = r.Outline == "" ? "" : look.Color(r.Outline).Hex,
             ["width"] = r.OutlineWidth,
             ["shadow"] = r.ShadowDown,
+            ["slant"] = r.Slant,
+            ["fall"] = r.Fall == "" ? "" : look.Color(r.Fall).Hex,
         };
     }
 }

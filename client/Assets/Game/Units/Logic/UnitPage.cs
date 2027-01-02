@@ -83,7 +83,7 @@ namespace Game.Units
             var (left, top, wide, high) = HeroArt.Stand(unit.Unit, X, Y, Wide, High);
             yield return Make.Part("Picture/" + unit.Id, "art", "between", left, top, wide, high, e => // in the shape of the paintings, and right of the values
             {
-                (e.Means, e.Art, e.Swipe) = (unit.Id.ToString(), Things.Figure(unit.Unit), "Unit");
+                (e.Means, e.Art, e.Swipe, e.Form, e.Icon) = (unit.Id.ToString(), Things.Figure(unit.Unit), "Unit", "lit", Things.ElementOf(Desk.Config, unit.Unit));
                 // Between the arrows, and clear of everything else that a finger may mean.
                 e.HitNumbers = new float[] { 130, 660, 820, 420 };
             });
@@ -96,7 +96,7 @@ namespace Game.Units
             yield return Make.Text("Star/Now", "top", 528, 255, 68, 54, unit.Breaks.ToString(), "onStar", "center");
             yield return Make.Part("Tier", "name-plate", "top", 30, 344, 200, 54, e => (e.Text, e.Role, e.Tint) = (UnitCards.TierName(Desk, unit.Tier), "small", unit.Tier >= (int)Tier.Ascended ? "danger" : "title"));
             if (row != null) yield return Make.Part("Role", "name-plate", "top", 236, 344, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(UnitCards.RoleOf + KitWords.Key(row.Role)), "small", "title"));
-            yield return Make.Text("Level", "top", 46, 416, 220, 62, words.Text(TextIds.Level, ("level", unit.Level)), "section");
+            yield return Make.Text("Level", "top", 46, 416, 220, 62, words.Text(TextIds.Level, ("level", unit.Level)), "count");
             yield return Make.Part("Luck", "name-plate", "top", 236, 420, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.LuckOf, ("luck", unit.Luck)), "small", "title"));
             var values = new (string Name, int? Value, int Boost, int Worn)[]
             {

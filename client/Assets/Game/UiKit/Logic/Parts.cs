@@ -66,6 +66,8 @@ namespace Game.UiKit
         private static void Art(Pen p)
         {
             var b = p.Box;
+            // form lit, icon: the light of this element lies behind it, wider than it is.
+            if (p.E.Form == "lit" && p.E.Icon != null) p.Picture("/Light", new Box(b.MiddleX - b.Height * .62f, b.Y - b.Height * .10f, b.Height * 1.24f, b.Height * 1.24f), "shine", "element_" + p.E.Icon, "art");
             p.Picture("", b, p.E.Art ?? "place", p.E.Tint ?? "", "art", p.E.Form == "cover");
             if (p.Shape is { } element) p.Badge("/Shape", b.Part(b.Width * .54f, b.Height * .54f, b.Width * .46f, b.Height * .46f), element, "mark");
         }
@@ -134,7 +136,7 @@ namespace Game.UiKit
             // The one main call has end pieces of the same metal. They are in its plate, so it never reaches over its place.
             var calls = p.Calls && p.Ready;
             var painted = p.Plate(back ? "back" : calls ? Jewel.Call : plate, tint);
-            var ink = !painted && tint == "main" ? "onMain" : ""; // dark letters on gold
+            var ink = !painted && tint == "main" ? p.InkOf(role) : ""; // dark letters on gold
             var sink = p.State == State.Pressed ? 4 : 0;
             float left = back ? 44 : calls ? p.Ends : 14, right = calls ? p.Ends : e.Text2 != null && (e.Icon == null || p.State == State.Disabled) ? 28 : 14; // a lock sits at that corner
             if (e.Icon != null && !painted)
@@ -606,7 +608,7 @@ namespace Game.UiKit
             for (var i = 0; i < (e.Form == "no-goals" ? 0 : Math.Max(3, e.Icons.Length)); i++)
                 p.Icon("/Goal " + (i + 1), b.Part(b.Width - 322 + i * 56, 30, 50, 50), i < e.Count ? "done" : "open", i < e.Count ? "star" : "faded");
             p.Picture("/Line", b.Part(20, 92, b.Width - 180, 3), "line", "edge", "art");
-            p.Word("/Players", b.Part(28, 100, 180, 44), e.Tag, "label", "left");
+            p.Mark("/Players", b.Part(28, 101, 168, 42), e.Tag, "players");
             for (var i = 0; i < Math.Min(10, e.Max); i++) p.Icon("/Hard " + (i + 1), b.Part(212 + i * 44, 102, 40, 40), "star", "star");
             p.Word("/Words", b.Part(28, 150, b.Width - 350, b.Height - 160), e.Text2, "quiet", "left", lines: true);
             p.Word("/Cost", b.Part(b.Width - 310, 150, 284, b.Height - 160), e.Text3, "label", "right", lines: true);
@@ -681,7 +683,32 @@ namespace Game.UiKit
             p.Word("/Change", b.Part(2 * third + 8, 8, third - 24, b.Height - 16), p.E.Text3, "gain", "right");
         }
 
-        private static void Text(Pen p) => p.Word("", p.Box, p.E.Text, p.E.Role ?? "body", p.E.Align ?? "left", p.E.On);
+        /// <summary>
+        /// Words of the page. The role of a label can have a colored mark behind it. "count" is a label and its number, such as "Battles 3": the mark lies behind the label, and the number stands beside it, large.
+        /// </summary>
+        private static void Text(Pen p)
+        {
+            var (e, b, role) = (p.E, p.Box, p.E.Role ?? "body");
+            var mark = p.MarkOf(role);
+            if (mark == "" || string.IsNullOrEmpty(e.Text) || p.State != State.Normal)
+            {
+                p.Word("", b, e.Text, role, e.Align ?? "left", e.On);
+                return;
+            }
+            var cut = role == "count" ? e.Text!.LastIndexOf(' ') : -1;
+            if (role == "count" && cut < 0)
+            {
+                p.Word("", b, e.Text, "number", e.Align ?? "left");
+                return;
+            }
+            var word = cut < 0 ? e.Text! : e.Text!.Substring(0, cut);
+            float high = Math.Min(b.Height, 44), wide = cut < 0 ? Math.Min(b.Width - 2, 84) : 34 + word.Length * 15.5f, number = cut < 0 ? 0 : 14 + (e.Text!.Length - cut - 1) * 24;
+            var x = e.Align == "right" ? b.Width - wide - number : 0;
+            var plate = b.Part(x, (b.Height - high) / 2, wide, high);
+            p.Picture("/Under", plate, mark, "", "art");
+            p.Word(cut < 0 ? "" : "/Label", plate, word, role);
+            if (cut >= 0) p.Word("", b.Part(x + wide, 0, number, b.Height), e.Text!.Substring(cut + 1), "number", "right");
+        }
 
         private static string ElementTint(Element e) => e.Tint ?? "element_" + (e.Icon ?? "fire");
         private static string Percent(float share) => Number((int)Math.Round(share * 100)) + "%";
@@ -738,6 +765,12 @@ namespace Game.UiKit
 
             /// <summary>Gold has a color of its own, a chest does not need one.</summary>
             public string ColorOf(string icon) => _look.HasColor(icon) ? icon : "sign";
+
+            /// <summary>The color of the words of a plate that is painted in one color for all looks.</summary>
+            public string InkOf(string role) => _look.Role(role).Color;
+
+            /// <summary>The picture behind a word of this role, or "".</summary>
+            public string MarkOf(string role) => _look.Role(role).Mark is { Length: > 0 } mark ? "mark-" + mark : "";
 
             /// <summary>True: the look has painted this plate for the very sign that the part shows, such as button-arena, and the sign with it.</summary>
             /// <summary>So wide is each of the end pieces of the main call, and a little air. Nothing lies on them.</summary>
@@ -802,6 +835,13 @@ namespace Game.UiKit
                     var (picture, tint) = InColor("element_" + element, State == State.Disabled ? "faded" : "element_" + element);
                     _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture, Tint = tint, Counts = counts });
                 }
+            }
+
+            /// <summary>A short label in the middle of its mark, if the look has one for it.</summary>
+            public void Mark(string name, Box box, string? text, string role)
+            {
+                if (!string.IsNullOrEmpty(text) && State != State.Loading && MarkOf(role) is { Length: > 0 } mark) Picture(name + "/Under", box, mark, "", "art");
+                Word(name, box, text, role);
             }
 
             public void Ring(string name, Box box, float share, string tint) =>
