@@ -274,6 +274,51 @@ namespace Game.RoomScreens.Tests
             Assert.IsNotNull(Line.Waits);
         }
 
+        /// <summary>The line is alive and the server answers nothing. After a try he is told, he can go, and when the server answers again he is in the line.</summary>
+        [Test]
+        public void ASilentServerIsNoEndlessWait([Values("on the way in", "the answer to the offer", "other heroes", "he goes")] string when)
+        {
+            var longest = (float)Net.NetTimes.OneTry.TotalMilliseconds + 2000;
+            _rooms.IsMute = false;
+            if (when != "on the way in") Search();
+            if (when == "the answer to the offer") Pass(OfferMs + 200);
+            if (when == "on the way in")
+            {
+                _menu.Desk.Go(RoomPlaces.Room, Giant);
+                Pass(900);
+                _rooms.IsMute = true;
+                Tap("Kind/anyone", 50);
+            }
+            _rooms.IsMute = true;
+            if (when == "the answer to the offer") Tap("Wait", 50);
+            if (when == "he goes")
+            {
+                Tap("Stop", 50);
+                Assert.IsNotInstanceOf<StrangerPage>(_menu.Desk.Page, "he does not wait for that");
+                Pass(longest);
+                _rooms.IsMute = false;
+                Pass(2 * longest);
+                Assert.IsNull(Line.Waits);
+                Assert.IsFalse(Goodbye.IsOpen);
+                NothingPaid();
+                return;
+            }
+            if (when == "other heroes")
+            {
+                Tap("Unit/0");
+                Tap("Unit/0");
+                Tap("Take", 50);
+            }
+            Pass(longest);
+            Says("The connection is gone", "out of the line");
+            Assert.AreEqual("Try now", Text(MenuFrame.Main));
+            _rooms.IsMute = false;
+            Pass(longest + RoomSession.Pauses.Last()); // by itself
+            Says("Looking for players", "After 00:20");
+            Assert.IsNotNull(Line.Waits);
+            NothingPaid();
+        }
+
         /// <summary>Each says what happened and leads on. Nothing was paid in any of them.</summary>
         [Test]
         public void ABadLine([Values("while waiting", "found, the word got lost", "found, no line", "found, too late", "app closed", "app closed too long", "gone when he arrives", "other phone", "update", "switched off", "left too often", "fault")] string what)

@@ -118,6 +118,49 @@ public sealed class ExportTests : IClassFixture<PrivacyServer>
             await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, async () => await who.Privacy.GetExportPart(new() { Id = id, Part = part }));
     }
 
+    /// <summary>
+    /// Years of play: 200,000 lines in the history of the wallet, 60 MB. The app waits 10 seconds for it (NetTimes.OneTry). Measured with 600,000 on an idle machine: 3.7 seconds.
+    /// </summary>
+    [Fact]
+    public async Task ALargeAccountIsReadyBeforeTheAppGivesUp()
+    {
+        using var player = await _privacy.PlayerAsync();
+        await ExecuteAsync(_privacy.Server.Database,
+            """
+            INSERT INTO wallet_ledger (player_id, item, change, balance_after, reason, request_id)
+            SELECT @me, 'item_' || n % 40, 3, n, 'Battles.Finish', gen_random_uuid() FROM generate_series(1, 200000) n
+            """, ("me", player.Id));
+        var time = System.Diagnostics.Stopwatch.StartNew();
+        var info = await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
+        Assert.InRange(time.Elapsed.TotalSeconds, 0, 10);
+        Assert.InRange(info.Bytes, 50_000_000, int.MaxValue);
+        Assert.NotEmpty((await player.Privacy.GetExportPart(new() { Id = info.Id, Part = info.Parts - 1 })).Content);
+    }
+
+    /// <summary>
+    /// The list of all fights gets a row for each fight of everybody and loses none. Who reads all of it for one player is too late one day, for every player at once. So each
+    /// table has an index that finds the rows of one, for the export and for the deletion.
+    /// </summary>
+    [Fact]
+    public async Task NobodyReadsTheRowsOfEverybody()
+    {
+        await using var source = NpgsqlDataSource.Create(_privacy.Server.Database + ";Options=-c enable_seqscan=off"); // small tables are read whole all the same
+        await using var scope = _privacy.Server.Services.CreateAsyncScope();
+        var known = await scope.ServiceProvider.GetRequiredService<PlayerTables>().ReadAsync(sql => source.CreateCommand(sql), default);
+        var whole = new List<string>();
+        foreach (var table in known.Tables)
+            foreach (var also in new[] { false, true })
+            {
+                await using var ask = source.CreateCommand($"EXPLAIN SELECT 1 FROM {table.Name} WHERE {known.RowsOf(table, also)}");
+                ask.Parameters.AddWithValue("me", Guid.NewGuid());
+                await using var row = await ask.ExecuteReaderAsync();
+                while (await row.ReadAsync())
+                    if (row.GetString(0).Contains("Seq Scan", StringComparison.Ordinal)) whole.Add($"{table.Name} WHERE {known.RowsOf(table, also)}: {row.GetString(0).Trim()}");
+            }
+        Assert.True(whole.Count == 0, "No index:\n" + string.Join("\n", whole.Distinct()));
+        Assert.InRange(known.Tables.Count, 50, 1000);
+    }
+
     [Fact]
     public async Task OnceInElevenHoursAndThenItIsGone()
     {
