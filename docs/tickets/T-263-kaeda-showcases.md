@@ -26,13 +26,14 @@
 
 **Notes:** Bought from one place only, and the ledger is pushed after each purchase. Two pull requests: first the opening of the tool, then the pictures. The words are made from the briefs; `art-src/u01/showcase/job.py` shows them. No Blender here, so the poses are cut from `tools/art/mannequin/pictures/kaeda.png`, the picture of the poses the person chose.
 
-**What was bought (1 January 2027):** three tries with Sunburst, 1.0348 dollars held of 2.
+**What was bought (1 January 2027):** four tries with Sunburst, 1.3822 dollars held of 2. All tries of Super Arts are used.
 
 | Picture | Verdict |
 |---|---|
 | `showcase_true_4/level-0-1` | Stands. One blind judge, enlarged: nothing serious in eyes, hands, joints. Small: the first judge saw the sword after hair and coat, two fresh ones on the red field both named it in the first second. Blade and coat are close in colour |
 | `showcase_super_10/level-0-1` | Refused: the rear arm has its elbow right at the cuff, its forearm is far too short |
 | `showcase_super_10/level-0-2` | Refused for the same fault, and for a patch like a bare navel under the buckle. So back to brief and pose: the third try is not spent on the same words |
+| `showcase_super_10/level-0-3` | Stands. New pose and words. Two blind judges: nothing serious; eyes, fingers, thumb, sword and legs sound. Small: the rear forearm still reads a little short, the guard touches the hair at the brow, the waist is narrower and the cuffs are slimmer than in the other two |
 
 **Cause:** in the grey pose the rear forearm is seen at .73 of the upper arm, and the painted cuff hides most of it.
 
@@ -56,4 +57,14 @@ Joined with T-264 on main: the tests say that two steps have a painting, and `Ka
 
 Pictures: `docs/pictures/T-263/`. The glass of the fight is drawn, 1080 x 1483 of a tall phone; the panel below it is not.
 
-**Super Arts:** posed anew in Blender (R122) with new words, in a pull request of its own (413). The last try follows its review.
+**Super Arts in the app:** `bought.py super`. The glow round her flames was painted over blue and stayed behind as mauve smoke; it is taken out as light (`shining`), and the test plants that fault too. The whole sword is on the glass from pommel to tip on every screen, and her lower edge lies behind the bar.
+
+| The three in the fight, one fresh judge, in mixed order | |
+|---|---|
+| Same person | Yes, at once |
+| From calm to strong | Arts, True Arts, Super Arts; 95% sure of the strongest |
+| Super Arts on a small phone, another judge | The burning sword in the first second |
+
+Also said: the name "White Blade" beside an orange fire, few flecks below the bar, the aura a little like a sticker. These are names and effects of Impact, for all heroes.
+
+Pictures: `fight-three-steps.jpg`, `super-in-the-fight-tall.jpg`, `super-moments-and-screens.jpg`, `super-cut-light-and-dark.jpg`.
