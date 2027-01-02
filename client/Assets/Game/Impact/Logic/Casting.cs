@@ -37,7 +37,7 @@ namespace Game.Impact
 
         /// <summary>
         /// The places of the party, from the right edge of what is seen and up from the lower edge of the band: two behind and two before them, each on a depth of his own, and they are the same while they wait, while an Arts strikes
-        /// and afterwards (T-264). Until then all of them walked to other places for each Arts, and on the way one hid the other for up to half a second and more: in 128 chains with teams by the dice 16.1 s together, and now 1.3 s. Who
+        /// and afterwards (T-264). Until then all of them walked to other places for each Arts, and on the way one hid the other for up to half a second and more: in 128 chains with teams by the dice 16.1 s together, and now 1.1 s. Who
         /// strikes near goes from there to the enemy and comes back; who strikes from afar stays. When the camera is near there is less room, and they move together.
         /// </summary>
         private static readonly (float X, float Up)[] Places = { (110, 80), (160, 340), (500, 250), (330, 560) };
@@ -283,6 +283,8 @@ namespace Game.Impact
             var step = seat.HasPlace ? StepsBack * seconds : float.PositiveInfinity; // the camera comes near, and he stays on the glass
             (seat.X, seat.Y) = (seat.HasPlace ? seat.X + Within(x - seat.X, step) : x, seat.HasPlace ? seat.Y + Within(y - seat.Y, step) : y);
             if (!hasWays) seat.X = Math.Min(seat.X, Math.Min(layout.Width, _right) - RoomBehind(figure)); // the camera can come near in one picture, and he with it
+            // Her run-up was reckoned from where the sim has her, and with it she stood half off the glass for the first picture of a fight.
+            if (hasWays && !seat.HasPlace) figure.RunUp = 0;
             seat.HasPlace = true;
             figure.StandsStill = true;
             if (hasWays)
@@ -338,6 +340,14 @@ namespace Game.Impact
                     seat.IsBack = back < behind;
                     (seat.Row, seat.Rows) = seat.IsBack ? (back++, behind) : (before++, heroes - behind);
                 }
+            // The broader one of the two before them stands farther from the enemy: his shield hid the boss.
+            if (_isHers) return;
+            int first = -1, second = -1;
+            for (var i = 0; i < _seats.Length; i++)
+                if (!figures[i].IsEnemy && !_seats[i].IsBack)
+                    if (_seats[i].Row == 0) first = i;
+                    else if (_seats[i].Row == 1) second = i;
+            if (second >= 0 && figures[first].Body.Frame > figures[second].Body.Frame) (_seats[first].Row, _seats[second].Row) = (1, 0);
         }
 
         private float _besideTheLine = 250;
