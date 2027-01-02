@@ -448,7 +448,7 @@ namespace Game.Results.Tests
                 order = o;
                 return true;
             };
-            var ids = new[] { "enhance_small", "xp_fire", "eq_yoke_hammer", "stone_magic", "boost_hp", "giant_fire_fragment", "eq_warding_bell", "xp_big" };
+            var ids = new[] { "enhance_small", "xp_fire", "eq_worn_storm_glass", "stone_magic", "boost_hp", "giant_fire_fragment", "eq_polished_warding_bell", "xp_big" };
             void Play(int number)
             {
                 calls.Also = reply => reply.Sold = new Contracts.AutoSold { Items = new[] { new Contracts.AutoSoldLine { Count = 1 } }, Gold = 300 };
@@ -487,6 +487,7 @@ namespace Game.Results.Tests
             menu.WritePieces("Results-sum-early", name); // the numbers run up and the things land
             menu.Pass(2000);
             menu.WritePieces("Results-sum", name);
+            CollectionAssert.IsSubsetOf(new[] { "item_worn_storm_glass", "item_polished_warding_bell" }, menu.Pieces.Where(p => p.Id.StartsWith("Thing/", StringComparison.Ordinal)).Select(p => p.Picture), "each as itself (T-283)");
             Assert.IsTrue(menu.Desk.Page is SumPage);
             Assert.IsTrue(menu.Has("Thing/8") && menu.Has("Sold"));
             Assert.Less(menu.Place("Page").Bottom + 24, menu.Place("Ok").Y, "ten kinds find room on " + name);

@@ -50,6 +50,9 @@ namespace Game.ShopScreens
 
         public static string Tint(string id) => Things.Tint(id);
 
+        /// <summary>Itself, or its sign. A hero that is not painted yet is a shadow here, as on his card.</summary>
+        public static (string Art, string? Tint) Picture(string id) => Things.IsUnit(id) ? (Things.Face(id), (string?)null) : id == ShopsItems.UnitPlaces || id == ShopsItems.ItemPlaces ? ("icon_" + Icon(id), Tint(id)) : Things.Picture(id);
+
         /// <summary>The thing in a square.</summary>
         public static IEnumerable<Element> Parts(string name, string at, float x, float y, float size, string id, bool dull = false)
         {
@@ -57,8 +60,8 @@ namespace Game.ShopScreens
             if (size > 100 && Things.IsUnit(id)) yield return Make.Part(name + "/Frame", "art", at, x - 8, y - 8, size + 16, size + 16, e => (e.Art, e.Tint) = ("card", "edge"));
             yield return Make.Part(name, "art", at, x, y, size, size, e =>
             {
-                if (Things.IsUnit(id)) (e.Art, e.Tint) = (Things.Face(id), dull ? "off" : null);
-                else (e.Art, e.Tint) = ("icon_" + Icon(id), dull ? "off" : Tint(id));
+                (e.Art, e.Tint) = Picture(id);
+                if (dull) e.Tint = "off";
             });
         }
     }

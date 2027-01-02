@@ -52,7 +52,7 @@ namespace Game.SummonScreens
                 yield return Make.Part(Card + item.Id, element == "neutral" ? "item-card" : "unit-card", "list", x + 40, y, 220, 220, e =>
                 {
                     (e.Means, e.Tint) = (item.Id, Reveal.TintOf(tier));
-                    if (element == "neutral") e.Icon = Things.Icon(item.Id);
+                    if (element == "neutral") Things.Show(Desk.Config, e, item.Id);
                     else (e.Icon, e.Art) = (element, Things.Face(item.Id));
                     if (_chosen == item.Id) e.State = State.Selected;
                 });
