@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
 part=${1:-all}
-case $part in all | rules | config | tools | balance | art | client-1 | client-2 | client-3 | client-4 | client-5 | client-6 | client-7 | client-8 | client-9 | client-10 | server-1 | server-2 | server-3 | server-4 | server-5 | server-6 | server-7 | server-8) ;; *) echo "check: FAILED (no part is called '$part')"; exit 2 ;; esac
+case $part in all | rules | config | tools | balance | art | client-1 | client-2 | client-3 | client-4 | client-5 | client-6 | client-7 | client-8 | client-9 | client-10 | client-11 | server-1 | server-2 | server-3 | server-4 | server-5 | server-6 | server-7 | server-8) ;; *) echo "check: FAILED (no part is called '$part')"; exit 2 ;; esac
 steps=0
 if [ "${2:-}" != --list ] && { [ "$part" = all ] || [ "$part" = rules ]; }; then
   echo "== project rules (tickets, rulings, secrets)"
@@ -25,7 +25,7 @@ for step in scripts/check.d/[0-9]*.sh; do
     scripts/check.d/[123]*) owner=rules ;;
     scripts/check.d/40-server.sh) owner=server-1:server-2:server-3:server-4:server-5:server-6:server-7:server-8 ;;
     scripts/check.d/45-client-server.sh) owner=client-5 ;; # it builds the server
-    scripts/check.d/50-client.sh) owner=client-1:client-2:client-3:client-4:client-6:client-7:client-8:client-9:client-10:config ;; # in config those that look at pictures
+    scripts/check.d/50-client.sh) owner=client-1:client-2:client-3:client-4:client-6:client-7:client-8:client-9:client-10:client-11:config ;; # in config those that look at pictures
     scripts/check.d/60-art.sh) owner=art ;;
     scripts/check.d/65-economy.sh) owner=client-6 ;; # up to two and a half minutes
     scripts/check.d/69-poses.sh) owner=config ;; # it needs the pictures too

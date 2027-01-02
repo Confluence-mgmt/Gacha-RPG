@@ -54,6 +54,7 @@ namespace Game.BattleView
             _pixels = new Material(Resources.Load<Shader>("Figures"));
             _shown = new Shown[fight.Figures.Count];
             for (var i = 0; i < _shown.Length; i++) _shown[i] = new Shown(fight, fight.Figures[i], hasCaptain, pictures, _pixels, _root);
+            foreach (var figure in fight.Figures) figure.Veiled += DrawAgain;
             for (var i = 0; i < _hits.Length; i++) _hits[i] = (pictures.Put("Hit", _root, pictures.Dot, Hits), pictures.Put("Line", _root, pictures.Bar, Hits));
         }
 
@@ -98,8 +99,14 @@ namespace Game.BattleView
 
         public void Dispose()
         {
+            foreach (var figure in _fight.Figures) figure.Veiled -= DrawAgain;
             _pictures.Dispose();
             UnityEngine.Object.Destroy(_pixels);
+        }
+
+        private void DrawAgain(Figure figure)
+        {
+            if (_layout != null) Draw(_shown[figure.Unit.Index], _fight.Clock.Time);
         }
 
         private void Draw(Shown one, double time)
@@ -114,24 +121,24 @@ namespace Game.BattleView
             var withBar = visible && WithPlainSigns && figure.Unit.Alive;
             one.Light.enabled = withLight;
             one.BarBack.enabled = one.BarFill.enabled = withBar;
-            if (!visible && !withLight)
-            {
-                one.Shadow.enabled = false;
-                return;
-            }
-
             // The party walks in from its own side. Only here: whoever asks Fight.Place gets where it really stands.
             var place = _fight.Place(_layout, figure);
             var (feetX, feetY) = FieldLayout.OnPixels(place.X + figure.AsideX + (withLight ? WalkIn * (1 - arrival) * (1 - arrival) : 0), place.FeetY + figure.AsideY, _camera.pixelHeight / _layout.Height);
             var feet = At(feetX, feetY);
             one.Holder.localPosition = feet;
             one.Holder.localScale = new Vector3(place.Flipped ? -place.Scale : place.Scale, place.Scale, 1);
+            one.Shadow.transform.localPosition = feet;
+            // He is where he stands also while nobody sees him: behind a cut-in he kept the place of before.
+            if (!visible && !withLight)
+            {
+                one.Shadow.enabled = false;
+                return;
+            }
             var (pose, ticks) = figure.ShownAt(late);
             one.Look.Show(new FigureShot(withLight ? Pose.Move : pose, ticks, figure.IsHelpless, opacity, place.Sorting));
 
             var (shadowWide, shadowHigh, dark) = PlaceView.ShadowOf(place, opacity, one.Look is IOwnShadow);
             one.Shadow.enabled = dark > 0;
-            one.Shadow.transform.localPosition = feet;
             one.Shadow.transform.localScale = Size(shadowWide, shadowHigh);
             one.Shadow.color = new Color(0, 0, 0, dark);
             if (withLight)

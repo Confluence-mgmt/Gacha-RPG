@@ -35,7 +35,7 @@ namespace Game.Quests
 
         /// <summary>The picture begins under the top bar, and the rows stand so far below it.</summary>
         private const float PictureTop = 330, Gap = 22;
-        private protected const float MostPicture = 640;
+        private protected float MostPicture => LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null ? 640 : 800; // no banner stands under them: more of the place (T-280)
 
         /// <summary>Where the first row begins: lower while there are so few that the page would end in nothing. The rest of the room makes the rows higher (MostStretch).</summary>
         private float First

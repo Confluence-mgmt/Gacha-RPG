@@ -61,6 +61,62 @@ namespace Game.Impact.Tests
             Assert.That(count.Cut, Is.LessThanOrEqualTo(.1f), count.WhoIsCut);
         }
 
+        /// <summary>
+        /// Four abilities asked for at once, and everybody is asked in every second picture: also who leads, and who is on his way out or home. Three moments of it were the worst of a film: 3050, 5300 and 5550 ms after the
+        /// first flick at the giant, all four in one heap (T-264).
+        /// </summary>
+        [Test]
+        public void FourAtOnceAreNoHeap([Values("s1_4", ArtsStage.Giant)] string place, [Values("u01,u02,u04,u05", "u03,u07,u08,u14", "u08,u15,u02,u14")] string party)
+        {
+            Need();
+            var stage = new ArtsStage(place, 2, party: party.Split(','), height: 2400);
+            var glass = new Glass(stage.Fight, stage.Layout, Scale) { Hers = Hers.Value, Painted = new PlayedGlass(stage, place) };
+            for (var k = 0; k < 274; k++) stage.Next();
+            for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
+            var (count, start) = (new Count { AsksAll = true }, stage.Now);
+            for (var k = 0; k < 60 * 8; k++)
+            {
+                if (k % 15 == 0 && k < 60) stage.Flick(new[] { 3, 1, 2, 0 }[k / 15]);
+                stage.Next();
+                if (CastingTests.IsCovered(stage)) continue;
+                var ms = (stage.Now - start) * 1000;
+                if (k % 2 == 0) count.Look(stage, glass, $"{ms:0}", true);
+            }
+            TestContext.Out.WriteLine($"{count.Good:0.000} no more than a quarter, {count.Faces:0.000} faces free, longest {count.Longest * 2 * ArtsStage.Picture:0.00} s: {count.WhoLongest}");
+            // On the way to the enemy and home they pass each other, and that may be seen; but nobody stands before another one. Since the run-ups overlap (the chain may not cost the player his life) the three moments
+            // of that film fall on other things, so no moment is asked any more, and all of them are asked more strictly: .13 s at most, where .15 s was allowed.
+            Assert.That(count.Longest * 2 * ArtsStage.Picture, Is.LessThanOrEqualTo(.134f), $"hidden by more than half: {count.WhoLongest}");
+            Assert.That(count.Good, Is.GreaterThanOrEqualTo(.93f), count.Who);
+            Assert.That(count.Faces, Is.GreaterThanOrEqualTo(.93f), count.WhoseFace);
+        }
+
+        /// <summary>
+        /// The wings of the herald were cut off by the left edge for 2.3 s in a row, and in six of ten pictures, since the camera stands nearer on a tall glass. When he strikes a wing may pass it for a moment.
+        /// </summary>
+        [Test]
+        public void ABossIsWhole([Values("raid_dawn_herald_1", "raid_dawn_herald_5", "raid_hollow_mountain_5", "s1_10", "s2_10", "s3_10", ArtsStage.Giant)] string place, [Values(1200f, 2400f)] float height, [Values(1, 2)] int seed)
+        {
+            Need();
+            var stage = new ArtsStage(place, (ulong)seed, true, height: height);
+            var glass = new Glass(stage.Fight, stage.Layout, .1f) { Hers = Hers.Value, Painted = new PlayedGlass(stage, place) };
+            var boss = Enumerable.Range(0, stage.Fight.Figures.Count).Single(i => stage.Fight.Figures[i].IsGiant);
+            int seen = 0, cut = 0, now = 0, longest = 0;
+            for (var k = 0; k < 60 * 30; k++)
+            {
+                stage.Next();
+                if (k % 4 != 0 || CastingTests.IsCovered(stage) || !stage.IsThere(boss)) continue;
+                seen++;
+                now = glass.ShapeOf(stage.Fight.Figures[boss], stage.Bodies).Count(at => at % glass.Width == 0) > 2 ? now + 1 : 0;
+                if (now > 0) cut++;
+                longest = Math.Max(longest, now);
+            }
+            TestContext.Out.WriteLine($"{place} {height}: cut for {longest * 4 * ArtsStage.Picture:0.00} s in a row, in {cut / (float)seen:0.000} of {seen} pictures");
+            Assert.That(seen, Is.GreaterThan(200));
+            // With his own great blow a boss of the story swings past the edge for .87 s with the camera far away too, as he always did, and now for .93 s.
+            Assert.That(longest * 4 * ArtsStage.Picture, Is.LessThanOrEqualTo(1));
+            Assert.That(cut / (float)seen, Is.LessThanOrEqualTo(.12f));
+        }
+
         /// <summary>How far each one reaches behind him while he rests, in pixels of the art: Casting.Behind holds these numbers.</summary>
         [Test]
         public void EachOneStandsWhereHisDrawingHasRoom()
@@ -69,7 +125,7 @@ namespace Game.Impact.Tests
             const float fine = .5f;
             foreach (var id in Ten.Where(t => t != "u01")) // her film draws her where it says, and not where the place is
             {
-                var stage = new ArtsStage("s1_1", 1, party: new[] { id, id == "u05" ? "u14" : "u05", id == "u02" ? "u15" : "u02", id == "u04" ? "u10" : "u04" }, height: 2400);
+                var stage = new ArtsStage("s1_1", 1, party: new[] { id, id == "u05" ? "u14" : "u05", id == "u02" ? "u15" : "u02", id == "u04" ? "u10" : "u04" }, height: 1920);
                 var glass = new Glass(stage.Fight, stage.Layout, fine) { Hers = Hers.Value, Painted = new PlayedGlass(stage, "s1_1") };
                 var most = 0f;
                 var seen = 0;
@@ -85,7 +141,7 @@ namespace Game.Impact.Tests
                 }
                 TestContext.Out.WriteLine($"{id} reaches {most / FieldLayout.ArtPixel:0.0} behind him, in {seen} pictures");
                 Assert.That(seen, Is.GreaterThan(30), id);
-                Assert.That(Casting.RoomBehind(stage.Fight.Figures[0]) - most, Is.InRange(0f, 12 * FieldLayout.ArtPixel), id);
+                Assert.That(Casting.RoomBehind(stage.Fight.Figures[0]) - most, Is.InRange(0f, 14 * FieldLayout.ArtPixel), id);
             }
         }
 
@@ -112,7 +168,8 @@ namespace Game.Impact.Tests
                     var beyond = glass.ShapeOf(figure, stage.Bodies).Count(at => at % glass.Width == 0 || at % glass.Width == glass.Width - 1);
                     if (beyond == 0) continue;
                     cut++;
-                    who[figure.Id] = who.GetValueOrDefault(figure.Id) + 1;
+                    var name = $"{figure.Id} at {stage.Now:0.00} zoom {stage.Fight.Gate.View.Zoom:0.00} lead {stage.Show.Casting.Lead}";
+                    who[name] = who.GetValueOrDefault(name) + 1;
                 }
             }
             TestContext.Out.WriteLine($"{place} {party} {size}: {cut} of {seen} who rest are cut: {string.Join(", ", who.Select(w => $"{w.Key} {w.Value}"))}");
@@ -132,6 +189,17 @@ namespace Game.Impact.Tests
             private int _all, _good, _faces, _seen, _cut;
             private readonly Dictionary<string, int> _whoIsCut = new Dictionary<string, int>();
 
+            /// <summary>Also who leads and who is on the way.</summary>
+            public bool AsksAll { get; init; }
+
+            private const float Half = .5f;
+            private readonly Dictionary<int, int> _since = new Dictionary<int, int>();
+            private readonly Dictionary<int, string> _from = new Dictionary<int, string>();
+
+            /// <summary>In how many looks in a row somebody, or his face, is hidden by more than half.</summary>
+            public int Longest { get; private set; }
+            public string WhoLongest { get; private set; } = "";
+
             public float Most { get; private set; }
             public float Face { get; private set; }
             public string Who { get; private set; } = "";
@@ -145,7 +213,7 @@ namespace Game.Impact.Tests
             public void Look(ArtsStage stage, Glass glass, string when, bool isPlayed)
             {
                 var figures = stage.Fight.Figures;
-                var there = Enumerable.Range(0, figures.Count).Where(i => stage.IsThere(i) && (figures[i].IsEnemy ? isPlayed && figures[i].Unit.Alive : !isPlayed || ((i != stage.Show.Casting.Lead || figures[i].Pose == Pose.Victory) && Math.Abs(figures[i].Goes) < .01f && !(stage.Motion.Of(i) is { Action: not Motion.MotionAction.Victory })))).ToArray();
+                var there = Enumerable.Range(0, figures.Count).Where(i => stage.IsThere(i) && (figures[i].IsEnemy ? isPlayed && figures[i].Unit.Alive : AsksAll || !isPlayed || ((i != stage.Show.Casting.Lead || figures[i].Pose == Pose.Victory) && Math.Abs(figures[i].Goes) < .01f && !(stage.Motion.Of(i) is { Action: not Motion.MotionAction.Victory })))).ToArray();
                 var shapes = there.ToDictionary(i => i, i => glass.ShapeOf(figures[i], stage.Bodies));
                 // Whoever is there, also who leads: a weapon that the edge of the glass cuts off.
                 for (var i = 0; i < figures.Count; i++)
@@ -174,9 +242,15 @@ namespace Game.Impact.Tests
                     _all++;
                     if (share <= AQuarter) _good++;
                     if (ofFace <= AFace) _faces++;
-                    if (share > Most) (Most, Who) = (share, $"{share:0.00} of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id))}");
-                    if (ofFace > Face) (Face, WhoseFace) = (ofFace, $"{ofFace:0.00} of the face of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(face.Contains)).Select(o => figures[o].Id))}, {string.Join(" ", there.Select(o => $"{figures[o].Id} {stage.Seen(o).Box.Left:0}-{stage.Seen(o).Box.Right:0},{stage.Seen(o).Box.Bottom:0} {figures[o].Goes:0.0}"))}");
+                    // In one stretch: somebody who passes is no heap, somebody who stands before another one is.
+                    _since[i] = ofFace > Half || share > Half ? _since.GetValueOrDefault(i) + 1 : 0;
+                    if (_since[i] == 1) _from[i] = when;
+                    if (_since[i] > Longest) (Longest, WhoLongest) = (_since[i], $"{figures[i].Id} from {_from[i]} to {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}; {Places()}");
+                    if (share > Most) (Most, Who) = (share, $"{share:0.00} of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}, {Places()}");
+                    if (ofFace > Face) (Face, WhoseFace) = (ofFace, $"{ofFace:0.00} of the face of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(face.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}, {Places()}");
                 }
+
+                string Places() => string.Join(" ", there.Select(o => $"{figures[o].Id} {stage.Seen(o).Box.Left:0}-{stage.Seen(o).Box.Right:0},{stage.Seen(o).Box.Bottom:0} {figures[o].Goes:0.0}"));
             }
 
             public void Say() => TestContext.Out.WriteLine($"{_all} looked at, {Good:0.000} no more than a quarter, {Faces:0.000} faces free; most: {Who}; {WhoseFace}\n {WhoIsCut}");

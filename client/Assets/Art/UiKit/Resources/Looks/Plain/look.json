@@ -14,6 +14,18 @@
     "alpha": 0.78
    }
   },
+  "free": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0353,
+     0.0275,
+     0.0235
+    ],
+    "hex": "#090706",
+    "alpha": 0.34
+   }
+  },
   "night": {
    "$value": {
     "colorSpace": "srgb",
