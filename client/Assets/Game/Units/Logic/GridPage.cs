@@ -24,9 +24,6 @@ namespace Game.Units
         /// <summary>Filter and order. A list to choose something from may have neither.</summary>
         protected virtual bool HasFilter => true;
 
-        /// <summary>The place of Home behind the cards: on a ground without light they looked like lamps in a cellar (T-245).</summary>
-        public override string? Ground => BrightGround;
-
         /// <summary>The two rows of the panel: what stands before them, and the buttons. The first one of each is All.</summary>
         protected abstract (string Name, string[] Choices)[] Rows { get; }
 

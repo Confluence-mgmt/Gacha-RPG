@@ -49,9 +49,6 @@ namespace Game.Units
     /// </summary>
     public sealed class MaterialPage : MenuPage
     {
-        /// <summary>As behind the other lists of units and items.</summary>
-        public override string? Ground => BrightGround;
-
         private readonly string _title, _nothing;
         private readonly Material[] _things;
         private readonly int _places;

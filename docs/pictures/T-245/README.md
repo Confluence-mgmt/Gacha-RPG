@@ -24,7 +24,7 @@ Most of it is the soft light that goes over the wall, and the four figures are a
 `hero.jpg`, `hero-shield.jpg`, `list.jpg`, `columns.jpg`, `break.jpg`, `evolve.jpg`: small phone, tall phone, tablet, and of each before (left, main `f97274ae`) and after (right). On `break.jpg` the silhouette before is
 only the old sample, which showed a hero who is not drawn.
 
-A fresh blind judge saw ten pairs in changed order and chose the new one in all ten, five times "very clear". Marks before 3 to 6, after 6 to 8. What the judge still finds: the place of Home is loud behind the lists, and on a tall phone
+A fresh blind judge saw ten pairs in changed order and chose the new one in all ten, five times "very clear". Marks before 3 to 6, after 6 to 8. The judge saw the unit list before the place of Home and found it loud there; it has its quiet ground again (T-206: only places are bright), and how bright that is belongs to T-273. What the judge still finds: on a tall phone
 the figures are small for their stage.
 
 Share of points darker than 40 (goal: under 45 %) and mean brightness (goal: over 60), tall / small / tablet:
@@ -32,7 +32,7 @@ Share of points darker than 40 (goal: under 45 %) and mean brightness (goal: ove
 | Page | before | after |
 |---|---|---|
 | One hero (Kaeda) | 76 / 78 / 83 %, 43 / 42 / 35 | 50 / 53 / 46 %, 62 / 59 / 60 |
-| Unit list | 62 / 62 / 70 %, 53 / 51 / 43 | 41 / 38 / 34 %, 66 / 66 / 67 |
+| Unit list | 62 / 62 / 70 %, 53 / 51 / 43 | 61 / 62 / 70 %, 53 / 50 / 43 |
 | Four columns | 65 / 57 / 63 %, 53 / 60 / 53 | 53 / 53 / 59 %, 64 / 63 / 56 |
 | Limit break | 63 / 59 / 64 %, 51 / 56 / 50 | 65 / 59 / 64 %, 50 / 56 / 50 |
 

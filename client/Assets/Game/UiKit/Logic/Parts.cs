@@ -282,7 +282,7 @@ namespace Game.UiKit
             var e = p.E;
             var b = p.Box;
             var dull = e.Tint == "off";
-            p.MarksFrom = b.Height - 94;
+            p.MarksFrom = b.Height - 98;
             p.Plate("card", dull ? "off" : ElementTint(e));
             p.Picture("/Face", b.Grown(-10), e.Art ?? "face", dull ? "off" : "", "art"); // square like the card: one that covers would be built again when the row walks
             p.Picture("/Band", b.Part(10, b.Height - 50, b.Width - 20, 40), "band", "shade", "box");
