@@ -243,6 +243,24 @@ namespace Game.BattleView.Tests
             StringAssert.Contains("StageCard.SecondsFor(order)", File.ReadAllText(Path.Combine(Repo(), "client/Assets/Game/BattleView/BattleScreen.cs")));
         }
 
+        /// <summary>
+        /// A pale grey flash at the start of every fight (T-264): the stage was made, the card began to go, and only the next picture drew the stage. So: first its size, then whoever waited for the fight,
+        /// then it is drawn, and then the card goes, all in one picture, for nothing in between waits. What the glass shows is asked by NoPictureIsPaleWhenTheFightBegins, which needs Unity.
+        /// </summary>
+        [Test]
+        public void TheStageIsDrawnBeforeTheCardGoes()
+        {
+            var all = File.ReadAllText(Path.Combine(Repo(), "client/Assets/Game/BattleView/BattleScreen.cs")).Replace("\r", "");
+            var from = all.IndexOf("_stage = new BattleStage(", StringComparison.Ordinal);
+            var until = all.IndexOf("TakeTheCard();", from, StringComparison.Ordinal);
+            Assert.IsTrue(from > 0 && until > from);
+            var between = all.Substring(from, until - from);
+            var steps = new[] { "_session.Bring(fight);", "Fit(true);", "_whenReady?.Invoke();", "\n            _stage.Draw();" }.Select(step => between.IndexOf(step, StringComparison.Ordinal)).ToArray();
+            Assert.IsTrue(steps.All(at => at > 0), "one of them is missing: " + string.Join(", ", steps));
+            CollectionAssert.AreEqual(steps.OrderBy(at => at).ToArray(), steps);
+            StringAssert.DoesNotContain("await ", between, "the picture in between would show it undrawn");
+        }
+
         /// <summary>Whoever has no shadow seems to float: each figure has one around its feet, as wide as himself, but who is not there or draws his own.</summary>
         [Test]
         public void EverybodyHasAShadow()
