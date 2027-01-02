@@ -36,13 +36,13 @@
 
 **Cause:** in the grey pose the rear forearm is seen at .73 of the upper arm, and the painted cuff hides most of it.
 
-**True Arts in the app (ready but for the joining):** `art-src/u01/showcase/bought.py true` does all of it, without a model:
+**True Arts in the app:** `art-src/u01/showcase/bought.py true` does all of it, without a model:
 - cuts her off the blue and ends the coat, which flew out of the painting, in a drawn hem
 - lays our own light over the blade as a layer of its own: an even glow through the shell, bright edges, shade beside it
 - sets her smaller with clear room below, for since T-264 the name lies on a closed bar that hid the blade
 - writes the lines in `showcase.json` and the record
 
-`test_bought_showcases.py` holds R120: no blue on the outline, no light with an edge or steps. Joined with PR 385 (ae47631d) and the patch below, 396 tests of the cut-ins pass.
+`test_bought_showcases.py` holds R120: no blue on the outline, no light with an edge or steps. Checked on the code of T-264.
 
 | First glance at the game picture, two fresh judges each | The sword in the first second |
 |---|---|
@@ -52,8 +52,8 @@
 
 Still said by judges: the even glow round her looks a little like a sticker (that is the aura of all heroes, in Impact); guard, pommel and the two gold bands of the sword differ from the Arts picture; the name "Out of the Shell" is not explained by the picture. One of the ten judges of this painting was loosely reminded of a character of another game, the others named none.
 
-Left for after PR 385: `git apply art-src/u01/showcase/next/impact-tests.patch` (which steps have a painting, and `KaedaEndsBehindTheBar`) and the two sentences about Kaeda in `Impact/README.md`. Until then `EveryHeroHasACutIn(u01)`, `KaedasPictureStays` and `WhereNoPaintingIsAllStaysAsItWas` are red on this branch.
+Joined with T-264 on main: the tests say that two steps have a painting, and `KaedaEndsBehindTheBar` holds that her lower edge is never seen.
 
 Pictures: `docs/pictures/T-263/`. The glass of the fight is drawn, 1080 x 1483 of a tall phone; the panel below it is not.
 
-**Super Arts, the last try, as a proposal:** `art-src/u01/showcase/next/u01_super.json` is the pose with one number changed, `hands.R.elbow` 40 instead of 74: the rear forearm is then seen at .88 and every check holds. `next/super_arts.json` is the brief with words for both elbows, narrow cuffs and a closed vest. To do: draw the pose (needs Blender, which waits for the founder's word), crop it into `pose_super`, put the brief in its place, pin both fingerprints in `north_star.json`, review, buy.
+**Super Arts:** posed anew in Blender (R122) with new words, in a pull request of its own (413). The last try follows its review.
