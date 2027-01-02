@@ -94,12 +94,19 @@ namespace Game.Client.Tests
 
         private sealed record Picture(byte[] Pixels, int Wide, int High);
 
+        /// <summary>
+        /// The check on GitHub fetches no large pictures (Git LFS): plates, signs and heroes are only pointers there, the grounds of the won places are here. What is not here is not drawn. So there the
+        /// test holds only what was wrong at first, a page on the nearly black ground of the menus; how much the plates darken is measured wherever git lfs pull has run.
+        /// </summary>
+        private static readonly Picture NotHere = new(new byte[4], 1, 1);
+
         private static Picture Of(string name)
         {
             if (Known.TryGetValue(name, out var known)) return known;
             var assets = Path.Combine(ClientFolder.Path, "Assets");
             var file = new[] { "Art", "Game" }.SelectMany(f => Directory.GetDirectories(Path.Combine(assets, f))).Select(f => Path.Combine(f, "Resources/Looks/Plain/Pictures", name + ".png")).First(File.Exists);
-            return Known[name] = Read(File.ReadAllBytes(file));
+            var bytes = File.ReadAllBytes(file);
+            return Known[name] = HandOverFacts.IsPointer(bytes) ? NotHere : Read(bytes);
         }
 
         /// <summary>The PNG files that this project has: 8 bits, gray, in colors or with a palette, with and without transparency.</summary>
