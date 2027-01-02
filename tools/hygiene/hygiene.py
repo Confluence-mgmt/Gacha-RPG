@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Layout of the C# files and the search for keys and passwords. Part of scripts/check.sh.
 
-  python3 -I tools/hygiene/hygiene.py [check|layout|files|history|fix] [folder]
+  python3 -I tools/hygiene/hygiene.py [check|layout|pointers|files|history|fix] [folder]
 
-check    the three below, one after the other
+check    the four below, one after the other
 layout   the layout of the C# files
+pointers every file of Git LFS is in the repo as its pointer, and not as the whole picture
 files    keys in the files as they are now
 history  keys in every commit behind HEAD, messages too
 fix      puts the layout right
@@ -145,6 +146,23 @@ def check_layout(root, fix=False):
     print(f"hygiene: layout ok, {len(names)} C# files")
 
 
+def check_pointers(root):
+    """What is committed, or will be next. A whole file goes past the filter without a word: "git mv" out of a folder without Git LFS takes the entry along as it is, and then every checkout shows a changed file (T-276)."""
+    rows = [row.split("\t", 1) for row in git(root, "ls-files", "-s", "-z").split("\0") if row]
+    attributes = git(root, "check-attr", "-z", "--stdin", "filter", input="\0".join(name for _, name in rows)).split("\0")
+    large = {name for name, value in zip(attributes[::3], attributes[2::3]) if value == "lfs"}
+    blobs = [(info.split()[1], name) for info, name in rows if name in large and info[:3] == "100"]
+    sizes = git(root, "cat-file", "--batch-check=%(objectsize)", input="".join(f"{blob}\n" for blob, _ in blobs)).split()
+    if len(sizes) != len(blobs): fail(f"{len(sizes)} of {len(blobs)} files of Git LFS could be read")
+    # A pointer is never larger (https://github.com/git-lfs/git-lfs/blob/main/docs/spec.md), and an empty file has none.
+    small = [blob for (blob, _), size in zip(blobs, sizes) if 0 < int(size) < 1024]
+    start, text = "version https://git-lfs.github.com/spec/v1", git(root, "cat-file", "--batch", input="".join(f"{blob}\n" for blob in small))
+    good = {blob for blob in small if re.search(rf"^{blob} blob \d+\n{re.escape(start)}\n", text, re.M)}
+    bad = [f"  {name}: {size} bytes" for (blob, name), size in zip(blobs, sizes) if int(size) and blob not in good]
+    if bad: print("\n".join(bad)); fail("these belong into Git LFS and are in the repo whole. Run: git add --renormalize <file>, and commit")
+    print(f"hygiene: {len(blobs)} in Git LFS are pointers")
+
+
 def check_files(root, tool, folder):
     names = project_files(root)
     if (root / ".gitleaksignore").exists() or any(Path(n).name == ".gitleaksignore" for n in names):
@@ -207,10 +225,11 @@ def check_history(root, tool, folder):
 
 def main(args):
     what = args.pop(0) if args else "check"
-    if what not in ("check", "layout", "files", "history", "fix") or len(args) > 1: sys.exit(__doc__)
+    if what not in ("check", "layout", "pointers", "files", "history", "fix") or len(args) > 1: sys.exit(__doc__)
     root = Path(args[0] if args else HERE).resolve()
     if what in ("check", "layout", "fix"): check_layout(root, fix=what == "fix")
-    if what in ("layout", "fix"): return
+    if what in ("check", "pointers"): check_pointers(root)
+    if what in ("layout", "pointers", "fix"): return
     with tempfile.TemporaryDirectory() as tmp:
         tool = get_gitleaks(Path(tmp))
         if what in ("check", "files"): check_files(root, tool, Path(tmp, "files"))

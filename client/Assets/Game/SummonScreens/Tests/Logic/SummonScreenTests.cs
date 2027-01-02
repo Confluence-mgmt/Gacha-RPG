@@ -342,6 +342,36 @@ namespace Game.SummonScreens.Tests
             CollectionAssert.IsEmpty(menu.Faults);
         }
 
+        /// <summary>
+        /// The poster stopped in a hard line above and below, for the fade at its foot was painted for a page that was purple then, and the words had a dark box with straight sides in the middle of the picture (ruling
+        /// R120). Now it goes out into the dark of the page, over its whole width, and the words stand in that.
+        /// </summary>
+        [Test]
+        public void ThePosterHasNoStraightEnds([Values("ba_lim", "ba_std", "ba_gear")] string banner)
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                var (menu, _) = Open(Path.Combine(_folder, name), glass);
+                using var _1 = menu;
+                menu.Start();
+                ToBanner(menu, banner);
+                menu.Pass(500);
+                var (ground, above, below) = (menu.Place("Stage/Ground"), menu.Place("Stage/Edge"), menu.Place("Stage/Band"));
+                foreach (var fade in new[] { above, below })
+                {
+                    Assert.AreEqual(ground.X, fade.X, 1, name);
+                    Assert.AreEqual(ground.Right, fade.Right, 1, name + ": as wide as the picture");
+                }
+                Assert.AreEqual(ground.Y, above.Y, 1, name);
+                Assert.AreEqual(ground.Bottom, below.Bottom, 1, name);
+                foreach (var (id, turn) in new[] { ("Stage/Edge", 180f), ("Stage/Band", 0f) })
+                    Assert.AreEqual(("stage_fade", "night", turn), (menu.Part(id).Art!, menu.Part(id).Tint!, menu.Part(id).Turn), name);
+                // The words begin where it is dark enough for them: TheFadeIsSoft.
+                Assert.That(menu.Place("Stage/Title").Y, Is.GreaterThanOrEqualTo(below.Y + below.Height * .4f), name);
+                CollectionAssert.IsEmpty(menu.Pieces.Where(p => p.Picture == "band" && p.Id.StartsWith("Stage/", StringComparison.Ordinal)).Select(p => p.Id), "no box");
+            }
+        }
+
         /// <summary>The names of the abilities of every hero stand inside their buttons, and not only those of Kaeda: six of them ran over the edge. On each glass, also with the largest letters.</summary>
         [Test]
         public void TheNamesOfEveryHeroFit()
@@ -625,9 +655,10 @@ namespace Game.SummonScreens.Tests
                     Assert.AreEqual(ring.Width, ring.Height, .1f, name + banner);
                     Assert.AreEqual(glass.Width / 2, ring.MiddleX, 1, name + banner);
                     Assert.That(ring.Y, Is.GreaterThan(ground.Y), name + banner);
-                    Assert.That(ring.Bottom, Is.LessThanOrEqualTo(menu.Place("Stage/Band/Words").Y), name + banner + ": no words on its rim");
-                    Assert.That(ring.Height, Is.GreaterThan(.9f * (menu.Place("Stage/Band/Words").Y - ground.Y)), name + banner + ": all the room over the words");
-                    Assert.That(menu.Place("Stage/Band/Words").Bottom, Is.LessThanOrEqualTo(ground.Bottom).And.GreaterThan(ground.Bottom - 20));
+                    Assert.That(ring.Bottom, Is.LessThanOrEqualTo(menu.Place("Stage/Title").Y - 10), name + banner + ": no words on its rim");
+                    Assert.That(ring.Height, Is.GreaterThan(.9f * (menu.Place("Stage/Title").Y - 10 - ground.Y)), name + banner + ": all the room over the words");
+                    var last = Enumerable.Range(0, 4).Last(i => i == 0 || menu.Part("Stage/Line/" + i).Text != null);
+                    Assert.That(menu.Place("Stage/Line/" + last).Bottom, Is.LessThanOrEqualTo(ground.Bottom).And.GreaterThan(ground.Bottom - 40), name + banner);
                 }
         }
 
