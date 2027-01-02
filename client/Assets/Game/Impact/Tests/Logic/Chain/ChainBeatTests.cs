@@ -62,7 +62,6 @@ namespace Game.Impact.Tests
             foreach (var (ms, where) in gaps) Assert.That(ms, Is.GreaterThanOrEqualTo(299), where);
         }
 
-        /// <summary>Whoever stood for a hit does not jump to where he would be: a quarter faster at most, and he lands in more than one picture.</summary>
         /// <summary>
         /// Once the second and the third one were only a name over lines that stood still: the painting before went, and for the next one the last gate of light had no room any more.
         /// </summary>
@@ -89,6 +88,52 @@ namespace Game.Impact.Tests
             Assert.LessOrEqual(mostBare, 150, "a name and no picture");
         }
 
+        /// <summary>Flicks at any moment of a fight: each Arts that begins shows the painting of its hero, and for long enough to know him.</summary>
+        [Test]
+        public void WhoBeginsAnArtsIsSeenInHisPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place)
+        {
+            const int window = 60 * 9;
+            var lost = new List<string>();
+            var began = 0;
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                var random = new Random((int)seed * 7919);
+                var stage = new ArtsStage(place, seed);
+                foreach (var id in stage.Fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id)) stage.Show.Hang(id, Paintings.Of(id));
+                var (arts, seen) = (new double[4], new int[4]);
+                stage.Fight.Ticked += () =>
+                {
+                    for (var i = 0; i < stage.Fight.Events.Count; i++)
+                        if (stage.Fight.Events[i] is { Type: BattleEventType.ActionStarted, Source: >= 0 and < 4 } e && ImpactRows.IsArts((ActionSlot)e.Kind)) arts[e.Source] = stage.Now;
+                };
+                for (var k = 0; k < 60; k++) stage.Next();
+                for (var w = 0; w < 3; w++)
+                {
+                    var flicks = Enumerable.Range(0, 4).Select(_ => random.Next(1, w == 0 ? 45 : 150)).ToArray();
+                    for (var i = 0; i < 4; i++) (arts[i], seen[i]) = (0, 0);
+                    for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
+                    for (var k = 0; k < window; k++)
+                    {
+                        for (var i = 0; i < 4; i++) if (flicks[i] == k) stage.Flick(i);
+                        stage.Next();
+                        if (stage.Show.OnTheGlass.Unit is >= 0 and < 4 and var who && stage.Show.Over.Any(p => p.Alpha > 0 && p.Layer != null)) seen[who]++;
+                    }
+                    for (var i = 0; i < 4; i++)
+                    {
+                        if (arts[i] == 0) continue;
+                        began++;
+                        if (seen[i] < 12) lost.Add($"seed {seed}, {w}: {stage.Fight.Figures[i].Id} began at {arts[i]:0.0}, {seen[i]} pictures, flicks {string.Join(" ", flicks)}");
+                    }
+                }
+            }
+            TestContext.Out.WriteLine($"{lost.Count} of {began}");
+            Assert.That(began, Is.GreaterThan(150));
+            // None was lost as long as a row of cut-ins could stand for any time. Since T-264 it stands 2.5 s at most (HoldsTests.TheFightNeverStandsForLong), and the limits of light are not loosened for that:
+            // where four flicks fall within those seconds, now and then the light has no room for a picture in the time that is left, and only his name is seen.
+            Assert.That(lost.Count, Is.LessThanOrEqualTo(began * .03f), string.Join("; ", lost));
+        }
+
+        /// <summary>Whoever stood for a hit does not jump to where he would be: a quarter faster at most, and he lands in more than one picture.</summary>
         [Test]
         public void NobodyHurriesToCatchUp()
         {
@@ -119,11 +164,12 @@ namespace Game.Impact.Tests
             var steps = new List<float>();
             var was = 0f;
             var casts = false;
-            CastingTests.Play(ArtsStage.Giant, 2, 1, stage =>
+            CastingTests.Play(ArtsStage.Giant, 3, 1, stage =>
             {
-                var figure = stage.Fight.Figures[1];
-                if (casts && !stage.Show.Casting.Casts(1)) steps.Clear();
-                casts = stage.Show.Casting.Casts(1);
+                // Who strikes from afar stays on his place since T-264, so it is asked of the one who goes to the enemy.
+                var figure = stage.Fight.Figures[2];
+                if (casts && !stage.Show.Casting.Casts(2)) steps.Clear();
+                casts = stage.Show.Casting.Casts(2);
                 if (!casts && Math.Abs(figure.StageX - was) > .5f) steps.Add(figure.StageX - was);
                 was = figure.StageX;
             });

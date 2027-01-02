@@ -152,14 +152,14 @@ namespace Game.SummonScreens
             }
         }
 
-        /// <summary>The dark over him, his shape in the color of the rim eight times round him, and the glow behind: StruckPainter.</summary>
+        /// <summary>The dark over him, his shape in the color of the rim a few times beside him, and the glow behind: StruckPainter.</summary>
         private void PaintStruck(StruckLook look, FigurePlace place)
         {
             Lay(_dark, look.Dark, StruckShow.DarkShade, Vector3.zero, DarkNear);
             for (var i = 0; i < _rim.Length; i++)
             {
                 var (right, up) = StruckShow.RimAt(i);
-                Lay(_rim[i], StruckShow.RimOf(look.Rim), StruckShow.RimShade, _giant.transform.InverseTransformVector(_field.TransformVector(new Vector3(right, up, 0) / PixelsPerUnit)), RimFar);
+                Lay(_rim[i], StruckShow.RimOf(look.Rim), look.RimShade, _giant.transform.InverseTransformVector(_field.TransformVector(new Vector3(right, up, 0) / PixelsPerUnit)), RimFar);
             }
             _halo.enabled = look.Halo > 0;
             if (!_halo.enabled) return;

@@ -128,7 +128,7 @@ namespace Game.BattleView
             }
             var isAlone = _isWanted[(int)LightSheet.CutIn] && _otherAt < _now - Second;
             isAlone &= !isOther;
-            var fits = !isAny || Fits(isAlone, isAlone && isLeaving, spare);
+            var fits = !isAny || Fits(isAlone, isAlone && isLeaving, spare, isLeaving);
             if (fits && isOther) _otherAt = _now;
             for (var i = 0; i < Sheets; i++)
             {
@@ -176,11 +176,13 @@ namespace Game.BattleView
         /// Whether the places with too many changes stay small together. What only gets less there may use the last change: what comes and could not
         /// go again would stand there until there is room.
         /// </summary>
-        private bool Fits(bool isAlone, bool isLeaving, int spare)
+        private bool Fits(bool isAlone, bool isLeaving, int spare, bool goes)
         {
             var most = (int)(FlashGuard.Area / _shown[0].AreaOnGlass);
             return _middles.Fits(this, most, isAlone, isLeaving, 0) && _all.Fits(this, most, isAlone, true, 0)
-                && (spare == 0 || _middles.Fits(this, most * 2, isAlone, isLeaving, spare)); // that one is a guess at what is to come, on top of the rule: a few places without room do not stop him
+                // These are a guess at what is to come, on top of the rule: a few places without room do not stop him. But whoever begins to go with the last of the room stays half closed.
+                && (spare == 0 || _middles.Fits(this, most * 2, isAlone, isLeaving, spare))
+                && (spare == 0 || !goes || isAlone || _middles.Fits(this, most * 4 / 5, isAlone, isLeaving, 0));
         }
 
         /// <summary>None of the sheets that ask takes more away in this place than it did, or adds more.</summary>

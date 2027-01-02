@@ -80,7 +80,10 @@ namespace Game.Impact.Tests
                         if (reel.Over[i].Alpha > 0 && reel.Over[i].Picture != ImpactPicture.Glow) Assert.IsFalse(Meet(BoxOf(reel.Over[i]), face), $"{what}: piece {i}");
                     }
                     Assert.Greater(reel.LevelWord.Y - 20, face.Bottom, what + ": the small word");
-                    var foot = level == ActionSlot.Arts ? layout.FieldHeight - CutInShow.PanelFoot : layout.FieldHeight;
+                    // One over the whole field ends behind the bar of the name, as somebody behind a parapet: with the legs going on below, the bar cut her (T-264, both judges).
+                    var bar = reel.Over[CutInShow.BandAt];
+                    if (level != ActionSlot.Arts) Assert.IsTrue(bar.Alpha > .99f && bar.X - (bar.Width / 2) <= seen.Left + 1 && bar.X + (bar.Width / 2) >= seen.Right - 1, what + ": the bar hides the cut");
+                    var foot = level == ActionSlot.Arts ? layout.FieldHeight - CutInShow.PanelFoot : bar.Y;
                     Assert.AreEqual(foot, seen.Bottom, 1, what + ": nobody floats");
                     Assert.Greater(hero.Y + (hero.Height / 2), foot - .5f, what);
                     Assert.AreEqual(hero.Width, hero.Height, .01f, "no stretched picture");

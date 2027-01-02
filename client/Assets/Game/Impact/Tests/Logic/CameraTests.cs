@@ -36,7 +36,7 @@ namespace Game.Impact.Tests
             stage.Until(() => stage.Motion.Of(0)?.Action == MotionAction.Arts);
             stage.Rest(.6f);
             Assert.Greater(stage.Show.Zoom, 1.15f);
-            Assert.Greater(stage.Dark.Alpha, .9f);
+            Assert.Greater(stage.Dark.Alpha / ImpactShow.SheetCovers, .9f);
             stage.Tap(1, InputAction.SuperArts);
             stage.Until(() => stage.Motion.Of(1)?.Action == MotionAction.SuperArts);
             // As long as the first one strikes, the picture is hers alone.
@@ -179,7 +179,7 @@ namespace Game.Impact.Tests
                 var dark = play.Sheet.Dark.Where(l => play.Shows(l, out _)).ToArray();
                 if (dark.Length != 1 || play.Sheet.Flood.Any(l => play.Shows(l, out _)) || !play.Shows(dark[0], out var since) || since < dark[0].Comes + .15f || since > dark[0].Lasts - .02f) return;
                 seen.Add(dark[0]);
-                Assert.AreEqual(1 - Math.Pow(1 - dark[0].Much, 2.2), stage.Dark.Alpha, .01, $"{dark[0].At} at {play.Seconds:0.00}");
+                Assert.AreEqual((1 - Math.Pow(1 - dark[0].Much, 2.2)) * ImpactShow.SheetCovers, stage.Dark.Alpha, .01, $"{dark[0].At} at {play.Seconds:0.00}");
             });
             var sheet = SheetStage.SheetsOf("u01")!.Of(action)!;
             CollectionAssert.IsSubsetOf(sheet.Dark, seen);
@@ -404,7 +404,7 @@ namespace Game.Impact.Tests
                 stage.Next();
             }
             stage.Rest(.8f);
-            Assert.Greater(stage.Dark.Alpha, .9f);
+            Assert.Greater(stage.Dark.Alpha / ImpactShow.SheetCovers, .9f);
         }
 
         /// <summary>Two times passed and nobody drew: all is cleared away, and the camera too.</summary>
@@ -457,7 +457,7 @@ namespace Game.Impact.Tests
             stage.Next();
             Assert.AreEqual(zoom, stage.Show.Zoom, .01f);
             Assert.AreEqual(stage.Bodies.Of(0)!.Value.X, stage.Show.FocusX, 30, "she stands elsewhere");
-            Assert.Greater(Math.Abs(focus - stage.Show.FocusX), 100);
+            Assert.Greater(Math.Abs(focus - stage.Show.FocusX), 60); // 86: on both she stands nearer to the enemy since T-264
         }
 
         /// <summary>A pause, a cut-in and an open text hold the camera too.</summary>
@@ -508,7 +508,7 @@ namespace Game.Impact.Tests
             }
             Assert.Greater(waited, 3, "the gate was full");
             stage.Rest(1);
-            Assert.Greater(stage.Dark.Alpha, .9f, "and it comes when there is room");
+            Assert.Greater(stage.Dark.Alpha / ImpactShow.SheetCovers, .9f, "and it comes when there is room");
         }
 
         /// <summary>

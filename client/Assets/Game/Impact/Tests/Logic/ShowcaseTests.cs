@@ -131,7 +131,8 @@ namespace Game.Impact.Tests
             foreach (var shot in settled.Concat(wideOnes)) Assert.IsTrue(Covers(shot), $"{shot.Ms}: the painting fills its place");
         }
 
-        private static bool Covers(Shot s) => s.Box.Left <= s.Panel.Left + .01f && s.Box.Right >= s.Panel.Right - .01f && s.Box.Top <= s.Panel.Top + .01f && s.Box.Bottom >= s.Panel.Bottom - .01f;
+        /// <summary>From edge to edge, and down to the bar of the name, behind which it ends: with the legs going on below, the bar cut her (T-264, both judges).</summary>
+        private static bool Covers(Shot s) => s.Box.Left <= s.Panel.Left + .01f && s.Box.Right >= s.Panel.Right - .01f && s.Box.Top <= s.Panel.Top + .01f && Math.Abs(s.Box.Bottom - s.Over[CutInShow.BandAt].Y) < 1 && s.Over[CutInShow.BandAt].Alpha > .99f;
 
         /// <summary>Four layers never go farther against each other than their drawings bear, and none shows its edge.</summary>
         [Test]
@@ -356,7 +357,10 @@ namespace Game.Impact.Tests
 
         // ---- What is not there, and what is wrong
 
-        /// <summary>A step without a painting, and a hero without any, has the very cut-in of today, picture by picture.</summary>
+        /// <summary>
+        /// A hero without any painting has the very cut-in of before there were some. A step without its own had that too until T-264: the gray stand-in, which nobody may meet any more (R120).
+        /// Now it has the picture of the Arts.
+        /// </summary>
         [Test]
         public void WhereNoPaintingIsAllStaysAsItWas()
         {
@@ -372,15 +376,17 @@ namespace Game.Impact.Tests
                     stage.Rest(1);
                     stage.Show.Call(0, level);
                 }
-                var isSame = true;
+                var (isSame, painted) = (true, 0);
                 for (var i = 0; i < 150; i++)
                 {
                     with.Next();
                     without.Next();
                     Assert.IsFalse(without.Show.Over.Any(p => p.Layer != null && p.Alpha > 0));
                     isSame &= with.Show.Over.SequenceEqual(without.Show.Over);
+                    painted += with.Show.Over.Any(p => p.Layer != null && p.Alpha > .5f) ? 1 : 0;
                 }
-                Assert.AreEqual(!hasOne, isSame, level.ToString());
+                Assert.IsFalse(isSame, level.ToString());
+                Assert.Greater(painted, 20, level.ToString());
             }
         }
 

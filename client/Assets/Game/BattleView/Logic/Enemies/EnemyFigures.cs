@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -26,8 +27,14 @@ namespace Game.BattleView
 
         private static readonly Regex Last = new Regex(@"_(hound|crab|moth|knight)(_first|_l\d+)?\z");
 
+        /// <summary>Each id once: a fight asks for it in every picture, and to look for it in the name makes garbage (T-264).</summary>
+        private static readonly ConcurrentDictionary<string, EnemyBody?> Known = new ConcurrentDictionary<string, EnemyBody?>();
+        private static readonly Func<string, EnemyBody?> ByItsName = Read;
+
         /// <summary>Null: there are no drawings of this one.</summary>
-        public static EnemyBody? BodyOf(string id) => Last.Match(id).Groups[1].Value switch
+        public static EnemyBody? BodyOf(string id) => Known.GetOrAdd(id, ByItsName);
+
+        private static EnemyBody? Read(string id) => Last.Match(id).Groups[1].Value switch
         {
             "hound" => EnemyBody.Hound,
             "crab" => EnemyBody.Shield,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.BattleView;
 using Game.Sim;
 using Game.UiKit;
@@ -62,7 +63,7 @@ namespace Game.BattleOverlay
     }
 
     /// <summary>
-    /// What a hit does for the Arts: a gold ball for each orb that the sim drops (<see cref="BattleEventType.EtherDropped"/>) flies from the enemy to the card of the hero who gets it, a red one to the
+    /// What a hit does for the Arts: a spark in the color of the hero who gets an orb (<see cref="BattleEventType.EtherDropped"/>) flies from the enemy to his card, one for all of one hit, and a red one to the
     /// portrait of the boss when one of his is full. All of them are there from the start and only move. They fly under everything that can be read: over the field first, and from the strip of the boss
     /// on right over its ground (README.md, "Balls").
     /// </summary>
@@ -74,7 +75,7 @@ namespace Game.BattleOverlay
         /// <summary>So many of them over the strip at once: they are there for a tenth of a second.</summary>
         private const int MostLow = 10;
 
-        private const float Apart = .034f, LastLeaves = .32f, PopSeconds = .3f, Size = 46, Halo = 92, Wide = 40, Longest = 250, Chest = .55f;
+        private const float Apart = .034f, LastLeaves = .32f, PopSeconds = .3f, Size = 30, Halo = 66, Wide = 20, Longest = 105, Chest = .55f;
 
         /// <summary>That fly up where a ball arrives.</summary>
         private const int Sparks = 5;
@@ -87,12 +88,13 @@ namespace Game.BattleOverlay
         private readonly One[] _all = new One[Most];
         private readonly Group[] _glows = new Group[Most + MostLow], _balls = new Group[Most + MostLow];
         private readonly float[] _shone;
+        private readonly string[] _tints;
         private readonly float[] _goalX, _goalY;
         private readonly Group?[] _edges, _splashes;
         private readonly Mark[]?[] _sparks;
         private FieldLayout _field = null!;
         private Box _strip;
-        private int _born, _inThisTick;
+        private int _born, _bornBefore, _inThisTick;
 
         /// <param name="mine">Whose cards these are, from left to right.</param>
         internal Balls(Fight fight, IReadOnlyList<Figure> mine)
@@ -101,6 +103,7 @@ namespace Game.BattleOverlay
             var units = fight.Figures.Count;
             (_cardOf, _shone, _goalX, _goalY, _edges, _splashes, _sparks) = (new int[units], new float[units], new float[units], new float[units], new Group?[units], new Group?[units], new Mark[units][]);
             for (var i = 0; i < units; i++) (_cardOf[i], _shone[i]) = (-1, float.PositiveInfinity);
+            _tints = fight.Figures.Select(f => "element_" + f.Unit.Config.Element.ToString().ToLowerInvariant()).ToArray();
             for (var i = 0; i < mine.Count; i++) _cardOf[mine[i].Unit.Index] = i;
         }
 
@@ -157,14 +160,25 @@ namespace Game.BattleOverlay
         /// <summary>After each tick of the sim.</summary>
         internal void Read()
         {
-            _inThisTick = 0;
+            (_inThisTick, _bornBefore) = (0, _born);
             var events = _fight.Events;
             for (var i = 0; i < events.Count; i++)
             {
                 var e = events[i];
-                if (e.Type == BattleEventType.EtherDropped && e.Source >= 0 && e.Target >= 0 && _cardOf[e.Target] >= 0) Drop(e.Source, e.Target, false);
+                if (e.Type == BattleEventType.EtherDropped && e.Source >= 0 && e.Target >= 0 && _cardOf[e.Target] >= 0)
+                {
+                    if (!HasLeft(e.Source, e.Target)) Drop(e.Source, e.Target, false);
+                }
                 else if (e.Type == BattleEventType.BossOrbFilled && e.Target >= 0 && _fight.Figures[e.Target].IsGiant && _fight.Figures[e.Target].Unit.Present) Drop(e.Target, e.Target, true);
             }
+        }
+
+        /// <summary>One hit drops several for the same hero, and together they were a swarm that hid the fighters (T-264).</summary>
+        private bool HasLeft(int from, int to)
+        {
+            for (var i = 0; i < Most; i++)
+                if (_all[i] is { IsOn: true, IsRed: false } one && one.Order >= _bornBefore && one.From == from && one.To == to) return true;
+            return false;
         }
 
         /// <summary>One more, if the cap allows it. For Read, and for tests.</summary>
@@ -220,14 +234,14 @@ namespace Game.BattleOverlay
             {
                 _glows[i] = sheet.Add(name + "light " + (i - from + 1), new Box(-Halo / 2, -Halo / 2, Halo, Halo));
                 _glows[i].Picture("/Tail", new Box(-Wide / 2, -Wide / 2, Wide, Wide), "gauge_light", "skill");
-                _glows[i].Picture("/Halo", _glows[i].Box, "gauge_light", "main");
+                _glows[i].Picture("/Halo", _glows[i].Box, "gauge_light", "skill");
                 _glows[i].Picture("/Hot", new Box(-Wide / 4, -Wide / 4, Wide / 2, Wide / 2), "gauge_light", "chosen");
                 _glows[i].On = false;
             }
             for (var i = from; i < from + count; i++)
             {
                 _balls[i] = sheet.Add(name + (i - from + 1), new Box(-Size / 2, -Size / 2, Size, Size));
-                _balls[i].Picture("", _balls[i].Box, "ball_gold", "");
+                _balls[i].Picture("", _balls[i].Box, "gauge_star", "chosen");
                 _balls[i].On = false;
             }
         }
@@ -242,7 +256,7 @@ namespace Game.BattleOverlay
             one.IsPlaced = true;
         }
 
-        private static void Paint(in One one, Group glow, Group ball)
+        private void Paint(in One one, Group glow, Group ball)
         {
             glow.On = ball.On = true;
             (glow.X, glow.Y) = (ball.X, ball.Y) = (one.X, one.Y);
@@ -255,14 +269,15 @@ namespace Game.BattleOverlay
             float dx = one.X - back.X, dy = one.Y - back.Y, way = (float)Math.Sqrt(dx * dx + dy * dy);
             var tail = Math.Min(Longest, way * 3.4f);
             glow.Turn = way < .5f ? 0 : (float)(Math.Atan2(-dx, -dy) * 180 / Math.PI); // the tail hangs down when it goes up
-            var red = one.IsRed;
             Mark light = glow["/Tail"], hot = glow["/Hot"];
             light.On = hot.On = tail > 20;
             light.Box = new Box(-Wide / 2, -Wide / 2, Wide, Wide + (float)Math.Round(tail));
             hot.Box = new Box(-Wide / 3, -Wide / 3, Wide * .66f, Wide * .66f + (float)Math.Round(tail * .55f));
-            (light.Tint, glow["/Halo"].Tint, hot.Tint) = red ? ("danger", "danger", "alarm") : ("skill", "main", "chosen");
-            glow["/Halo"].Alpha = .75f;
-            ball[""].Picture = red ? "ball_red" : "ball_gold";
+            (light.Tint, glow["/Halo"].Tint, hot.Tint) = one.IsRed ? ("danger", "danger", "alarm") : (_tints[one.To], _tints[one.To], "chosen");
+            glow["/Halo"].Alpha = .8f;
+            light.Alpha = .7f;
+            ball[""].Tint = one.IsRed ? "alarm" : "chosen";
+            ball.Turn = one.Order * 37 % 90 + one.Age * 200; // it twinkles
         }
 
         /// <summary>It is there: a burst behind the card, and its edge shines.</summary>
