@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-02T08:30Z | T-279 merged; notes
+Heartbeat: 2027-01-02T08:58Z | Next ticket number
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,9 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 | T-264 an Arts looks finished | 431 in its last review at 230e7deb (gdyom); all limits hold. Then robot build, then the second part (dim paintings, effects by size of the target) | local worker, branch claude/T-264-step-b, reviewer gdyomScuFvn8moM99 |
 | T-281 small finds: no second tap hits what has just come (also the price of the next pack) | 448, red for words in tests, review itq6DfUnSXjZqXSRb | builder gh2ckLd7XJti15bCB |
 | Purchases: three crash tests were red by chance, no money lost | 450, review jg3RCB52x7WkkMy9w | builder kQihoUxCe3rutLL3w |
-| T-274, T-278, T-261 | merged (436, 428, 437). Left of T-261: fragments of earth and light join the element test when those giants come | nobody |
+| T-283 every thing shows its own picture in every list, and missing tests of 440 and 445 | new, own branch | builder jaGeXuWLAphtVBx7a |
+| Account deletion hung once in a test (server-6 of 2736d7cf) | cause being proven | kQihoUxCe3rutLL3w |
+| T-274, T-278, T-261 | merged (436, 428, 437, 445: old, polished and best have pictures of their own). Left of T-261: fragments of earth and light join the element test when those giants come | nobody |
 | T-262 a look of her own for Veska | 446 and 447 merged: three looks painted, .18 dollars. The person has the picture and chooses; nothing goes into the app before | builder gVR7Z6FKAjMAi2uBk |
 | T-276 the summon page, and the check | 441 merged: part client-10. Step two: the slow tests quicker, then config; goal every part under 8 minutes | builder khxY5ohN8unKfU4EU |
 | T-279 tall phones | merged (440). Left: two paths of the mail count without a test (kiRa) | nobody |
@@ -48,7 +50,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-283 (up to T-282 are given) |
+| Ticket | T-284 (up to T-283 are given) |
 | Ruling | R125 |
 | Migration | 0053 (0051 T-231, 0052 T-232, 0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 

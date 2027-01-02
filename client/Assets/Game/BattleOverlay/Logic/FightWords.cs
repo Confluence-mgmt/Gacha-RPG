@@ -115,8 +115,8 @@ namespace Game.BattleOverlay
 
         private static string IconOf(SlotType type) => type switch { SlotType.Physical => "blade", SlotType.Magic => "staff", SlotType.Heal => "potion", SlotType.Defense => "shield", _ => "horn" };
 
-        /// <summary>A worn or a polished one is the same thing: eq_worn_storm_glass has item_storm_glass.</summary>
-        public static string PictureOf(string item) => "item_" + item.Replace("eq_", "").Replace("worn_", "").Replace("polished_", "");
+        /// <summary>Each its own, as in the menus: eq_worn_storm_glass has item_worn_storm_glass (Things.OwnPicture).</summary>
+        public static string PictureOf(string item) => "item_" + item.Replace("eq_", "");
 
         /// <summary>What it does, one line for each thing.</summary>
         /// <param name="rules">Those of the fight: in the Arena a heal is worth less. Null: those of the config.</param>
