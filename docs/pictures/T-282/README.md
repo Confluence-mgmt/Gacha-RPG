@@ -42,3 +42,5 @@ The band of light: one blind judge saw a hard line and a short soft step, sides 
 - Clearly better: the units page, where each button has its color. The result page is even
 - What they miss in the old one is what the ticket is about: dull navy buttons that all look alike, black boxes that do not belong to the page, gray where something is won, small gray words
 - They did not know the game that the order is measured by. So point 6 of the ticket is not reached, and whoever compares with that game decides
+
+**Nothing got lost:** 187 pages were held piece by piece against main (`UiKit/Preview~/lost.py`). What is gone has its reason: the line across a stage row (its head instead), the words "3 stars" (stars), and from T-281 and T-283 the lit tab, costs with signs and own pictures. An earlier sheet, of 2812ba00, showed the page of a material and the button Enhance from before T-280 was joined; the card and the gray button were never gone.
