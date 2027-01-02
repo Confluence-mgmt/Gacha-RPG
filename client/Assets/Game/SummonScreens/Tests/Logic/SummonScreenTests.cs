@@ -356,20 +356,39 @@ namespace Game.SummonScreens.Tests
                 menu.Start();
                 ToBanner(menu, banner);
                 menu.Pass(500);
-                var (ground, above, below) = (menu.Place("Stage/Ground"), menu.Place("Stage/Edge"), menu.Place("Stage/Band"));
-                foreach (var fade in new[] { above, below })
-                {
-                    Assert.AreEqual(ground.X, fade.X, 1, name);
-                    Assert.AreEqual(ground.Right, fade.Right, 1, name + ": as wide as the picture");
-                }
-                Assert.AreEqual(ground.Y, above.Y, 1, name);
-                Assert.AreEqual(ground.Bottom, below.Bottom, 1, name);
-                foreach (var (id, turn) in new[] { ("Stage/Edge", 180f), ("Stage/Band", 0f) })
-                    Assert.AreEqual(("stage_fade", "night", turn), (menu.Part(id).Art!, menu.Part(id).Tint!, menu.Part(id).Turn), name);
+                var below = BothEnds(menu, name);
                 // The words begin where it is dark enough for them: TheFadeIsSoft.
                 Assert.That(menu.Place("Stage/Title").Y, Is.GreaterThanOrEqualTo(below.Y + below.Height * .4f), name);
                 CollectionAssert.IsEmpty(menu.Pieces.Where(p => p.Picture == "band" && p.Id.StartsWith("Stage/", StringComparison.Ordinal)).Select(p => p.Id), "no box");
+                // The same picture stands behind the values of each hero or thing.
+                var values = 0;
+                for (var page = 0; page < 8; page++)
+                {
+                    menu.Tap("Next");
+                    menu.Pass(600);
+                    if (menu.Part("Stage/Level").Text == null) continue;
+                    Assert.AreEqual("stage_poster", menu.Part("Stage/Ground").Art, name);
+                    Assert.Greater(BothEnds(menu, name + ", values").Height, 60, name + ": soft, and no line");
+                    values++;
+                }
+                Assert.Greater(values, 0, name + " " + banner);
             }
+        }
+
+        /// <summary>A fade in the color of the page lies over the upper end of the picture and over the lower one, as wide as it. Where the lower one is.</summary>
+        private static Box BothEnds(PaperMenu menu, string where)
+        {
+            var (ground, above, below) = (menu.Place("Stage/Ground"), menu.Place("Stage/Edge"), menu.Place("Stage/Band"));
+            foreach (var fade in new[] { above, below })
+            {
+                Assert.AreEqual(ground.X, fade.X, 1, where);
+                Assert.AreEqual(ground.Right, fade.Right, 1, where + ": as wide as the picture");
+            }
+            Assert.AreEqual(ground.Y, above.Y, 1, where);
+            Assert.AreEqual(ground.Bottom, below.Bottom, 1, where);
+            foreach (var (id, turn) in new[] { ("Stage/Edge", 180f), ("Stage/Band", 0f) })
+                Assert.AreEqual(("stage_fade", "night", turn), (menu.Part(id).Art!, menu.Part(id).Tint!, menu.Part(id).Turn), where);
+            return below;
         }
 
         /// <summary>The names of the abilities of every hero stand inside their buttons, and not only those of Kaeda: six of them ran over the edge. On each glass, also with the largest letters.</summary>
