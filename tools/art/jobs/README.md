@@ -1,7 +1,7 @@
 # Art jobs: one painted picture, by the north star
 
 **Bought are three things only:** a painted picture, as a job of the kind `paint`, by `docs/ART_NORTH_STAR.md`; and a sheet of pixel drawings or a shape of an element, as a job of the
-kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121), and the twenty items of T-261 ("Twenty painted items", ruling R123). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
+kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and the twenty items of T-261 ("Twenty painted items" below, ruling R123). Until both were bought also two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121, closed). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
 alone, until a ruling opens it in `north_star.json` (`own_way`).
 
 A job file describes one picture or one action of one unit. The tool checks it, asks a seller (fal.ai or PixelLab) for one file,
@@ -211,7 +211,8 @@ enlarged before the next. All of these are seen in the review of the papers and 
 
 ## Two paintings of Kaeda (T-263)
 
-R116 keeps `still` closed for a step of the north star, and lets a reviewed change open it. R121 is the one opening: `showcase_true_4` and `showcase_super_10` of `u01`.
+R116 keeps `still` closed for a step of the north star, and lets a reviewed change open it. R121 was the one opening: `showcase_true_4` and `showcase_super_10` of `u01`.
+**Closed since 2 January 2027** (`closed` in `north_star.json`): both are bought, and the tool refuses every further try, whatever is left of sum and tries. Another painting needs a ruling of its own. What it held while it was open:
 
 | Held by the tool (`artjobs/showcases.py`, numbers in `north_star.json`, "showcases") | |
 |---|---|
