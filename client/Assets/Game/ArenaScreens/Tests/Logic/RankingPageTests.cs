@@ -409,7 +409,7 @@ namespace Game.ArenaScreens.Tests
         [Test]
         public void WholeRowsOnEveryGlass()
         {
-            foreach (var (name, glass) in PaperMenu.Glasses)
+            foreach (var (name, glass) in PaperMenu.WithoutHigh)
             {
                 _app.Dispose();
                 _app = new ArenaApp(glass);

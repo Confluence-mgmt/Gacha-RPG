@@ -17,7 +17,7 @@ namespace Game.Quests
         public override MenuFoot Foot => MenuFoot.Quests;
         public override Way Way => Way.Fade;
         public override bool HasBack => false;
-        public override string? Ground => BannerArt.Quiet;
+        public override float MostStretch => 1; // five banners are no short list
         public override string? Title => _spot.Chapter(Desk) is var chapter && chapter > 0 ? NameOf(Desk, chapter) : "";
 
         /// <summary>The first places of a chapter, as many as it has.</summary>

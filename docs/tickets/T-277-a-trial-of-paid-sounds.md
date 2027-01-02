@@ -32,3 +32,24 @@
 - "First the person says yes" in `gaps.json` was older than R115.
 - **Before a sound of Mirelo goes into the game**: a clear sentence from Mirelo or fal.ai that what is bought through fal.ai may be sold. Mirelo's terms give commercial use to those with a paid plan at Mirelo itself; fal.ai marks the model "Commercial use, Partner". That is enough for the trial, not for the game. Its hidden mark stays in.
 - To listen for: "shimmer" and "glowing dust" in the words may bring a bell. Bought is from one work folder only.
+
+**What came (2027-01-02), one try of each, 0.2994 USD in all**
+
+| Cue | Model | USD | LUFS, loudest 400 ms | Peak dB | Seconds | Silence at the start | Bell (from .25) | Seen in the numbers |
+|---|---|---|---|---|---|---|---|---|
+| hit_steel | ours | | -25 | -9 | .26 | 1 ms | .00 | |
+| | Mirelo SFX 2.1 | .0150 | -20.4 | -1.0 | 1.0 | 15 ms | .00 | Two blows, the second at .8 s: only the first is used |
+| | Stable Audio 3 Small | .0206 | -18.3 | -.3 | 1.0 | 71 ms | .03 | One blow, comes late |
+| rise_light | ours | | -17.6 | -9.7 | 2.2 | 0 | .03 | |
+| | Mirelo SFX 2.1 | .0450 | -14.4 | -6.9 | 3.0 | 5 ms | .02 | Swells after .8 s, though it should not: the even part is used |
+| | Stable Audio 3 Small | .0206 | -15.6 | -6.2 | 3.0 | 9 ms | .02 | Falls silent after 2.2 s: what is before is used |
+| arts_light | ours | | -10.6 | -2.0 | 1.9 | 0 | .06 | |
+| | Mirelo SFX 2.1 | .0400 | -14.8 | -1.0 | 2.0 | 7 ms | .03 | One blow |
+| | Stable Audio 3 Small | .0206 | -11.6 | .1 | 2.0 | 73 ms | .02 | One blow. Its height comes at 127 ms after the cut, our own files have to be there by 110 |
+| giant_boss_upper | Lyria 4 | .1000 | -13.9 (all of it) | -.1 | 124.6 | 1.0 s | .00 | 175 beats a minute as asked, but A minor |
+| | Stable Audio 3 Medium | .0376 | -16.4 (all of it) | 0 | 123.4 | .2 s | .01 | 175 beats a minute as asked, but near D minor. Its first third is not on our beat |
+
+- No bell in any, by the measure of our own tests (`Meter.Rings`). An ear has not said so yet.
+- Both layers were brought to C minor by code for the film and laid on our beat. Lyria stays on it in all three thirds, Stable Audio in two.
+- The film: `docs/pictures/T-277/trial.mp4`. Measured by `tools/sounds/heard.py`, made by `tools/sounds/trial_film.py`.
+- Nothing else is bought: 0.90 USD of the trial are left.

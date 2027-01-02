@@ -17,7 +17,7 @@ namespace Game.ShopScreens
         private const string Money = "Crystals", MoneyPlus = "Money/Plus", MoreRoom = "MoreRoom", Before = "Before/", After = "After/";
 
         /// <summary>What a group needs beside its card: its name above, dots and line below. And by how much a card grows at most while there are few.</summary>
-        private const float Beside = 187, Name = 83, MostTaller = 1.25f;
+        private const float Beside = 187, Name = 83, MostTaller = 1.4f;
 
         /// <summary>More offers than these are counted in numbers: nobody reads thirty dots.</summary>
         private const int MostDots = 12;
@@ -30,6 +30,7 @@ namespace Game.ShopScreens
         private string? _gone;
 
         public override bool HasTopBar => false;
+        public override float MostStretch => 1; // it uses the room itself
         public override bool HasBack => false;
 
         public override IEnumerable<Element> Parts()

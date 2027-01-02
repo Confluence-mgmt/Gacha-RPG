@@ -174,6 +174,23 @@ namespace Game.Home.Tests
             Assert.AreEqual("Items", menu.Part("Title").Text);
         }
 
+        /// <summary>T-273: each kind of mission has its color, and says its name too: nobody has to tell colors apart.</summary>
+        [Test]
+        public void EachKindOfMissionHasItsColor()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            menu.Player.Missions.Add(FakePlayer.Mission("first_return", MissionRepeat.Once, 1, 2, ("gold", 500))); // the first steps have a page of their own
+            menu.Start();
+            menu.Desk.Go("Missions");
+            menu.Pass(1000);
+            var rows = new[] { "stage_won_daily", "login_weekly", "first_return" }.Select(id => menu.Part("Mission/" + id)).ToArray();
+            CollectionAssert.AreEqual(new[] { "Daily", "Weekly", "Once" }, rows.Select(r => r.Flag));
+            CollectionAssert.AllItemsAreUnique(rows.Select(r => r.Tint));
+            CollectionAssert.AllItemsAreUnique(rows.Select(r => r.FlagTint));
+            float Size(string id) { var p = menu.Pieces.Single(w => w.Id == id); return menu.Look.Role(p).Size; }
+            Assert.Greater(Size("Mission/stage_won_daily/Line"), Size("Mission/stage_won_daily/Name"), "what it brings is larger than what to do");
+        }
+
         [Test]
         public void GiftsAndMissions()
         {
