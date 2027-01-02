@@ -24,7 +24,7 @@ done
 third+="|FullyQualifiedName~Game.BattleOverlay.Tests." rest+="&FullyQualifiedName!~Game.BattleOverlay.Tests." # whole folders, so a new class there goes along
 sixth+="|FullyQualifiedName~Game.BattleView.Tests." rest+="&FullyQualifiedName!~Game.BattleView.Tests."
 # Fights run side by side on all processors. Walks through pages run one after the other, because the app keeps much once for a program: they fill a part fastest.
-for class in CleanLessonTests NoDeadEndTests StageFlashTests; do # NoDeadEndTests: the whole first session at each of its taps (T-255)
+for class in CleanLessonTests NoDeadEndTests; do # NoDeadEndTests: the whole first session at each of its taps (T-255)
   eighth+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
 for class in DropInTests FirstFightsTests HeaviestBlowTests HeroPagesTests NeverBlackTests PhoneStorageTests UnityStateTests; do
@@ -32,9 +32,6 @@ for class in DropInTests FirstFightsTests HeaviestBlowTests HeroPagesTests Never
 done
 for folder in ArenaScreens Audio Equip FirstSession FramePlayer MoneyShop Motion PlayerNameScreen RaidScreens Results Resume RoomScreens SummonScreens; do
   ninth+="|FullyQualifiedName~Game.$folder.Tests." rest+="&FullyQualifiedName!~Game.$folder.Tests."
-done
-for class in LastBattleTests SkyTests; do # whole fights with their real cut-ins, for each hero and each last battle (T-274)
-  seventh+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)
 # Whoever looks at a picture of Git LFS runs in "config", the one part that has them (T-268): elsewhere such a test is skipped or sees nothing. scripts/tests/test_check_parts.py names who is missing.
