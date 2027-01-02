@@ -411,8 +411,8 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         if (e.Id != "Most" || phone.Own.FirstOrDefault(one => one.Id == "MorePieces") is not { } plus) return false;
         if (plus.Tint == "off") return true;
         long First(string id) => Numbers().Match((phone.Own.FirstOrDefault(one => one.Id == id)?.Text ?? "0").Replace(",", "")) is { Success: true } number ? long.Parse(number.Value) : 0;
-        var (price, count) = (First("Price"), Math.Max(1, First("Count")));
-        return First("Held") < price + price / count;
+        var (price, count) = (First("Price/0"), Math.Max(1, First("Count")));
+        return First("Held/0") < price + price / count;
     }
 
     /// <summary>A page that opens from several places stands in the list without them.</summary>
