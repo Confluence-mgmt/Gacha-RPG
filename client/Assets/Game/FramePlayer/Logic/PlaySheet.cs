@@ -217,7 +217,7 @@ namespace Game.FramePlayer
             var line = _lines[at];
             var size = _sizes[line.Pose - 1].Turned(line.Turn, line.Up, line.LooksBack);
             float ahead = Math.Min(1, line.Way), through = Math.Max(0, line.Way - 1);
-            var x = Inside(isCalm ? -(room.Near * ahead * CalmWay * room.Goes) + (line.X * CalmShare) : (line.X * room.Hops) - (((room.Near * ahead) + room.Through(through)) * room.Goes), size, room);
+            var x = Inside(isCalm ? -(room.Near * ahead * CalmWay * room.Goes) + (line.X * CalmShare * room.Hops) : (line.X * room.Hops) - (((room.Near * ahead) + room.Through(through)) * room.Goes), size, room);
             // He goes where the picture that comes next fits in too: a long sword may not push him aside in the moment of the blow.
             var top = size.Top;
             if (at + 1 < _lines.Length && _lines[at + 1] is { Go: 0, Exit: PlayExit.None } next)

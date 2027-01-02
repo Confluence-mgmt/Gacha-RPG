@@ -77,7 +77,7 @@ namespace Game.Impact.Tests
             var who = new System.Collections.Generic.SortedDictionary<string, (int All, int Cut, float Most, double At)>();
             Play(place, glass, glass, stage =>
             {
-                if (++looks % 6 != 0 || CastingTests.IsCovered(stage) || stage.Fight.Moment.Kind != MomentKind.None) return;
+                if (++looks % 3 != 0 || CastingTests.IsCovered(stage) || stage.Fight.Moment.Kind != MomentKind.None) return;
                 for (var i = 4; i < stage.Fight.Figures.Count; i++)
                 {
                     var figure = stage.Fight.Figures[i];

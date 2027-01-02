@@ -33,13 +33,14 @@ namespace Game.Impact.Tests
                     if (CastingTests.IsCovered(stage)) return;
                     var figures = stage.Fight.Figures;
                     var heroes = Enumerable.Range(0, 4).Where(stage.IsThere).ToArray();
+                    string Who(int i) => string.Concat(heroes.Where(o => o != i && stage.HiddenShare(i, k => k == o) > .03f).Select(o => $", {figures[o].Id} {stage.HiddenShare(i, k => k == o):0.00} goes {figures[o].Goes:0.0}{(stage.Show.Casting.Casts(o) ? " casts" : "")} at {stage.Seen(o).Box.Left:0},{stage.Seen(o).Box.Bottom:0}"));
                     for (var i = 4; i < figures.Count; i++)
                         if (stage.IsThere(i) && figures[i].Unit.Alive) byLead.Add(i, stage.HiddenShare(i, o => o == stage.Show.Casting.Lead, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} {string.Join(" ", heroes.Select(o => $"{o}:{stage.HiddenShare(i, k => k == o, true):0.0} {figures[o].Pose}"))} lead {stage.Show.Casting.Lead}");
                     for (var i = 4; i < figures.Count; i++)
-                        if (stage.IsThere(i) && figures[i].Unit.Alive) byOthers.Add(i, stage.HiddenShare(i, o => o < 4 && o != stage.Show.Casting.Lead, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} lead {stage.Show.Casting.Lead}");
+                        if (stage.IsThere(i) && figures[i].Unit.Alive) byOthers.Add(i, stage.HiddenShare(i, o => o < 4 && o != stage.Show.Casting.Lead, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} lead {stage.Show.Casting.Lead}{Who(i)}");
                     foreach (var i in heroes)
                     {
-                        if (i == stage.Show.Casting.Lead) lead.Add(i, stage.HiddenShare(i) <= OfTheLead, $"{seed} {stage.Now:0.00} {i}");
+                        if (i == stage.Show.Casting.Lead) lead.Add(i, stage.HiddenShare(i) <= OfTheLead, $"{seed} {stage.Now:0.00} {i}{Who(i)}");
                         foreach (var o in heroes.Where(o => o > i)) pairs.Add((i * 4) + o, Math.Max(stage.HiddenShare(i, k => k == o), stage.HiddenShare(o, k => k == i)) <= OfTwo, $"{seed} {stage.Now:0.00} {i}{o} lead {stage.Show.Casting.Lead} at {stage.Seen(i).Box.Left:0},{stage.Seen(i).Box.Bottom:0} {stage.Seen(o).Box.Left:0},{stage.Seen(o).Box.Bottom:0}");
                         var (box, view) = (stage.Seen(i).Box, stage.Fight.Gate.View);
                         float left = view.OnGlass(box.Left, 0).X, right = view.OnGlass(box.Right, 0).X, low = view.OnGlass(0, box.Bottom).Y;
