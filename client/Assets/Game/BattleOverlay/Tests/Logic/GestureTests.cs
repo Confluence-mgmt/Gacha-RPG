@@ -173,7 +173,7 @@ namespace Game.BattleOverlay.Tests
 
         /// <summary>What was called and cannot come is taken back, once: else its hero stands poised for ever.</summary>
         [Test]
-        public void WhatDoesNotComeIsTakenBack([Values("falls", "has no gauge", "taps his skill")] string why)
+        public void WhatDoesNotComeIsTakenBack([Values("falls", "has no gauge")] string why)
         {
             var t = new Table(Fights.Start(1, Fights.WithoutAuto));
             t.FillGauge(0);
@@ -185,11 +185,26 @@ namespace Game.BattleOverlay.Tests
             Assert.IsEmpty(dropped);
             var unit = t.Fight.State.Units[0];
             if (why == "falls") (unit.Health, unit.Alive) = (0, false);
-            else if (why == "has no gauge") unit.Gauge.Milli = 0;
-            else t.Tap(0, CardY);
+            else unit.Gauge.Milli = 0;
             t.Rest(Hands.AgainSeconds + .2f);
             CollectionAssert.AreEqual(new[] { 0 }, dropped);
             CollectionAssert.DoesNotContain(t.Inputs, InputAction.Arts);
+        }
+
+        /// <summary>Until January 2027 a tap took the Arts back. Since Arts wait for each other people lost them by it, so the rule was turned round (T-264): the tap is refused, and the Arts comes.</summary>
+        [Test]
+        public void ATapForTheSkillTakesNoArtsBack()
+        {
+            var t = new Table(Fights.Start(1, Fights.WithoutAuto));
+            t.FillGauge(0);
+            var dropped = 0;
+            t.Hands.Dropped += _ => dropped++;
+            t.Flick(0);
+            t.Tap(0, CardY);
+            t.Rest(Hands.AgainSeconds + .2f);
+            Assert.AreEqual(0, dropped);
+            Assert.AreEqual(ActionRefusal.Busy, t.Refusals.Single());
+            Assert.AreEqual(InputAction.Arts, t.Inputs.Single());
         }
 
         [Test]

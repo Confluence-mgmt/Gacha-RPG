@@ -63,7 +63,7 @@ namespace Game.FirstSession
         }
 
         /// <summary>
-        /// A second finger on the card is a tap, and a tap takes the Arts back. Nobody has seen an Arts then, so its lesson comes once more, as soon as it can be done.
+        /// His Arts can still be taken back, when his gauge falls or somebody stuns him before it begins. A tap does not do it any more (T-264). Nobody has seen an Arts then, so its lesson comes once more, as soon as it can be done.
         /// </summary>
         private void TeachAgain(int column)
         {
