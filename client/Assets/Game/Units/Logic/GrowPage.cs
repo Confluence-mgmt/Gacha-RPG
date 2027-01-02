@@ -45,6 +45,10 @@ namespace Game.Units
         /// <summary>How long no finger came, and that what lies there was laid ready again and not chosen: a tap of the same quick series never pays for it.</summary>
         private float _rested;
         private bool _byItself;
+
+        /// <summary>The main button does not hear: a tap now belongs to the series that ended the show. Each tap starts the rest anew.</summary>
+        private bool _dull;
+        private bool Rests => _deaf > 0 || _byItself && _rested < Deaf;
         private int _steps, _phase, _asked;
         private float[][] _from = Array.Empty<float[]>();
         private (string Art, string? Tint)[] _used = Array.Empty<(string, string?)>();
@@ -78,7 +82,8 @@ namespace Game.Units
         protected abstract Task AskAsync(Func<bool> still);
 
         public sealed override string? Main => Missing ?? Does;
-        public sealed override bool MainReady => Missing == null;
+        /// <summary>Dull too while it does not hear (T-280): what is gold pays at the first tap, and what is dull never does.</summary>
+        public sealed override bool MainReady => Missing == null && !Running && !Rests;
         public sealed override bool MainWaits => Waiting;
 
         /// <summary>How the thing is, or the preview of what is chosen, is on its way.</summary>
@@ -120,6 +125,7 @@ namespace Game.Units
                 yield return Make.Part("Coming/Places", "panel", "bottom", 4, 1552, 1072, 333, e => e.State = State.Loading);
                 yield break;
             }
+            _dull = Rests;
             // Anew for each thing that he chooses.
             var brings = _before != null || _won != null || Missing != null || Still?.Invoke() == true ? "" : string.Join(" ", sheet.Values.Select(v => Grows(v) ? v.Then : null));
             if (brings != _brings) (_brings, _beat, _beating) = (brings, 0, brings == "" ? Array.Empty<int>() : Enumerable.Range(0, sheet.Values.Length).Where(i => Grows(sheet.Values[i])).ToArray());
@@ -145,7 +151,7 @@ namespace Game.Units
 
         public sealed override void Tapped(string id)
         {
-            var rested = _rested >= Deaf;
+            var rests = Rests;
             (_rested, _won) = (0, null); // he goes on
             if (Running)
             {
@@ -160,7 +166,7 @@ namespace Game.Units
                     return;
                 }
             }
-            if (id == MenuFrame.Main && (_deaf > 0 || _byItself && !rested)) return; // he has to let go of it first: each tap starts the rest anew
+            if (id == MenuFrame.Main && rests) return; // he has to let go of it first, and sees that (Tick)
             var step = id.Split('/');
             switch (step[0])
             {
@@ -197,6 +203,7 @@ namespace Game.Units
         {
             _deaf -= milliseconds;
             _rested += milliseconds;
+            if (!Running && _dull != Rests) Show(); // whatever was tapped: the button looks as it hears
             if (WonNow && (_wonFor -= milliseconds) <= 0)
             {
                 Show();

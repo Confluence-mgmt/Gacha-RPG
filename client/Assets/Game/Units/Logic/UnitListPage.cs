@@ -45,6 +45,7 @@ namespace Game.Units
             _ => TextIds.List,
         });
 
+        public override string? LeadsTo => MenuFrame.LeadOr(Desk, "Missions"); // whoever has few finds more on the way
         public override string? TitleCount => Desk.Player.Loaded ? Desk.Player.Units.Count + "/" + Desk.Player.Box.UnitPlaces : null;
 
         /// <summary>Such as "5 stars": what the unit is now, not what it can become. The highest tier only when there is somebody to find.</summary>

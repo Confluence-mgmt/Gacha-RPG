@@ -35,7 +35,7 @@ namespace Game.Quests
         public override Way Way => Way.Fade;
         public override bool HasBack => false;
         public override string? Title => Desk.Words.Text(TextIds.Exploring);
-        public override string? LeadsTo => MenuFrame.LeadPlace(Desk, "Raid") != null ? "Raid" : "Missions"; // a new player has no raid yet
+        public override string? LeadsTo => MenuFrame.LeadOr(Desk, "Raid", "Missions"); // a new player has no raid yet
         public override float MostStretch => 2.3f;
 
         public override async Task LoadAsync()
@@ -85,7 +85,7 @@ namespace Game.Quests
                 for (var i = 0; i < 5; i++) yield return Make.Part("Coming " + i, "banner-card", "list", 57, First + Step * i, 971, 234, e => (e.Text, e.State) = ("", State.Loading));
                 yield break;
             }
-            if (banners.Count == 0) yield return Make.Text("None", "list", 80, 640, 920, 110, words.Text(TextIds.TabNone + _tab), "number", "center", true);
+            if (banners.Count == 0) yield return Make.Text("None", "list", 80, 680, 920, 110, words.Text(TextIds.TabNone + _tab), "number", "center", true);
             var pictures = BannerArt.Apart(banners.Select(b => b.Art));
             for (var i = 0; i < banners.Count; i++)
             {

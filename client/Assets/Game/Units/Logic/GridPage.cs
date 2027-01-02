@@ -67,7 +67,7 @@ namespace Game.Units
             }
             var count = Find();
             foreach (var e in List.Parts(count, Card, Pushed)) yield return e;
-            if (count == 0) yield return Make.Part("Nothing", "empty-state", "top", 140, Filter.Open ? 1000 : 640, 800, 420, e =>
+            if (count == 0) yield return Make.Part("Nothing", "empty-state", Placing.List, 140, Filter.Open ? 1000 : 640, 800, 420, e =>
                 (e.Icon, e.Text, e.Text2) = ("search", words.Text(Filter.Any ? TextIds.NoFit : TextIds.NoneYet), Filter.Any ? words.Text(TextIds.NoFitMore) : Nothing));
             foreach (var e in Over()) yield return e;
         }

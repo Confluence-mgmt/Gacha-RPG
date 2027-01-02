@@ -17,7 +17,7 @@ namespace Game.Town
         private RecipeLook[]? _recipes;
 
         public override string? Title => Desk.Words.Text(TextIds.Forge);
-        public override string? LeadsTo => TownPlaces.Alchemist;
+        public override string? LeadsTo => MenuFrame.LeadOr(Desk, TownPlaces.Alchemist);
 
         public override IEnumerable<Element> Parts()
         {
