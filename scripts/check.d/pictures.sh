@@ -16,6 +16,8 @@ list=(
   'art-src/units/*/still/pixels/pixels.png'
   'art-src/units/*/poses/*.png'
   'art-src/units/u02/motion/*.png'         # test_motion.py
+  'art-src/units/items/still/items_*/level-0-1/generated.png' # 9 MB, and the next 5: tools/art/post/tests/pictures
+  'art-src/units/menu/still/signs_3/level-0-1/generated.png'
 )
 missing() { git ls-files -z -- "${list[@]/#/:(glob)}" | xargs -0 grep -laE --include='*.png' '^version https://git-lfs' || true; }
 files=$(git ls-files -- "${list[@]/#/:(glob)}" | grep -c '\.png$' || true)
