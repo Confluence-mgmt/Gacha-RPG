@@ -18,8 +18,8 @@ public sealed class PurchasesSettings
     /// <summary>Starts in 24 hours. Each leaves a row for ever.</summary>
     [Range(1, 1_000_000)] public int MostStartsPerDay { get; set; } = 100;
 
-    /// <summary>A store that has not answered after so long is away. Shorter than the app waits.</summary>
-    [Range(1, 60)] public int StoreSeconds { get; set; } = 10;
+    /// <summary>A store that has not answered after so long is away. Half of one try of the app (NetTimes.OneTry, 10 seconds), so that it says so before the app gives up and asks again. SilentStoreTests.</summary>
+    [Range(1, 60)] public int StoreSeconds { get; set; } = 5;
 
     /// <summary>How often the server looks for starts that are over and for stores that have to be told something.</summary>
     [Range(1, 3600)] public int LookEverySeconds { get; set; } = 60;

@@ -117,8 +117,9 @@ public sealed record PlayerTablesNow(IReadOnlyList<PlayerTable> Tables, TableCat
 
     /// <summary>The condition for the rows of @me.</summary>
     /// <param name="also">With the rows of others that name the player.</param>
+    /// <remarks>Each table needs an index for it, a list a gin one (which helps with @> and not with ANY): ExportTests.NobodyReadsTheRowsOfEverybody.</remarks>
     public string RowsOf(PlayerTable table, bool also) => table.Where ?? string.Join(" OR ", table.Whose.Concat(also ? table.AlsoRemovedBy : []).Select(name =>
-        Catalog.Columns.Single(column => column.Table == table.Name && column.Name == name).Type == "uuid[]" ? $"@me = ANY({Quoted(name)})" : $"{Quoted(name)} = @me"));
+        Catalog.Columns.Single(column => column.Table == table.Name && column.Name == name).Type == "uuid[]" ? $"{Quoted(name)} @> ARRAY[@me]" : $"{Quoted(name)} = @me"));
 
     /// <summary>All names come from our own code and were found in the database.</summary>
     internal static string Quoted(string name) => string.Join('.', name.Split('.').Select(part => $"\"{part}\""));
