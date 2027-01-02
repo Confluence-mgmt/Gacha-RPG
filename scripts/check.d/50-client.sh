@@ -12,10 +12,13 @@ first= second= third= sixth= seventh= eighth= ninth= tenth= eleventh= twelfth= p
 for class in HandoverTests LicenceTests PublicLogTests StageFlashTests UnityTestsScriptTests; do # they wait for programs, and the flashes are computed meanwhile
   first+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
-for class in EffectsTests ImpactTests LightLimitsTests ScreenshotTests; do # they play whole fights
+for class in CastingTests StagingTests; do # they look at the same fights: keep them in one part
+  first+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
+done
+for class in ImpactTests ScreenshotTests; do # they play whole fights
   second+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
-for class in AssemblyWallsTests HandOverListTests LargeTextTests PicturesTests PlacesTests ShapeTests; do # every page once more, and the project's rules
+for class in AssemblyWallsTests HandOverListTests LargeTextTests PicturesTests PlacesTests ShapeTests UnityCodeTests UnityJobTests; do # every page once more, and the project's rules
   third+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
 for class in PlaceTests ShowcaseTests; do # whole fights too, beside the economy
@@ -36,14 +39,14 @@ done
 for class in Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.SkyTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
   tenth+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
 done
-for class in CastingTests ChainLengthTests CutInTests LastBattleTests StagingTests TallGlassTests; do # whole fights, side by side: two thirds of what client-4 took when it was cut off at its 15 minutes, 2 January 2027 (T-264)
+for class in ChainLengthTests CutInTests LastBattleTests TallGlassTests; do # whole fights, side by side: two thirds of what client-4 took when it was cut off at its 15 minutes, 2 January 2027 (T-264)
   eleventh+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
-done
-for class in UnityCodeTests UnityJobTests; do
-  seventh+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
 for folder in FramePlayer.Tests Impact.Tests.VeilTests Motion.Tests; do # VeilTests reads no picture of Git LFS, only the numbers beside them
   twelfth+="|FullyQualifiedName~Game.$folder." rest+="&FullyQualifiedName!~Game.$folder."
+done
+for class in EffectsTests LightLimitsTests; do
+  seventh+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)
 # Whoever looks at a picture of Git LFS runs in "pictures", the one part that has them (T-268): elsewhere such a test is skipped or sees nothing. scripts/tests/test_check_parts.py names who is missing.

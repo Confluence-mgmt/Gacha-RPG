@@ -17,33 +17,33 @@
 # plays its twenty fights side by side since then.
 # 2 January 2027 (T-264): client-11 was made out of client-4, which was cut off at its 15 minutes. Both are worked out the same way, from 53247857203, 53247644822 and 53266554633 (client-4 took 756 there).
 # ChainLengthTests took 850 in the last one and plays 45 of 100 of those pictures since then; the first two had none of it, so its 383 is put to them too.
-# 2 January 2027, later (T-269): cut anew, all rows. Runs 53279773742, 53273399690 and 53262131746. Server, rules, client-2 and client-6 were measured there, and client-11 in the first one: its
-# others stay. All else is worked out from them: the step or the class that moved is taken off and added where it went, as above. config was cut off from "pictures" (the tests that need Git LFS), plays
-# four groups of its tests side by side (0.82 of the time before, on one machine) and got 36-balance-table.sh from tools. balance takes 0.75 and art 0.68 of what they took, measured the same way, and
-# the days of the robot in client-5 0.58. VeilTests was only in the first run, and pictures had less to do in the other two: what it took in the first is put to them too.
-rules 325 429 267
-config 351 368 421
-pictures 394 336 404
-tools 400 354 339
-balance 222 261 236
-art 343 413 347
-client-1 337 399 359
-client-2 263 270 235
-client-3 355 259 344
-client-4 300 416 471
-client-5 300 328 405
-client-6 402 397 391
-client-7 356 279 463
-client-8 292 400 457
-client-9 390 383 339
-client-10 412 402 189
-client-11 318 274 280
-client-12 315 318 315
-server-1 405 339 407
-server-2 292 321 370
-server-3 269 306 317
-server-4 427 293 418
-server-5 274 312 318
-server-6 332 301 306
-server-7 352 390 362
-server-8 340 394 309
+# 2 January 2027, 10:00: config was cut off at its 15 minutes in 53281563022 with no test red. So what needs Git LFS is the part "pictures", and VeilTests, which reads no picture, client-12.
+# 2 January 2027, 11:00 (T-276): all rows anew, for a slow day: 53284367033, 53278110672 and 53281348279. Measured there: rules, the servers, client-4 and client-6. All else is worked
+# out from them: the step or the class that moved is taken off and added where it went, as above. What is quicker since then takes this much of the time before, measured on one machine: the tests of the
+# config 0.82, balance 0.75, art 0.59, the robot's days in client-5 0.58, CastingTests with StagingTests 0.75 and LastBattleTests, side by side now, a quarter.
+rules 420 345 246
+config 423 341 323
+pictures 342 409 366
+tools 320 302 322
+balance 280 342 250
+art 428 428 423
+client-1 442 401 330
+client-2 302 411 299
+client-3 307 444 334
+client-4 451 422 363
+client-5 406 348 287
+client-6 409 441 292
+client-7 443 289 270
+client-8 455 330 384
+client-9 405 297 372
+client-10 401 391 292
+client-11 424 420 296
+client-12 423 303 330
+server-1 381 361 368
+server-2 396 305 313
+server-3 334 360 369
+server-4 387 361 428
+server-5 370 310 366
+server-6 320 411 327
+server-7 380 391 390
+server-8 359 451 370
