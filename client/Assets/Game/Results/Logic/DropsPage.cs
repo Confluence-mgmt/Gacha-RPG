@@ -63,7 +63,9 @@ namespace Game.Results
             _known = true;
             _own = Fit(Drops.Own(_reply, Desk.Config), 3);
             _luck = Fit(_reply.Loot?.Luck ?? Array.Empty<DropThing>(), 2);
-            _beside = Drops.Beside(_reply, Desk.Config).Take(4).ToArray();
+            var (first, goals) = Drops.Groups(Drops.Beside(_reply, Desk.Config), Desk.Config, Fight.Stage);
+            _beside = first.Concat(goals).Take(4).ToArray();
+            _firsts = Math.Min(first.Length, _beside.Length);
             // Of everything that came, also of what had no chest of its own.
             _counted = Drops.Own(_reply, Desk.Config).Concat(_reply.Loot?.Luck ?? Array.Empty<DropThing>()).Where(t => t.Kind == DropKind.Currency || t.Kind == DropKind.Material).GroupBy(t => t.Id).Take(5)
                 .Select(g => (g.Key, g.Sum(t => (long)t.Count))).ToArray();
@@ -335,22 +337,35 @@ namespace Game.Results
                 }
         }
 
+        private int _firsts;
         private const float BesideHigh = 150, BesideAt = 1730;
 
-        /// <summary>What came for the first win and for the goals. It is no drop and has no chest, but it is his all the same, and the page before has counted it.</summary>
+        /// <summary>
+        /// What came for the first win, and beside it what came for the goals: two groups, each with its name. It is no drop and has no chest, but it is his all the same, and the page before has counted it.
+        /// </summary>
         private IEnumerable<Element> Besides()
         {
             if (_beside.Length == 0) yield break;
-            var isFirst = Drops.HasFirst(_beside, Desk.Config, Fight.Stage);
-            var hasMore = isFirst && Desk.Config.Tables.StageTable.FindById(Fight.Stage).Story!.First is var first && _beside.Any(b => b.Count > first.Where(r => r.Id == b.Id).Sum(r => r.Count));
-            yield return Make.Part("More/Band", "panel", "bottom", 10, BesideAt, 1060, 104);
-            yield return Make.Text("More", "bottom", 40, BesideAt + 8, 220, 88, Desk.Words.Text(!isFirst ? TextIds.BesideGoals : hasMore ? TextIds.BesideBoth : TextIds.Beside), "body", "left", isFirst && hasMore);
-            for (var i = 0; i < _beside.Length; i++)
+            const float FirstName = 196, GoalsName = 136, Gap = 12, Edge = 24;
+            var goals = _beside.Length - _firsts;
+            var names = (_firsts > 0 ? FirstName + Edge : 0) + (goals > 0 ? GoalsName + Edge : 0) + (_firsts > 0 && goals > 0 ? Gap : 0);
+            var each = Math.Min(198, (1060 - names) / _beside.Length);
+            var x = 10f;
+            foreach (var (id, text, name, from, many) in new[] { ("More", TextIds.Beside, FirstName, 0, _firsts), ("Goals", TextIds.BesideGoals, GoalsName, _firsts, goals) })
             {
-                var (thing, x) = (_beside[i], 270 + 198f * i);
-                yield return Make.Part("More/" + i, "art", "bottom", x, BesideAt + 16, 72, 72, e =>
-                    (e.Art, e.Tint, e.HitNumbers) = ("icon_" + Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), new[] { x, BesideAt, 196, 104 }));
-                yield return Make.Text("More/" + i + "/Count", "bottom", x + 78, BesideAt + 20, 118, 64, Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count, 100_000))), "number");
+                if (many == 0) continue;
+                // The last group goes on to the edge of the page.
+                var wide = from + many == _beside.Length ? 1070 - x : Edge + name + each * many;
+                yield return Make.Part(id + "/Band", "panel", "bottom", x, BesideAt, wide, 104);
+                yield return Make.Text(id, "bottom", x + Edge, BesideAt + 8, name, 88, Desk.Words.Text(text), "body", "left");
+                for (var i = from; i < from + many; i++)
+                {
+                    var (thing, at) = (_beside[i], x + Edge + name + each * (i - from));
+                    yield return Make.Part("More/" + i, "art", "bottom", at, BesideAt + 16, 72, 72, e =>
+                        (e.Art, e.Tint, e.HitNumbers) = ("icon_" + Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), new[] { at, BesideAt, each - 2, 104 }));
+                    yield return Make.Text("More/" + i + "/Count", "bottom", at + 78, BesideAt + 20, each - 80, 64, Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count, 100_000))), "number");
+                }
+                x += wide + Gap;
             }
         }
 

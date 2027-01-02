@@ -34,14 +34,15 @@ public sealed class GoldOfAWinTests(PostgresFixture postgres, ITestOutputHelper 
         var first = Win();
         var pays = phone.Config.Tables.StageTable.FindById(Stage).Story!.First.Single(r => r.Id == PlayerStore.Gold).Count;
         Assert.Equal(pays, first.Beside);
-        Assert.StartsWith(phone.Words.Text("results.beside"), first.Said);
+        Assert.Equal(phone.Words.Text("results.beside"), first.Said);
+        foreach (var gets in phone.Config.Tables.StageTable.FindById(Stage).Story!.First) Assert.Contains(Game.Menu.Things.Name(phone.Words, gets.Id!), first.Named);
 
         phone.GoHome();
         phone.ToStage(Stage);
         var second = Win();
         Assert.Equal(0, second.Beside);
 
-        (long Beside, string Said) Win()
+        (long Beside, string Said, string Named) Win()
         {
             phone.Tap(MenuFrame.Main);
             phone.Until(() => phone.HasFight || phone.Desk.PopUp is ScenePopUp, "the fight");
@@ -61,21 +62,22 @@ public sealed class GoldOfAWinTests(PostgresFixture postgres, ITestOutputHelper 
             }
             phone.Pass(10);
             long dropped = 0, beside = 0;
+            var named = "";
             foreach (var id in phone.Own.Where(e => Regex.IsMatch(e.Id, "^(Drop|Luck|More)/[0-9]+$") && Parts.Answers(e)).Select(e => e.Id).ToArray())
             {
                 phone.Tap(id);
                 var box = phone.Own.Single(e => e.Id == "Box");
                 var count = Purse.Read(box.Text + " " + box.Text2).GetValueOrDefault(PlayerStore.Gold);
-                if (id.StartsWith("More/")) beside += count;
+                if (id.StartsWith("More/")) (beside, named) = (beside + count, named + box.Text + ", ");
                 else dropped += count;
                 phone.Tap("Close");
             }
             var said = phone.Own.SingleOrDefault(e => e.Id == "More")?.Text ?? "";
-            output.WriteLine($"{Stage}: the purse got {got}, the first page says {earned}, the second {dropped} dropped and {beside} beside them as '{said}'");
+            output.WriteLine($"{Stage}: the purse got {got}, the first page says {earned}, the second {dropped} dropped and {beside} beside them as '{said}': {named}");
             Assert.Equal(got, earned);
             Assert.Equal(got, dropped + beside);
             phone.ReadResult();
-            return (beside, said);
+            return (beside, said, named);
         }
 
         long Gold() => phone.Ask(phone.Net.Service<IWalletService>().GetWallet().ResponseAsync).Items.Where(i => i.Item == PlayerStore.Gold).Sum(i => i.Count);

@@ -58,8 +58,7 @@ namespace Game.Results.Tests
             for (var i = 0; i < 60 && !at.Menu.Has("Total/Band"); i++) at.Menu.Pass(PaperMenu.Picture);
             at.Menu.Pass(6000);
             EverythingIsOnTheGlass(at.Menu, glass, "on " + name);
-            Assert.AreEqual(isFirst || withGoals, at.Menu.Has("More"));
-            if (isFirst || withGoals) Assert.AreEqual(PaperMenu.Words.Text(!isFirst ? TextIds.BesideGoals : withGoals ? TextIds.BesideBoth : TextIds.Beside), at.Menu.Part("More").Text);
+            Assert.AreEqual((isFirst, withGoals), (at.Menu.Has("More"), at.Menu.Has("Goals")), "each group has its name, and no name stands over nothing");
             long Of(string row) => Enumerable.Range(0, 5).Where(i => at.Menu.Has(row + i)).Sum(i =>
             {
                 Assert.IsTrue(at.Menu.Tap(row + i), row + i);
@@ -86,9 +85,34 @@ namespace Game.Results.Tests
             at.Menu.Pass(6000);
             Assert.AreEqual("x1,000", at.Menu.Part("Drop/1/Count").Text);
             CollectionAssert.Contains(at.Menu.Pieces.Select(p => p.Text), "x1,500");
-            Assert.AreEqual("First win and goals", at.Menu.Part("More").Text);
+            Assert.AreEqual(("First win", "Goals"), (at.Menu.Part("More").Text, at.Menu.Part("Goals").Text));
             Assert.Less(at.Menu.Place("Name/2").Bottom, at.Menu.Place("More/Band").Y, "over it on " + name);
+            // The gold and the powder of the first win stand in its group, the crystals of the goals in the other.
+            var (first, goals) = (at.Menu.Place("More/Band"), at.Menu.Place("Goals/Band"));
+            Assert.Less(first.Right, goals.X);
+            var seen = Enumerable.Range(0, 4).Where(i => at.Menu.Has("More/" + i)).Select(i =>
+            {
+                var (count, here) = (at.Menu.Part("More/" + i + "/Count").Text!, at.Menu.Place("More/" + i + "/Count"));
+                Assert.IsTrue(at.Menu.Tap("More/" + i));
+                at.Menu.Pass(500);
+                var said = (here.Right <= first.Right ? "First win" : here.X >= goals.X ? "Goals" : "between") + ": " + at.Menu.Part("Box").Text + " " + count;
+                at.Menu.Tap("Close");
+                at.Menu.Pass(500);
+                return said;
+            }).ToArray();
+            string Name(string id) => Menu.Things.Name(PaperMenu.Words, id);
+            CollectionAssert.IsSupersetOf(seen, new[] { $"First win: {Name("gold")} x1,500", $"First win: {Name("enhance_small")} x3" });
+            Assert.IsTrue(seen.Any(s => s.StartsWith("Goals: " + Name("crystals"))) && !seen.Any(s => s.StartsWith("between")), string.Join(", ", seen));
             at.Menu.WritePieces("Results-first-win", name);
+        }
+
+        /// <summary>A thing that the first win and the goals both give stands in both groups, each with its own part: together as much as came.</summary>
+        [Test]
+        public void WhatBothGiveIsShared()
+        {
+            var (first, goals) = Drops.Groups(new[] { Thing("gold", 1600, DropKind.Currency), Thing("enhance_small", 3), Thing("crystals", 2, DropKind.Currency) }, PaperMenu.Config, "s1_5");
+            CollectionAssert.AreEqual(new[] { ("gold", 1500), ("enhance_small", 3) }, first.Select(t => (t.Id, t.Count)));
+            CollectionAssert.AreEqual(new[] { ("gold", 100), ("crystals", 2) }, goals.Select(t => (t.Id, t.Count)));
         }
 
         /// <summary>The name "First win" is a guess from what came. It is right as long as no goals of a stage give as much as its first win.</summary>

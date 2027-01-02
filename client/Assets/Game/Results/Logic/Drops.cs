@@ -43,6 +43,16 @@ namespace Game.Results
         public static bool HasFirst(DropThing[] beside, GameConfig config, string stage) =>
             config.Tables.StageTable.TryFindById(stage, out var row) && row.Story is { First: { Count: > 0 } first } && first.All(r => beside.Any(b => b.Id == r.Id && b.Count >= r.Count));
 
+        /// <summary>The same, as two groups: what the config promises for the first win, and the rest, which is for the goals. A thing that both give stands in both, each with its own part.</summary>
+        public static (DropThing[] First, DropThing[] Goals) Groups(DropThing[] beside, GameConfig config, string stage)
+        {
+            if (!HasFirst(beside, config, stage)) return (Array.Empty<DropThing>(), beside);
+            var promised = config.Tables.StageTable.FindById(stage).Story!.First;
+            int Promised(string id) => promised.Where(r => r.Id == id).Sum(r => r.Count);
+            DropThing[] With(Func<DropThing, int> count) => beside.Select(b => new DropThing { Kind = b.Kind, Id = b.Id, Count = count(b) }).Where(t => t.Count > 0).ToArray();
+            return (With(b => Promised(b.Id)), With(b => b.Count - Promised(b.Id)));
+        }
+
         /// <summary>A hero, crystals, or equipment of the highest rank: its chest waits for the others, and its moment is longer.</summary>
         public static bool IsRare(DropThing thing, GameConfig config) => thing.Kind == DropKind.Unit || thing.Id == "crystals"
             || thing.Kind == DropKind.Equipment && config.Tables.EquipmentTable.TryFindById(thing.Id, out var row) && row.Stars >= config.Tables.EquipmentTable.All.Max(e => e.Stars);

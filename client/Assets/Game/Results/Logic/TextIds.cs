@@ -52,7 +52,7 @@ namespace Game.Results
         public const string TeamGoneBody = "results.team_gone_body";
         public const string Auto = "results.auto";
         public const string Ok = "results.ok";
-        public const string Beside = "results.beside", BesideGoals = "results.beside_goals", BesideBoth = "results.beside_both";
+        public const string Beside = "results.beside", BesideGoals = "results.beside_goals";
         public const string Details = "results.details";
         public const string Dealt = "results.dealt";
         public const string Taken = "results.taken";
