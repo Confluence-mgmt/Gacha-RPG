@@ -18,32 +18,33 @@
 # 2 January 2027 (T-264): client-11 was made out of client-4, which was cut off at its 15 minutes. Both are worked out the same way, from 53247857203, 53247644822 and 53266554633 (client-4 took 756 there).
 # ChainLengthTests took 850 in the last one and plays 45 of 100 of those pictures since then; the first two had none of it, so its 383 is put to them too.
 # 2 January 2027, 10:00: config was cut off at its 15 minutes in 53281563022 with no test red. So what needs Git LFS is the part "pictures", and VeilTests, which reads no picture, client-12.
-# 2 January 2027, 11:00 (T-276): all rows anew, for a slow day: 53284367033, 53278110672 and 53281348279. Measured there: rules, the servers, client-4 and client-6. All else is worked
+# 2 January 2027, 11:20 (T-276): all rows anew, for a slow day. The first is 53288419106, measured with this cut, but for client-4 and client-7: they took 491 and 476, so PartNamesTests went from
+# client-4 to client-10, and EffectsTests and LightLimitsTests of Impact from client-7 to client-12. The others are 53284367033 and 53278110672, before it: rules, the servers and client-6 measured, all else worked
 # out from them: the step or the class that moved is taken off and added where it went, as above. What is quicker since then takes this much of the time before, measured on one machine: the tests of the
 # config 0.82, balance 0.75, art 0.59, the robot's days in client-5 0.58, CastingTests with StagingTests 0.75 and LastBattleTests, side by side now, a quarter.
-rules 420 345 246
-config 423 341 323
-pictures 342 409 366
-tools 320 302 322
-balance 280 342 250
-art 428 428 423
-client-1 442 401 330
-client-2 302 411 299
-client-3 307 444 334
-client-4 451 422 363
-client-5 406 348 287
-client-6 409 441 292
-client-7 443 289 270
-client-8 455 330 384
-client-9 405 297 372
-client-10 401 391 292
-client-11 424 420 296
-client-12 423 303 330
-server-1 381 361 368
-server-2 396 305 313
-server-3 334 360 369
-server-4 387 361 428
-server-5 370 310 366
-server-6 320 411 327
-server-7 380 391 390
-server-8 359 451 370
+rules 315 420 345
+config 407 423 341
+pictures 338 342 409
+tools 301 320 302
+balance 321 280 342
+art 343 428 428
+client-1 417 442 401
+client-2 301 302 411
+client-3 280 307 444
+client-4 457 408 379
+client-5 310 406 348
+client-6 285 409 441
+client-7 407 397 219
+client-8 335 455 330
+client-9 407 405 297
+client-10 281 444 434
+client-11 278 424 420
+client-12 299 469 374
+server-1 356 381 361
+server-2 386 396 305
+server-3 375 334 360
+server-4 359 387 361
+server-5 347 370 310
+server-6 273 320 411
+server-7 382 380 391
+server-8 417 359 451

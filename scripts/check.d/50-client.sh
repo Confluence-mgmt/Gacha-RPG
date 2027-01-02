@@ -36,17 +36,14 @@ done
 for folder in ArenaScreens Audio Equip FirstSession MoneyShop PlayerNameScreen RaidScreens Results Resume RoomScreens SummonScreens; do
   ninth+="|FullyQualifiedName~Game.$folder.Tests." rest+="&FullyQualifiedName!~Game.$folder.Tests."
 done
-for class in Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.SkyTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
+for class in Client.Tests.PartNamesTests Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.SkyTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
   tenth+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
 done
 for class in ChainLengthTests CutInTests LastBattleTests TallGlassTests; do # whole fights, side by side: two thirds of what client-4 took when it was cut off at its 15 minutes, 2 January 2027 (T-264)
   eleventh+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
-for folder in FramePlayer.Tests Impact.Tests.VeilTests Motion.Tests; do # VeilTests reads no picture of Git LFS, only the numbers beside them
+for folder in FramePlayer.Tests Impact.Tests.EffectsTests Impact.Tests.LightLimitsTests Impact.Tests.VeilTests Motion.Tests; do # VeilTests reads no picture of Git LFS, only the numbers beside them
   twelfth+="|FullyQualifiedName~Game.$folder." rest+="&FullyQualifiedName!~Game.$folder."
-done
-for class in EffectsTests LightLimitsTests; do
-  seventh+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)
 # Whoever looks at a picture of Git LFS runs in "pictures", the one part that has them (T-268): elsewhere such a test is skipped or sees nothing. scripts/tests/test_check_parts.py names who is missing.
