@@ -960,88 +960,88 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2549,
-     0.3608,
-     0.6431
+     0.2471,
+     0.349,
+     0.6196
     ],
-    "hex": "#415CA4"
+    "hex": "#3F599E"
    }
   },
   "plate_hue_units": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.0706,
-     0.4196,
-     0.3961
+     0.0667,
+     0.4039,
+     0.3765
     ],
-    "hex": "#126B65"
+    "hex": "#116760"
    }
   },
   "plate_hue_equip": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2941,
-     0.4039,
-     0.098
+     0.298,
+     0.3922,
+     0.0863
     ],
-    "hex": "#4B6719"
+    "hex": "#4C6416"
    }
   },
   "plate_hue_shop": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.5922,
-     0.2549,
-     0.4039
+     0.5804,
+     0.2392,
+     0.3922
     ],
-    "hex": "#974167"
+    "hex": "#943D64"
    }
   },
   "plate_hue_summon": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.5294,
-     0.2353,
-     0.6627
+     0.5137,
+     0.2275,
+     0.6392
     ],
-    "hex": "#873CA9"
+    "hex": "#833AA3"
    }
   },
   "plate_hue_quests": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.0863,
-     0.3843,
-     0.5922
+     0.0824,
+     0.3725,
+     0.5804
     ],
-    "hex": "#166297"
+    "hex": "#155F94"
    }
   },
   "plate_hue_fight": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.7137,
-     0.1333,
-     0.2078
+     0.6902,
+     0.1294,
+     0.2
     ],
-    "hex": "#B62235"
+    "hex": "#B02133"
    }
   },
   "plate_hue_people": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1373,
-     0.4235,
-     0.2784
+     0.1294,
+     0.4078,
+     0.2667
     ],
-    "hex": "#236C47"
+    "hex": "#216844"
    }
   },
   "plate_raised": {
@@ -1059,11 +1059,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1882,
-     0.3804,
-     0.6
+     0.2471,
+     0.349,
+     0.6196
     ],
-    "hex": "#306199"
+    "hex": "#3F599E"
    }
   },
   "plate_tab": {
@@ -1136,11 +1136,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.3569,
-     0.3725,
-     0.4118
+     0.349,
+     0.3608,
+     0.4
     ],
-    "hex": "#5B5F69"
+    "hex": "#595C66"
    }
   },
   "plate_main_down": {

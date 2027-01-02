@@ -140,20 +140,20 @@ for n in ('tab_on','tab_on-chosen'): save(n,plate(96,96,glass(96,96,'#1F6CF0',.4
 # ---- titles
 slant=lambda w,h:[(-12,0),(w,0),(w-42,h),(-12,h)]
 for n,c in {'title':HUE['panel'],**{'title-'+k:v for k,v in {**HUE,**OWN,'hue_fight':'#D0243A'}.items()},'title-title':HUE['panel']}.items():
-    save(n,plate(160,84,enamel(160,84,c,*pick((.15,.11,.045),(.112,.105,.05)),band=.02,edge=.7,line=0),pick(BRONZE,GOLD),4.2,poly=slant),(60,0))
+    save(n,plate(160,84,enamel(160,84,c,*pick((.15,.11,.045),(.105,.099,.05)),band=.015,edge=.7,line=0),pick(BRONZE,GOLD),4.2,poly=slant),(60,0))
 # ---- tags: a band with a folded end, lit like a button. It hangs over the edge of its part.
 tag=lambda w,h:[(0,0),(w,0),(w-15,h/2),(w,h),(0,h)]
 points=lambda w,h:[(20,0),(w-20,0),(w,h/2),(w-20,h),(20,h),(0,h/2)]
 FLAG=dict(danger='#F0281E',support='#F08A10',heal='#12A860',title='#4A6AC8',off='#6A6E7A',physical='#F0641E',defense='#1F7BEA',magic='#8A4CF0')
 GRAYS=[(0,'#FFFFFF'),(.47,'#DCDCDC'),(.48,'#B8B8B8'),(1,'#8E8E8E')];LIGHT=[(0,'#8A8A8A'),(.4,'#C8C8C8'),(.7,'#F4F4F4'),(1,'#FFFFFF')]
 def gray(w,h): b=grad(w*S,h*S,GRAYS);b.info=dict(edge=.8,line=.2,floor=.2,c='#FFFFFF');return b
-TAGL=(.112,.106,.06)
+TAGL=(.105,.100,.06)
 save('ribbon',plate(88,52,gray(88,52),LIGHT,2.4,poly=tag,drop=4),(22,0));save('band_points',plate(120,56,gray(120,56),LIGHT,2.6,poly=points,drop=4),(34,0))
 for k,c in FLAG.items():
     e=lambda w,h: enamel(w,h,c,*TAGL,band=.02,edge=.55,line=0)
     save('band_points-'+k,plate(120,56,e(120,56),GOLD,2.6,poly=points,drop=4),(34,0))
     if k not in ('title','off'): save('ribbon-'+k,plate(88,52,e(88,52),GOLD,2.6,poly=tag,drop=4),(22,0))
-    if k not in('off',): save('pill-'+k,plate(72,72,enamel(72,72,c,*pick((.14,.105,.05),(.104,.096,.055)),band=.03,edge=.5,line=0),pick(rim(c),GOLD),2.6,c=16),24)
+    if k not in('off',): save('pill-'+k,plate(72,72,enamel(72,72,c,*pick((.14,.105,.05),(.098,.091,.055)),band=.02,edge=.5,line=0),pick(rim(c),GOLD),2.6,c=16),24)
 for k,c in ELEMENT.items():
     save('pill-element_'+k,plate(72,72,enamel(72,72,c,.165,.11,.05,band=.02,edge=.5,line=0),rim(hot(c)),2.6,c=16),24)
     save('pill-deep_'+k,plate(72,72,enamel(72,72,c,.036,.026,.014,edge=.25,line=0),rim(c,.9),2.6,c=16),24)
