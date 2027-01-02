@@ -28,3 +28,5 @@ How the two lights of the word, the rays and the breathing look on a phone, and 
 What both still miss: the fight and its numbers already run under "Last battle", the boss has no entrance, the heroes do not cheer, the letters are plain yellow, and the foot of the result is tight.
 
 `4-first-win.jpg`: the drops after the first win of 1-5 on a small phone, a tall one and a tablet. What came for the first win (1,500 gold and 3 Smith's Powder) and for the goals stands in two groups with their names. Drawn after the judges had looked.
+
+`5-result.jpg`: the result as it is now, on a small phone, a tall one and a tablet. In picture 3 slivers of the coat and the fire still showed between the goals: now the hero ends behind one plate (`ResultPlaceTests.HeEndsBehindOnePlate`, for every painted hero). Drawn after the judges had looked.

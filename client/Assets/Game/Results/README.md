@@ -41,7 +41,7 @@ A defeat after the time limit of the battle (`timeLimitMs`) says "Time is up", a
 
 Behind both pages lies the place of the stage (`WonGround`, the pictures `ground_*` from `Preview~/grounds.py`), dimmed, with a few sparks that rise. After a win stands on it who did the most damage, at least 45 % of the glass high and breathing;
 after the first tap nothing makes anybody wait. The drops take the largest size that fits (`DropsPage.Sizes`), and the edge of a rare one breathes. `FilledPagesTests` paints the pages and holds that less than 40 % of each is flat and dark
-(it was about 70 and 84 %). Waiting, between two fights and the sum of many stay on the quiet ground: there is no one place to show. Pictures and films: `docs/pictures/T-274/`.
+(it was about 70 and 84 %). Waiting, between two fights and the sum of many stay on the quiet ground: there is no one place to show. Pictures and films: `docs/pictures/T-274/`. The hero ends behind one opaque plate (`Floor`) that holds the goals and the numbers: between single rows slivers of his coat and his fire showed (`HeEndsBehindOnePlate`, every painted hero).
 
 ## The chests (T-223)
 

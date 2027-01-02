@@ -195,6 +195,45 @@ namespace Game.Results.Tests
                 Assert.IsNull(menu.Place(id).Within(upper), id + " lies over him on " + name);
         }
 
+        /// <summary>
+        /// The rows lie over his legs. Between them slivers of a coat and of fire showed, so he and his light end behind one plate that lets nothing through: for every hero that is painted, with all goals
+        /// reached, with one open, and on a stage that has none.
+        /// </summary>
+        [Test]
+        public void HeEndsBehindOnePlate([Values(0, 1, 2)] int size)
+        {
+            var (name, glass) = PaperMenu.Glasses[size];
+            var left = (glass.Width - 1080) / 2;
+            var seen = 0;
+            foreach (var hero in HeroArt.Painted)
+                foreach (var stage in new[] { "s1_5", "fire_giant_first" })
+                {
+                    using var at = new ChestTests.Stand(glass) { As = stage, Sums = _ => new[] { new UnitSums(hero, new long[] { 1, 0, 0, 0 }) } };
+                    at.Fight();
+                    at.Menu.Tap(EndPage.Anywhere);
+                    at.Menu.Pass(1900); // breathed in: as tall as he gets
+                    var what = hero + " after " + stage + " on " + name;
+                    var plate = at.Menu.Place("Floor");
+                    foreach (var id in new[] { "Hero", "Hero/Light" })
+                    {
+                        var box = at.Menu.Place(id);
+                        Assert.Less(box.Y, plate.Y, what);
+                        Assert.LessOrEqual(box.Bottom, plate.Bottom, id + " of " + what);
+                        Assert.GreaterOrEqual(box.X, plate.X, id + " of " + what);
+                        Assert.LessOrEqual(box.Right, plate.Right, id + " of " + what);
+                    }
+                    var rows = at.Menu.Ids.Where(i => i.StartsWith("Goal/", StringComparison.Ordinal) && i.Count(c => c == '/') == 1 || i is "All" or "Gold/Strip" or "Xp/Strip").ToArray();
+                    Assert.AreEqual(stage == "s1_5", rows.Any(i => i.StartsWith("Goal/", StringComparison.Ordinal)), what);
+                    foreach (var id in rows) Assert.AreEqual(at.Menu.Place(id), at.Menu.Place(id).Within(plate), id + " stands on the plate, " + what);
+                    var order = at.Menu.Pieces.Select(p => p.Id).ToList();
+                    Assert.Less(order.IndexOf("Hero"), order.IndexOf("Floor"), what);
+                    Assert.Less(order.IndexOf("Floor"), rows.Min(r => order.IndexOf(r)), what);
+                    Assert.That(plate.Y, Is.InRange(rows.Min(r => at.Menu.Place(r).Y) - 24, rows.Min(r => at.Menu.Place(r).Y)), "it ends just over the first row: " + what);
+                    seen++;
+                }
+            Assert.Greater(seen, 10);
+        }
+
         /// <summary>When everything stands he breathes, with his feet where they are, and sparks rise. Who wants less movement has a still page.</summary>
         [Test]
         public void SomethingLivesAtRest([Values(true, false)] bool isStill)

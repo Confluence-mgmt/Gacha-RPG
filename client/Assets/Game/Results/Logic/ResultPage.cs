@@ -323,7 +323,11 @@ namespace Game.Results
             var goods = Drops.OfEvents(reply, Desk.Config).Take(1).ToArray();
             var bar = NextAt - Math.Max(1, lines) * NoteLine - 86 - (lines > 0 ? 2 * NoteEdge + 20 : 0);
             var y = bar - NumberStep * (goods.Length > 0 ? 2 : 1) - 8;
-            foreach (var e in Goals(y - GoalStep * 4 - 8)) yield return e;
+            var hasGoals = Stages.Row(Desk, Fight.Stage)?.Story?.Goals is { Count: > 0 };
+            var top = hasGoals ? y - GoalStep * 4 - 8 : y;
+            // He ends behind one plate: between single rows slivers of his coat and his fire showed.
+            if (Hero != null) yield return Make.Part("Floor", "panel", "top", 10, top - 12, 1060, bar - top + 8);
+            if (hasGoals) foreach (var e in Goals(top)) yield return e;
             var gold = QuickAnswer.Of(reply).Gold; // the very number that the fight has counted, with what sold copies brought
             foreach (var e in Sum("Gold", 50, y, words.Text(TextIds.Gold), gold, share)) yield return e;
             if (reply.Rank is { } rank)
