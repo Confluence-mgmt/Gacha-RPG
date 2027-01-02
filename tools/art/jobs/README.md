@@ -1,7 +1,7 @@
 # Art jobs: one painted picture, by the north star
 
 **Bought are three things only:** a painted picture, as a job of the kind `paint`, by `docs/ART_NORTH_STAR.md`; and a sheet of pixel drawings or a shape of an element, as a job of the
-kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and the twenty items of T-261 ("Twenty painted items" below, ruling R123). Until both were bought also two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121, closed). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
+kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and the twenty items of T-261 ("Twenty painted items" below, ruling R123); and three looks of Veska to choose from ("Three looks" below, ruling R124). Until both were bought also two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121, closed). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
 alone, until a ruling opens it in `north_star.json` (`own_way`).
 
 A job file describes one picture or one action of one unit. The tool checks it, asks a seller (fal.ai or PixelLab) for one file,
@@ -223,6 +223,18 @@ R116 keeps `still` closed for a step of the north star, and lets a reviewed chan
 
 **What this door does not ask, and `paint` would:** a file with the person's yes, the numbers of the mannequin, drafts, the sheets of the observers, and the person's numbered answers. **The tool does not ask for these answers, we do:** when the person is shown a painting, they are asked about each eye and each hand, one by one (R121). All of R95 stays. In their place: the poses the person chose on 27 December
 (`docs/tickets/T-171-the-mannequin.md`), R115 for the money, somebody who did not paint it and looks enlarged at both eyes, each hand and each joint, a blind judge, and the person sees the finished pictures. Whether a picture was looked at enlarged before the next is seen in the review, not by the tool.
+
+## Three looks (T-262)
+
+R124, the one opening for proposals: the three looks of Veska in `art-src/looks/words.json`. `art-src/looks/job.py <name> <job.json>` writes each job; a job has nothing to choose, and no picture goes along.
+
+| Held by the tool (`artjobs/looks.py`, numbers in `north_star.json`, "looks") | |
+|---|---|
+| **Sum** | 1.10 dollars for all: every `look_` of u03 counts, her older pictures do not |
+| `look_a`, `look_b`, `look_c` | Flux 3.1 from words alone, 2K, three tries each |
+| The same with `_second` | Seedream 5.5 from words alone, 2K, three tries each |
+
+**The tool cannot tell** whether somebody looked before the next one is bought.
 
 ## Twenty painted items (T-261)
 
