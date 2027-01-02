@@ -25,7 +25,7 @@ namespace Game.Client.Tests
 
         /// <summary>
         /// At most so much of a page is darker than 40 of 255, its mean is at least so bright, its light spreads so far round that, and so many of its points show something (Detail). Near black they had 33 to 41,
-        /// and 19 to 32 of 100 points. The numbers are those of the pages that eleven blind judges led to, and a little under them: grounds of 90 to 100, as sharp as they were painted, were tried and
+        /// and 19 to 32 of 100 points. The numbers are those of the pages that nine blind judges led to, and a little under them: grounds of 90 to 100, as sharp as they were painted, were tried and
         /// lost against the near black ones on 11 of 14 pages, and grounds without contrast looked like a print.
         /// </summary>
         private const float MostDark = .45f, LeastLight = 52, LeastSpread = 26, LeastDetail = .33f;
