@@ -26,6 +26,11 @@ public static class Checks
     /// <summary>"About 600" in the first 30 days (11.3). As wide around it as the 200 to 240 are around 220, which is a tenth.</summary>
     public const int LeastFirstMonth = 540, MostFirstMonth = 660;
 
+    /// <summary>The gate of the first big update counts four fully awakened heroes (docs/POWER_PLAN.md, part 8).</summary>
+    public const int GateUnits = 4;
+
+    public const string FourAtTheCap = "four at the cap", FourComplete = "four complete";
+
     public const int AwakenByDay = 7, RaidByDay = 21;
 
     /// <summary>"A free daily player can": nine of ten do. The tenth had bad luck with his units.</summary>

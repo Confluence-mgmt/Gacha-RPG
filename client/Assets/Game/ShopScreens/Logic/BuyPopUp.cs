@@ -31,6 +31,10 @@ namespace Game.ShopScreens
         private const float MostAbout = 220;
         private const int RefusalRows = 2;
 
+        /// <summary>So many things of a price stand beside each other, or their numbers are cut (T-145: the shrine asks for four). And how high they are with what one has of them.</summary>
+        private const int InARow = 2;
+        private const float PayRow = 136;
+
         public BuyPopUp(OpenShops shops, ShopPageInfo shop, ShopLineInfo line) =>
             (_shops, _shop, _mostAtOnce, _closes, _line, _version) = (shops, shop.Shop.Id, shop.MostAtOnce, shop.Shop.ClosesAtMs, line, shops.Version);
 
@@ -59,7 +63,8 @@ namespace Game.ShopScreens
             _about = Math.Max(_about, Math.Min(MostAbout, 12 + 48 * Math.Max(Rows(notes), Math.Max(Rows(Notes(atMost)), Rows(About()) + RefusalRows))));
             _several |= most > 1;
             var about = _about;
-            float list = 144 + step * gives.Length, pieces = list + 8 + about, price = pieces + (_several ? 156 : 8), foot = price + 148, high = foot + 130 + 48, top = 1120 - high / 2;
+            var payRows = Math.Max(1, (_line.Price.Length + InARow - 1) / InARow);
+            float list = 144 + step * gives.Length, pieces = list + 8 + about, price = pieces + (_several ? 156 : 8), foot = price + 148 + PayRow * (payRows - 1), high = foot + 130 + 48, top = 1120 - high / 2;
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = gives.Length > 0 ? ShopWords.Name(words, gives[0].Item) : null);
             for (var i = 0; i < gives.Length; i++)
             {
@@ -77,9 +82,14 @@ namespace Game.ShopScreens
                 yield return Make.Part("Most", "second-button", "middle", 734, top + pieces + 8, 176, 124, e => (e.Text, e.Tint) = (words.Text(TextIds.Most), most > 1 ? null : "off"));
             }
             var pays = _line.Price.Select(p => new ItemCount { Item = p.Item, Count = p.Count * _count }).ToArray();
-            foreach (var e in ShopArt.Line(Desk, "Price", "middle", new Box(130, top + price, 820, 64), TextIds.Costs, "section", pays, _ => false)) yield return e;
             var has = pays.Select(p => new ItemCount { Item = p.Item, Count = Desk.Player.Count(p.Item) }).ToArray();
-            foreach (var e in ShopArt.Line(Desk, "Held", "middle", new Box(130, top + price + 68, 820, 60), TextIds.Have, "body", has, h => h.Count < pays.First(p => p.Item == h.Item).Count)) yield return e;
+            for (var row = 0; row < payRows; row++)
+            {
+                var (from, y) = (row * InARow, top + price + PayRow * row);
+                ItemCount[] Here(ItemCount[] all) => all.Skip(from).Take(InARow).ToArray();
+                foreach (var e in ShopArt.Line(Desk, "Price", "middle", new Box(130, y, 820, 64), TextIds.Costs, "section", Here(pays), _ => false, isNamed: pays.Length == 1, from: from)) yield return e;
+                foreach (var e in ShopArt.Line(Desk, "Held", "middle", new Box(130, y + 68, 820, 60), TextIds.Have, "body", Here(has), h => h.Count < pays.First(p => p.Item == h.Item).Count, isNamed: pays.Length == 1, from: from)) yield return e;
+            }
             yield return Make.Part("Close", "second-button", "middle", 110, top + foot, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
             yield return Make.Part("Buy", "main-button", "middle", 560, top + foot, 410, 130, e =>
             {
@@ -102,7 +112,7 @@ namespace Game.ShopScreens
         {
             var words = Desk.Words;
             var notes = new List<string>();
-            if (_line.Gives.Length == 1 && ShopWords.About(words, _line.Gives[0].Item) is { } about) notes.Add(about);
+            if (ShopWords.About(words, _line.Gives) is { } about) notes.Add(about);
             if (ShopWords.Stock(words, _line) is { } stock) notes.Add(stock);
             if (_line.Stock > 0 && _line.NewStockAtMs > 0) notes.Add(words.Text(TextIds.NewIn, ("time", Desk.Left(_line.NewStockAtMs))));
             if (_closes > 0) notes.Add(words.Text(TextIds.Ends, ("time", Desk.Left(_closes))));

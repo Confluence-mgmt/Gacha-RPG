@@ -28,6 +28,7 @@
     {
       "id": "sh_tokens",
       "lines": [
+        { "id": "tokens_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 8 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 20 }], "stock": { "count": 2, "per": "week" } },
         { "id": "tokens_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 50 }] },
         { "id": "tokens_stone_physical", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 20 }] },
         { "id": "tokens_stone_magic", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 20 }] },
@@ -61,6 +62,55 @@
         { "id": "guild_stone_heal", "gives": [{ "kind": "material", "id": "stone_heal", "count": 1 }], "price": [{ "kind": "currency", "id": "guild_mark", "count": 150 }], "stock": { "count": 1, "per": "week" } },
         { "id": "guild_stone_support", "gives": [{ "kind": "material", "id": "stone_support", "count": 1 }], "price": [{ "kind": "currency", "id": "guild_mark", "count": 150 }], "stock": { "count": 1, "per": "week" } },
         { "id": "guild_enhance_large", "gives": [{ "kind": "material", "id": "enhance_large", "count": 5 }], "price": [{ "kind": "currency", "id": "guild_mark", "count": 50 }], "stock": { "count": 5, "per": "week" } }
+      ]
+    },
+    {
+      "id": "sh_weekly_raid",
+      "lines": [
+        { "id": "raid_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "material", "id": "raid_core", "count": 10 }], "stock": { "count": 2, "per": "month" } },
+        { "id": "raid_clapper_spear", "gives": [{ "kind": "equipment", "id": "eq_clapper_spear", "count": 1 }], "price": [{ "kind": "material", "id": "raid_core", "count": 25 }], "stock": { "count": 1, "per": "month" } },
+        { "id": "raid_storm_glass", "gives": [{ "kind": "equipment", "id": "eq_storm_glass", "count": 1 }], "price": [{ "kind": "material", "id": "raid_core", "count": 25 }], "stock": { "count": 1, "per": "month" } },
+        { "id": "raid_warding_bell", "gives": [{ "kind": "equipment", "id": "eq_warding_bell", "count": 1 }], "price": [{ "kind": "material", "id": "raid_core", "count": 25 }], "stock": { "count": 1, "per": "month" } },
+        { "id": "raid_mending_chime", "gives": [{ "kind": "equipment", "id": "eq_mending_chime", "count": 1 }], "price": [{ "kind": "material", "id": "raid_core", "count": 25 }], "stock": { "count": 1, "per": "month" } },
+        { "id": "raid_tuning_fork", "gives": [{ "kind": "equipment", "id": "eq_tuning_fork", "count": 1 }], "price": [{ "kind": "material", "id": "raid_core", "count": 25 }], "stock": { "count": 1, "per": "month" } },
+        { "id": "raid_cracked_mirror", "gives": [{ "kind": "equipment", "id": "eq_cracked_mirror", "count": 1 }], "price": [{ "kind": "material", "id": "raid_core", "count": 25 }], "stock": { "count": 1, "per": "month" } }
+      ]
+    },
+    {
+      "id": "sh_garden",
+      "lines": [
+        { "id": "garden_soul_hp", "gives": [{ "kind": "material", "id": "boost_hp", "count": 5 }], "price": [{ "kind": "currency", "id": "soul", "count": 10 }, { "kind": "currency", "id": "gold", "count": 50000 }], "stock": { "count": 1, "per": "week" } },
+        { "id": "garden_soul_atk", "gives": [{ "kind": "material", "id": "boost_atk", "count": 5 }], "price": [{ "kind": "currency", "id": "soul", "count": 10 }, { "kind": "currency", "id": "gold", "count": 50000 }], "stock": { "count": 1, "per": "week" } },
+        { "id": "garden_soul_def", "gives": [{ "kind": "material", "id": "boost_def", "count": 5 }], "price": [{ "kind": "currency", "id": "soul", "count": 10 }, { "kind": "currency", "id": "gold", "count": 50000 }], "stock": { "count": 1, "per": "week" } },
+        { "id": "garden_xp_hp", "gives": [{ "kind": "material", "id": "boost_hp", "count": 5 }], "price": [{ "kind": "material", "id": "xp_big", "count": 300 }, { "kind": "currency", "id": "gold", "count": 40000 }], "stock": { "count": 1, "per": "week" } },
+        { "id": "garden_xp_atk", "gives": [{ "kind": "material", "id": "boost_atk", "count": 5 }], "price": [{ "kind": "material", "id": "xp_big", "count": 300 }, { "kind": "currency", "id": "gold", "count": 40000 }], "stock": { "count": 1, "per": "week" } },
+        { "id": "garden_xp_def", "gives": [{ "kind": "material", "id": "boost_def", "count": 5 }], "price": [{ "kind": "material", "id": "xp_big", "count": 300 }, { "kind": "currency", "id": "gold", "count": 40000 }], "stock": { "count": 1, "per": "week" } },
+        { "id": "garden_fragment_hp", "gives": [{ "kind": "material", "id": "boost_hp_king", "count": 1 }], "price": [{ "kind": "material", "id": "giant_fire_fragment", "count": 10 }, { "kind": "currency", "id": "gold", "count": 40000 }], "stock": { "count": 1, "per": "week" } },
+        { "id": "garden_fragment_atk", "gives": [{ "kind": "material", "id": "boost_atk_king", "count": 1 }], "price": [{ "kind": "material", "id": "giant_fire_fragment", "count": 10 }, { "kind": "currency", "id": "gold", "count": 40000 }], "stock": { "count": 1, "per": "week" } },
+        { "id": "garden_fragment_def", "gives": [{ "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "material", "id": "giant_fire_fragment", "count": 10 }, { "kind": "currency", "id": "gold", "count": 40000 }], "stock": { "count": 1, "per": "week" } },
+        { "id": "garden_break_stone", "gives": [{ "kind": "material", "id": "boost_hp_king", "count": 1 }, { "kind": "material", "id": "boost_atk_king", "count": 1 }, { "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "material", "id": "break_stone", "count": 1 }], "stock": { "count": 2, "per": "week" } },
+        { "id": "garden_enhance_small", "gives": [{ "kind": "material", "id": "enhance_small", "count": 20 }], "price": [{ "kind": "currency", "id": "soul", "count": 3 }], "stock": { "count": 2, "per": "week" } },
+        { "id": "garden_enhance_large", "gives": [{ "kind": "material", "id": "enhance_large", "count": 5 }], "price": [{ "kind": "currency", "id": "soul", "count": 5 }], "stock": { "count": 2, "per": "week" } }
+      ]
+    },
+    {
+      "id": "sh_shrine",
+      "lines": [
+        { "id": "shrine_large_fire", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "material", "id": "large_fire", "count": 5 }, { "kind": "material", "id": "medium_fire", "count": 10 }, { "kind": "material", "id": "xp_fire", "count": 100 }, { "kind": "currency", "id": "gold", "count": 30000 }], "stock": { "count": 3, "per": "week" } },
+        { "id": "shrine_large_water", "gives": [{ "kind": "material", "id": "stone_heal", "count": 1 }], "price": [{ "kind": "material", "id": "large_water", "count": 5 }, { "kind": "material", "id": "medium_water", "count": 10 }, { "kind": "material", "id": "xp_water", "count": 100 }, { "kind": "currency", "id": "gold", "count": 30000 }], "stock": { "count": 3, "per": "week" } },
+        { "id": "shrine_large_earth", "gives": [{ "kind": "material", "id": "stone_defense", "count": 1 }], "price": [{ "kind": "material", "id": "large_earth", "count": 5 }, { "kind": "material", "id": "medium_earth", "count": 10 }, { "kind": "material", "id": "xp_earth", "count": 100 }, { "kind": "currency", "id": "gold", "count": 30000 }], "stock": { "count": 3, "per": "week" } },
+        { "id": "shrine_large_light", "gives": [{ "kind": "material", "id": "stone_support", "count": 1 }], "price": [{ "kind": "material", "id": "large_light", "count": 5 }, { "kind": "material", "id": "medium_light", "count": 10 }, { "kind": "material", "id": "xp_light", "count": 100 }, { "kind": "currency", "id": "gold", "count": 30000 }], "stock": { "count": 3, "per": "week" } },
+        { "id": "shrine_large_dark", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "material", "id": "large_dark", "count": 5 }, { "kind": "material", "id": "medium_dark", "count": 10 }, { "kind": "material", "id": "xp_dark", "count": 100 }, { "kind": "currency", "id": "gold", "count": 30000 }], "stock": { "count": 3, "per": "week" } },
+        { "id": "shrine_medium_fire", "gives": [{ "kind": "material", "id": "enhance_large", "count": 6 }], "price": [{ "kind": "material", "id": "medium_fire", "count": 10 }] },
+        { "id": "shrine_medium_water", "gives": [{ "kind": "material", "id": "enhance_large", "count": 6 }], "price": [{ "kind": "material", "id": "medium_water", "count": 10 }] },
+        { "id": "shrine_medium_earth", "gives": [{ "kind": "material", "id": "enhance_large", "count": 6 }], "price": [{ "kind": "material", "id": "medium_earth", "count": 10 }] },
+        { "id": "shrine_medium_light", "gives": [{ "kind": "material", "id": "enhance_large", "count": 6 }], "price": [{ "kind": "material", "id": "medium_light", "count": 10 }] },
+        { "id": "shrine_medium_dark", "gives": [{ "kind": "material", "id": "enhance_large", "count": 6 }], "price": [{ "kind": "material", "id": "medium_dark", "count": 10 }] },
+        { "id": "shrine_small_fire", "gives": [{ "kind": "material", "id": "enhance_small", "count": 12 }], "price": [{ "kind": "material", "id": "small_fire", "count": 10 }] },
+        { "id": "shrine_small_water", "gives": [{ "kind": "material", "id": "enhance_small", "count": 12 }], "price": [{ "kind": "material", "id": "small_water", "count": 10 }] },
+        { "id": "shrine_small_earth", "gives": [{ "kind": "material", "id": "enhance_small", "count": 12 }], "price": [{ "kind": "material", "id": "small_earth", "count": 10 }] },
+        { "id": "shrine_small_light", "gives": [{ "kind": "material", "id": "enhance_small", "count": 12 }], "price": [{ "kind": "material", "id": "small_light", "count": 10 }] },
+        { "id": "shrine_small_dark", "gives": [{ "kind": "material", "id": "enhance_small", "count": 12 }], "price": [{ "kind": "material", "id": "small_dark", "count": 10 }] }
       ]
     },
     {

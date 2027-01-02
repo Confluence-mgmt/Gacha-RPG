@@ -21,11 +21,14 @@ public sealed partial class Player
     private readonly Dictionary<long, int> _xpWon = [];
     private long _things;
     private (long Power, string Kinds)? _strength;
-    private IReadOnlyList<BoxUnit>? _team;
+    private IReadOnlyList<BoxUnit>? _team, _mains;
     private bool _mayWearMore = true;
 
     /// <summary>What was missing when the player last wanted to grow, the most urgent first. Filled by <see cref="Grow"/>.</summary>
     public List<string> Wants { get; } = [];
+
+    /// <summary>What a shop takes for stones that the best items still can use. Played for when nothing is wanted, and may be paid with. Filled by <see cref="Grow"/>.</summary>
+    public List<string> Wishes { get; } = [];
 
     public IReadOnlyList<BoxUnit> Units => _units;
 
@@ -105,12 +108,15 @@ public sealed partial class Player
         LevelUp([.. Team]);
         Equip();
         Enhance(saved);
+        _savedGold = saved;
         LevelUp([.. Mains.Except(Team)]);
         foreach (var unit in Mains.ToArray()) Boost(unit);
+        NoteMilestones();
+        Wish();
     }
 
     /// <summary>The best copy of each kind.</summary>
-    private IEnumerable<BoxUnit> Mains => _units.GroupBy(unit => unit.Unit, StringComparer.Ordinal).Select(same => same.OrderByDescending(unit => unit.State.Tier).ThenByDescending(unit => unit.State.Level).ThenBy(unit => unit.Id).First());
+    private IReadOnlyList<BoxUnit> Mains => _mains ??= [.. _units.GroupBy(unit => unit.Unit, StringComparer.Ordinal).Select(same => same.OrderByDescending(unit => unit.State.Tier).ThenByDescending(unit => unit.State.Level).ThenBy(unit => unit.Id).First())];
 
     private void Save(BoxUnit unit, GrowthState after)
     {
@@ -120,7 +126,7 @@ public sealed partial class Player
         Changed();
     }
 
-    private void Changed() => (_team, _strength) = (null, null);
+    private void Changed() => (_team, _strength, _mains) = (null, null, null);
 
     /// <summary>Among equals, whoever is in the reference team of tools/balance comes first: that one was built to be played.</summary>
     private IReadOnlyList<BoxUnit> Choose() =>

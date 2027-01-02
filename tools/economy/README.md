@@ -18,6 +18,17 @@ notices, or this tool. The test `Repeatable` is red until you do. If the config 
 **Whoever changes what happens after a win on the server** (`BattleRewards`, `RoomEnder`) changes `Player.Win` too. Everything else is asked of the
 server's own rules, but the order after a win is written down here once more.
 
+**A new source of income** (a pass, an expedition) is one class with the interface `IIncome` in a file of its own in `Game.Economy/`. Nothing else changes: it is
+found by itself, each player has one object of it, it is asked at every visit, and it hears what the missions hear (`Counted`). `Income.cs` says how, `AnotherIncomeCanBeAdded` shows it.
+Then write the report again, and look at `Checks`: what it gives must still be used.
+
+**What the player buys:** only what a unit of his can use, and never with what a unit still waits for (`Player.Buying.cs`). When nothing is wanted he plays for what a shop takes for whetstones.
+Until T-145 he bought everything that he could pay, so Bond Stones piled up that nobody would have bought.
+
+**How long growth lasts** (`TheGate`, 330 days of twelve free daily players): four heroes at the cap with 5 breaks and three best items on about day 180 to 200. About day 270 all ten are at their end. New
+heroes and the level cap that rises with the chapters are what comes then; neither is in the config yet. **Four heroes at the cap come on day 20**, and the plan had guessed 45 to 90. The Giant gives one soul
+for sure, the least that spec 9.4 allows, and awakening costs what it costs. With the giants at 25 energy it was day 27.
+
 **Two sources of crystals in `config/missions.json` that are not what they seem:**
 
 - Day 7 of the login week gives 7 crystals, and the spec says 2. The 5 more (about 21 a month) **stand in for new story and mail** (25 a month in spec
@@ -34,5 +45,5 @@ the dates in `players.json`.
 
 - `players.json`: how people play. All guesses, each with its reason.
 - `open-findings.json`: what is known to be wrong, and what would repair it. The check is red when something new is wrong, and also when one of
-  these is repaired: then take its line out.
+  these is repaired: then take its line out. Empty since T-145.
 - The limits (200 to 240 crystals a month, awakened by day 7, and so on) stand in `Game.Economy/Checks.cs`, with where they come from.

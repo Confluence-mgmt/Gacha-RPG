@@ -36,9 +36,11 @@ namespace Game.ShopScreens
 
         public const string PlaceArena = "shop.place_arena";
         public const string PlaceGuild = "shop.place_guild";
+        public const string PlaceRaid = "shop.place_raid";
         public const string NeedsRank = "shop.needs_rank";
         public const string NeedsChapter = "shop.needs_chapter";
         public const string NeedsStage = "shop.needs_stage";
+        public const string NeedsAwakened = "shop.needs_awakened";
         public const string NeedsLater = "shop.needs_later";
 
         /// <summary>How often: "shop.stock." and day, week, month, event or ever.</summary>

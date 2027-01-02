@@ -62,14 +62,15 @@ namespace Game.ShopScreens
         /// </summary>
         /// <param name="isShort">Of this one there is too little: its number is red.</param>
         /// <param name="first">How wide the word is.</param>
-        public static IEnumerable<Element> Line(MenuDesk desk, string id, string at, Box box, string word, string role, IReadOnlyList<ItemCount> things, Func<ItemCount, bool> isShort, float first = 190, bool isNamed = true)
+        /// <param name="from">So many things of the same list stand in the rows above: the numbers in the names go on, so nobody who reads the list misses these (T-145).</param>
+        public static IEnumerable<Element> Line(MenuDesk desk, string id, string at, Box box, string word, string role, IReadOnlyList<ItemCount> things, Func<ItemCount, bool> isShort, float first = 190, bool isNamed = true, int from = 0)
         {
-            yield return Make.Text(id, at, box.X, box.Y, first, box.Height, desk.Words.Text(word), "label");
+            yield return Make.Text(from == 0 ? id : id + "/Word/" + from, at, box.X, box.Y, first, box.Height, desk.Words.Text(word), "label");
             var each = (box.Width - first) / Math.Max(1, things.Count);
             var size = Math.Min(56, box.Height - 4);
             for (var i = 0; i < things.Count; i++)
             {
-                var (n, thing, x) = (i, things[i], box.X + first + each * i);
+                var (n, thing, x) = (from + i, things[i], box.X + first + each * i);
                 foreach (var e in Parts(id + "/" + n + "/Sign", at, x, box.Y + (box.Height - size) / 2, size, thing.Item)) yield return e;
                 var number = Written.Number(thing.Count, things.Count > 2 ? 100_000 : 10_000_000);
                 var text = Make.Text(id + "/" + n, at, x + size + 10, box.Y, each - size - 22, box.Height, isNamed && things.Count == 1 ? number + " " + ShopWords.Name(desk.Words, thing.Item) : number, isShort(thing) ? TooLittle : role);

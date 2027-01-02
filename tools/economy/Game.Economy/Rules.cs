@@ -55,6 +55,7 @@ public sealed class Rules
         Stones = EquipmentTerms.From(Config).Rules.BreakStones;
         var shops = ShopContent.From(Config);
         Shops = new(shops, Config, start);
+        _always = [.. shops.Shops.Where(shop => shops.Events.All(plan => plan.Shop != shop.Id))];
         MostAtOnce = shops.Rules.MostAtOnce;
         Unearnable = Goods.Where(good => good.Unearnable != null).Select(good => good.Id).ToHashSet(StringComparer.Ordinal);
         Ranks = new(Config.Ranks!);
@@ -129,6 +130,21 @@ public sealed class Rules
         StageUse.Raid => RaidTerms.Bosses.Any(boss => boss.Levels.Any(level => Config.Tables.RaidTable.FindById(level.Raid).Stage == stage.Id)) ? PlaceKind.WeeklyRaid : PlaceKind.Giant,
         _ => PlaceKind.None,
     };
+
+    /// <summary>The sources of income in files of their own, see <see cref="IIncome"/>. One object of each for every player.</summary>
+    public IReadOnlyList<Func<Rules, IIncome>> Incomes { get; init; } = Economy.Incomes.Found;
+
+    /// <summary>The lines of all shops that are always there and sell this for other materials.</summary>
+    public IReadOnlyList<ShopLine> LinesForMaterials(string item) => _forMaterials.GetOrAdd(item, it =>
+        [.. _always.SelectMany(shop => shop.Lines).Where(line => line.Gives.Any(gain => gain.Item == it) && line.Price.Any(cost => KindOf(cost.Item) != null))]);
+
+    private readonly ConcurrentDictionary<string, IReadOnlyList<ShopLine>> _forMaterials = new(StringComparer.Ordinal);
+    private readonly IReadOnlyList<Shop> _always;
+
+    public MaterialKind? KindOf(string item) => Config.Tables.MaterialTable.TryFindById(item, out var material) ? material.Kind : null;
+
+    /// <summary>What a purse or the box can hold.</summary>
+    public bool IsThing(string item) => IsGood(item) || Config.Tables.EquipmentTable.TryFindById(item, out _);
 
     public bool IsGood(string item) => Config.Tables.CurrencyTable.TryFindById(item, out _) || Config.Tables.MaterialTable.TryFindById(item, out _);
 

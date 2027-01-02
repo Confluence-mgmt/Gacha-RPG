@@ -1,33 +1,4 @@
 {
   "about": "What the simulator finds wrong in the shipped /config, and the smallest change that would repair it. The check is red when something new comes up, and also when one of these is repaired: then take its line out here.",
-  "findings": [
-    {
-      "id": "only_grows:gold",
-      "repair": "No single number does it. The game has ten heroes, and after about two months everything that a player needs for those he has is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened at once uses 200,000 gold. One a month would use about 3 of 100 that a free daily player gets, so growing has to cost more as well (T-145)."
-    },
-    {
-      "id": "only_grows:soul",
-      "repair": "No single number does it. The game has ten heroes, and after about two months everything that a player needs for those he has is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened at once uses 30 souls. Even one a month would use only 2 of 100 that a free daily player gets, so the Giant Boss then has to give fewer, or growing has to cost more (T-145)."
-    },
-    {
-      "id": "only_grows:break_stone",
-      "repair": "A unit takes 5 breaks since it ends at Awakened (R79), and not 7, so the units of a player are full in the second month. A free daily player gets 15 stones in a month. Three new units a month would use them, or a shop line that takes them, or the raids have to give fewer."
-    },
-    {
-      "id": "only_grows:giant_fire_fragment",
-      "repair": "Awakening costs 5, a daily player gets about 280 a month, and only two of the ten units use them at all. It needs a second use, for example a shop line or a recipe that takes them."
-    },
-    {
-      "id": "only_grows:xp_big",
-      "repair": "No single number does it. The game has ten heroes, and after about two months everything that a player needs for those he has is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that goes to level 90 uses about 1,830 of these. One a month would use a little less than a tenth of what a free daily player gets, so that alone does not turn it green: the stages also have to give fewer, or a second use is needed."
-    },
-    {
-      "id": "only_grows:enhance_small",
-      "repair": "As with the gold: all equipment that the units wear is at its highest level. New units bring new places for equipment. Recipes for more than the three-star copies would help too."
-    },
-    {
-      "id": "only_grows:enhance_large",
-      "repair": "The same as enhance small. The guild shop also sells them, to players who have too many already."
-    }
-  ]
+  "findings": []
 }

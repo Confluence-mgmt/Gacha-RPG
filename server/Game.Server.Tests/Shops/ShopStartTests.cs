@@ -35,7 +35,7 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), Daily.DailyServer.AnyTime);
         using var player = await server.PlayerAsync(("crystals", 7), ("dupe_token", 120), ("guild_mark", 1_000));
         // The event has not begun, so nobody hears of its shop.
-        Assert.Equal(["sh_arena", "sh_guild", "sh_smith", "sh_supplies", "sh_tokens"], (await player.Shops.GetShops()).Shops.Select(shop => shop.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(["sh_arena", "sh_garden", "sh_guild", "sh_shrine", "sh_smith", "sh_supplies", "sh_tokens", "sh_weekly_raid"], (await player.Shops.GetShops()).Shops.Select(shop => shop.Id).Order(StringComparer.Ordinal));
         await player.BuyAsync("sh_supplies", "supplies_item_places", 2);
         await player.BuyAsync("sh_tokens", "tokens_break_stone", 2);
         await player.BuyAsync("sh_guild", "guild_soul", 2);

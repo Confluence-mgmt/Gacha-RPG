@@ -273,8 +273,8 @@ internal sealed partial class LinkCheck
     /// <summary>What nobody can spend is as useless as what nobody can earn.</summary>
     private void Usable(UnitGrowthRules growth, EquipmentRules equipment)
     {
-        // A price that nobody can pay yet is no use.
-        var prices = tables.GrowthStepTable.All.Where(step => !(step.From == Tier.Awakened && AscensionIsClosed)).SelectMany(Prices)
+        // A price that nobody can pay yet is no use, and neither is a step on which no unit ever stands: it begins with its stars and ends with its type.
+        var prices = tables.GrowthStepTable.All.Where(step => !(step.From == Tier.Awakened && AscensionIsClosed) && tables.UnitTable.All.Any(unit => StandsOn(unit, step.From))).SelectMany(Prices)
             .Concat(equipment.Stars.SelectMany(line => line.Levels).SelectMany(level => level.Costs))
             .Concat(tables.CraftRecipeTable.All.SelectMany(recipe => recipe.Costs));
         // What only one element needs is of no use while no unit has it.
@@ -287,6 +287,8 @@ internal sealed partial class LinkCheck
         foreach (var cost in ShopLines.SelectMany(line => line.Price)) uses.Add((cost.Kind, cost.Id));
         if (config.Combat.Battle.ContinueCostCrystals > 0 || OpenBanners.Any())
             foreach (var crystals in tables.CurrencyTable.All.Where(c => c.Kind == CurrencyKind.Crystals)) uses.Add((RewardKind.Currency, crystals.Id));
+
+        bool StandsOn(Unit unit, Tier? from) => Tier.Star5 - (TopStars - unit.Stars) <= from && from < (growth.Types.FirstOrDefault(line => line.Type == unit.Tier)?.Last ?? unit.Tier);
 
         void Check(string file, RewardKind kind, string id, string? unspendable)
         {

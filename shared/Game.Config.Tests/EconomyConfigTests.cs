@@ -24,12 +24,12 @@ public class EconomyConfigTests
 {
     private static readonly GameConfig Shipped = ConfigLoader.Load(Sample.Shipped);
 
-    /// <summary>Sections 7.2 to 7.5 of the spec, written down here once more.</summary>
+    /// <summary>Sections 7.2 to 7.5 of the spec, written down here once more. The cap of awakened units is the one of the launch: it rises to the 90 of the spec with the chapters (R82).</summary>
     [Fact]
     public void GrowthNumbers()
     {
         var rules = Shipped.Growth!;
-        Assert.Equal([(Tier.Star3, 40, 5, 0), (Tier.Star4, 60, 5, 0), (Tier.Star5, 70, 5, 0), (Tier.Awakened, 90, 5, 0), (Tier.Ascended, 120, 7, 1_000)],
+        Assert.Equal([(Tier.Star3, 40, 5, 0), (Tier.Star4, 60, 5, 0), (Tier.Star5, 70, 5, 0), (Tier.Awakened, 75, 5, 0), (Tier.Ascended, 120, 7, 1_000)],
             rules.Tiers.Select(t => (t.Tier, t.LevelCap, t.MaxBreaks, t.StatBonusBp)));
         Assert.Equal([(Tier.Star4, Tier.Star5, 1), (Tier.Star5, Tier.Star5, 10), (Tier.Awakened, Tier.Awakened, 10), (Tier.Ascended, Tier.Ascended, 50)],
             rules.Types.Select(t => (t.Type, t.Last, t.DupeTokens)));

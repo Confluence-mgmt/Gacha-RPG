@@ -74,7 +74,16 @@ internal static class GrowthContent
         "giant_fire_fragment", "giant_water_fragment", "giant_dark_fragment",
     ];
 
-    public static ConfigFiles Files { get; } = TestConfig.Complete(MakeFiles());
+    public static ConfigFiles Files { get; } = ToTheEndOfTheSpec(TestConfig.Complete(MakeFiles()));
+
+    /// <summary>These tests climb the whole ladder of the spec. The cap of /config is the one of the launch and gets to 90 with the chapters (R82): EconomyConfigTests.GrowthNumbers holds it.</summary>
+    private static ConfigFiles ToTheEndOfTheSpec(ConfigFiles files)
+    {
+        // Written as TestConfig.Complete writes it: other tests look for lines of this file.
+        var growth = Newtonsoft.Json.Linq.JObject.Parse(files.Text("growth")!);
+        growth["rules"]!["tiers"]!.Single(line => (string?)line["tier"] == "awakened")["levelCap"] = 90;
+        return files.With("growth", growth.ToString());
+    }
 
     public static (string Name, string Value) Config { get; } = TestConfig.With(
         ("units", Files.Text("units")!), ("skills", Files.Text("skills")!), ("effects", Files.Text("effects")!), ("equipment", Files.Text("equipment")!),

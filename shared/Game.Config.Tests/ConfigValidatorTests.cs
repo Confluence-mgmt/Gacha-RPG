@@ -120,7 +120,7 @@ public class ConfigValidatorTests
         Assert.Equal(reason.Length == 0 ? [] : [reason], problems.Where(p => p is { File: "units", Id: "u_gen" } && p.Reason.Contains("superArts", StringComparison.Ordinal)).Select(p => p.Reason));
     }
 
-    /// <summary>T-143, done when 3: awakened, level 90 and 5 breaks is the end of everybody at the launch (R79), and the validator keeps it so.</summary>
+    /// <summary>T-143, done when 3: awakened, level 75 (R82) and 5 breaks is the end of everybody at the launch (R79), and the validator keeps it so.</summary>
     [Fact]
     public void NobodyAboveTheLaunch()
     {
@@ -130,12 +130,12 @@ public class ConfigValidatorTests
         foreach (var unit in tables.UnitTable.All)
         {
             var last = config.Growth!.Tiers.Single(tier => tier.Tier == config.Growth.Types.Single(type => type.Type == unit.Tier).Last);
-            Assert.Equal((Tier.Awakened, 90, 5, 0), (last.Tier, last.LevelCap, last.MaxBreaks, last.StatBonusBp));
+            Assert.Equal((Tier.Awakened, 75, 5, 0), (last.Tier, last.LevelCap, last.MaxBreaks, last.StatBonusBp));
         }
         var free = config.Story!.FirstSession.FreeSummon;
         Assert.Equal((0, 10_000, Tier.Star5), (free.RatesBp.Ascended, free.RatesBp.Star5, free.MultiFloor));
-        Assert.All(config.Arena!.House.SelectMany(team => team.Units), unit => Assert.True(unit is { Tier: <= Tier.Awakened, Level: <= 90, Breaks: <= 5 }));
-        Assert.Contains(config.Arena.House[^1].Units, unit => unit is { Tier: Tier.Awakened, Level: 90, Breaks: 5 });
+        Assert.All(config.Arena!.House.SelectMany(team => team.Units), unit => Assert.True(unit is { Tier: <= Tier.Awakened, Level: <= 75, Breaks: <= 5 }));
+        Assert.Contains(config.Arena.House[^1].Units, unit => unit is { Tier: Tier.Awakened, Level: 75, Breaks: 5 });
         Assert.DoesNotContain(tables.BannerTable.All, banner => banner is { Closed: null, RatesBp.Ascended: > 0 });
         // The team of the balance tool. What tier it has at a level is held there: BalanceTests.ThePartyGrowsLikeTheTable.
         Assert.DoesNotContain("scended", File.ReadAllText(Path.Combine(Sample.Root, "tools", "balance", "party.json")), StringComparison.Ordinal);
@@ -148,8 +148,8 @@ public class ConfigValidatorTests
         // Not even a banner that waits may speak of the tier.
         Named("banners", "ba_limited_01", "promises Ascended", "banners", r => r["banners"]![0]!["ratesBp"] = JObject.Parse("""{ "ascended": 160, "star5": 540, "star4": 9300 }"""));
 
-        // What only the closed step costs is of no use.
-        Named("growth", "raid_core", "nobody can use it", "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
+        // What only the closed step costs is of no use: the shop is what makes cores worth something at the launch.
+        Named("growth", "raid_core", "nobody can use it", "shop", r => r["shops"]!.Single(row => (string?)row["id"] == "sh_weekly_raid").Remove());
 
         // And once the tier is open, no open banner may feature somebody of it.
         var other = Sample.Change(Sample.Ascension(Sample.Shipped), "banners", r => ((JArray)r["banners"]!).AddFirst(ConfigLoader.Parse(Sample.Shipped, "banners")["banners"]![0]!.DeepClone()));

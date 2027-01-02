@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Game.Config;
 using Game.Server.Configs;
+using Game.Server.Daily;
 using Game.Server.Wallet;
 using Newtonsoft.Json.Linq;
 
@@ -76,21 +77,25 @@ public class EconomyTests
         ("stages", ", \"closed\": \"the game starts without the Ascended tier, it comes with the first big update (ruling R79)\"", ""),
         ("stages", "\"ratesBp\": { \"ascended\": 0, \"star5\": 10000,", "\"ratesBp\": { \"ascended\": 10000, \"star5\": 0,"),
         ("stages", "\"multiFloor\": \"star5\", \"redraws\"", "\"multiFloor\": \"ascended\", \"redraws\""),
-        ("growth", ", \"unspendable\": \"only the step to Ascended costs it, and that is closed at the launch. T-145 gives it another use\"", ""),
     ];
+
+    /// <summary>The shop takes none, so that only the step is left to use cores.</summary>
+    private static readonly (string File, string From, string To)[] NoCoresInTheShop = [("shop", "\"id\": \"raid_core\", \"count\": ", "\"id\": \"raid_core\", \"count\": 90")];
 
     /// <summary>In the first month a daily player still uses his raid cores, once the tier is open. If ascending can never be paid, they only pile up.</summary>
     [Fact]
     public void OnlyGrows()
     {
         var good = Run(6, 30, Ascension);
-        Assert.DoesNotContain(Checks.OnlyGrows(good), finding => finding.Id is "only_grows:raid_core" or "only_grows:soul" or "only_grows:gold");
+        // Without a banner for heroes, as here, nobody gets tokens for souls. Whoever plays now and then saves for his first hero longer than this month, and that is no pile.
+        var daily = good with { Assumptions = good.Assumptions with { Types = [.. good.Assumptions.Types.Where(type => type.Id == Checks.FreeDaily)] } };
+        Assert.DoesNotContain(Checks.OnlyGrows(daily), finding => finding.Id is "only_grows:raid_core" or "only_grows:soul" or "only_grows:gold");
 
-        var tooDear = Run(6, 30, [.. Ascension, ("growth", "\"raid_core\", \"count\": 10", "\"raid_core\", \"count\": 9000")]);
+        var tooDear = Run(6, 30, [.. Ascension, .. NoCoresInTheShop, ("growth", "\"raid_core\", \"count\": 10", "\"raid_core\", \"count\": 9000")]);
         Assert.Contains(Checks.OnlyGrows(tooDear), finding => finding.Id == "only_grows:raid_core");
 
         // The way out of the config itself: with a reason, and the report shows it.
-        var marked = Run(6, 30, [.. Ascension, ("growth", "\"raid_core\", \"count\": 10", "\"raid_core\", \"count\": 9000"), ("growth", "\"kind\": \"raid_core\", \"limit\": 999999", "\"kind\": \"raid_core\", \"limit\": 999999, \"unspendable\": \"for a test\"")]);
+        var marked = Run(6, 30, [.. Ascension, .. NoCoresInTheShop, ("growth", "\"raid_core\", \"count\": 10", "\"raid_core\", \"count\": 9000"), ("growth", "\"kind\": \"raid_core\", \"limit\": 999999", "\"kind\": \"raid_core\", \"limit\": 999999, \"unspendable\": \"for a test\"")]);
         Assert.DoesNotContain(Checks.OnlyGrows(marked), finding => finding.Id == "only_grows:raid_core");
     }
 
@@ -211,6 +216,145 @@ public class EconomyTests
         Assert.Equal(middles.Average(), outcome.FreeCrystals(1), 0.5);
     }
 
+    // ---- Growth that lasts until the first big update (T-145) ----
+
+    /// <summary>Awakening costs what it always did. The step to Ascended keeps its price in the file, and nobody can take it.</summary>
+    [Fact]
+    public void AscendIsClosed()
+    {
+        var steps = Shipped.Value.Outcome.Rules.Config.Tables.GrowthStepTable;
+        string Price(string step) => string.Join(", ", steps.FindById(step).Costs.Select(cost => $"{cost.Count} {(cost.OfUnit ? "fragment" : cost.Id)}"));
+        Assert.Equal(("30 soul, 5 fragment, 200000 gold", "60 soul, 10 raid_core, 500000 gold"), (Price("awaken"), Price("ascend")));
+        Assert.Equal("30 soul, 150 soul, 200000 gold", string.Join(", ", Assert.Single(steps.FindById("awaken").OrCosts).Select(cost => $"{cost.Count} {cost.Id}")));
+        Assert.All(Shipped.Value.Outcome.Lives, life => Assert.Equal((0, false), (life.Days[90].Ascended, life.FirstDay.ContainsKey("open Ascension"))));
+        Assert.Contains(Shipped.Value.Outcome.Lives, life => life.Days[90].Awakened > 0);
+    }
+
+    /// <summary>Raid cores buy Bond Stones and the best items, each line so many times a month, and a free daily player does buy them.</summary>
+    [Fact]
+    public void CoresHaveAUse()
+    {
+        var rules = Shipped.Value.Outcome.Rules;
+        Assert.Null(rules.Goods.Single(good => good.Id == "raid_core").Unspendable);
+        var lines = rules.Config.Tables.ShopRowTable.All.SelectMany(shop => shop.Lines).Where(line => line.Price.Any(cost => cost.Id == "raid_core")).ToList();
+        Assert.All(lines, line => Assert.Equal(StockPeriod.Month, line.Stock!.Per));
+        Assert.Contains(lines, line => line.Gives.Any(gain => gain.Id == "break_stone"));
+        // Every best item but the one of the Giant Boss, which is not for sale (spec 9.4).
+        Assert.Equal(rules.Config.Tables.EquipmentTable.All.Where(item => item.Stars == 5 && item.Id != "eq_yoke_hammer").Select(item => item.Id).Order(StringComparer.Ordinal),
+            lines.SelectMany(line => line.Gives).Where(gain => gain.Kind == RewardKind.Equipment).Select(gain => gain.Id!).Order(StringComparer.Ordinal));
+        Assert.InRange(UsedPercent(Shipped.Value.Outcome, "raid_core"), LeastUsedInMonthThree, 200);
+    }
+
+    /// <summary>A quarter, from the ticket: what is left may be kept for the next hero, but the pile must not be all there is.</summary>
+    private const int LeastUsedInMonthThree = 25;
+
+    private static long UsedPercent(Outcome outcome, string item)
+    {
+        var lives = outcome.Of(Checks.FreeDaily).ToList();
+        return lives.Sum(life => life.Purse.Went(item, 2)) * 100 / lives.Sum(life => life.Purse.Came(item, 2));
+    }
+
+    /// <summary>As shipped, and in a copy in which awakened heroes may go to level 90, as they may after the last chapter of the plan. Ten heroes, and the banners of one hero are open in both.</summary>
+    [Fact]
+    public void TheMiddleOfMonthThree()
+    {
+        foreach (var outcome in new[] { Shipped.Value.Outcome, Run(12, 90, ("growth", "\"tier\": \"awakened\", \"levelCap\": 75", "\"tier\": \"awakened\", \"levelCap\": 90")) })
+        {
+            Assert.Contains(outcome.Rules.OpenBanners(new(2027, 3, 1, 12, 0, 0, TimeSpan.Zero)), banner => banner.Row.Kind == BannerKind.Limited);
+            foreach (var item in new[] { "gold", "soul", "raid_core" })
+                Assert.True(UsedPercent(outcome, item) >= LeastUsedInMonthThree, $"cap {outcome.Rules.Config.Growth!.Tiers.Single(tier => tier.Tier == Tier.Awakened).LevelCap}: only {UsedPercent(outcome, item)}% of {item} is used in month 3");
+        }
+    }
+
+    /// <summary>
+    /// The plan guessed day 45 to 90 for four heroes at the cap, and said that the run decides. The run says day 20. It cannot be day 45 with the prices of spec 7.3: a Giant Boss surely gives a
+    /// soul (spec 9.4), so now one and not 2.6, and a free daily player wins about 17 a day. Even with the giants at 25 energy, the most that spec 11.2 allows, it was day 27. So the lower edge is
+    /// what holds the rate of souls and XP where it is. The upper edge is that of the plan. What lasts after it is TheGate.
+    /// </summary>
+    [Fact]
+    public void FourAtTheCap()
+    {
+        Assert.Equal(75, Shipped.Value.Outcome.Rules.Config.Growth!.Tiers.Single(tier => tier.Tier == Tier.Awakened).LevelCap);
+        Assert.InRange(MiddleDay(Shipped.Value.Outcome, Checks.FourAtTheCap), 18, 90);
+    }
+
+    /// <summary>Four heroes at the cap, with 5 breaks and three 5-star items: half of the daily players have them when Ascended may open (docs/POWER_PLAN.md, part 8), and not long before.</summary>
+    [Fact]
+    public void TheGate()
+    {
+        var daily = Assumptions.Shipped.Smaller(12, 330);
+        var outcome = Simulation.Run(Config, daily with { Starts = 1, OtherVisits = [], Types = [.. daily.Types.Where(type => type.Id == Checks.FreeDaily)] });
+        Assert.InRange(MiddleDay(outcome, Checks.FourComplete), 150, 330);
+        // And each month until the earliest day of the gate has something to grow: gold is still used.
+        for (var month = 0; month < 5; month++)
+            Assert.True(outcome.Lives.Sum(life => life.Purse.Went("gold", month)) * 10 >= outcome.Lives.Sum(life => life.Purse.Came("gold", month)), $"nothing to grow in month {month + 1}");
+    }
+
+    private static long MiddleDay(Outcome outcome, string what) => Checks.Middle(outcome.Of(Checks.FreeDaily).Select(life => (long)life.FirstDay.GetValueOrDefault(what, int.MaxValue)));
+
+    /// <summary>No hero begins under 5 stars, so no step takes what the shrine stages give. The exchange does, and without it the validator says so.</summary>
+    [Fact]
+    public void TheShrineGivesSomethingOfUse()
+    {
+        var files = ConfigFiles.FromFolder(Config);
+        var shop = ConfigLoader.Parse(files, "shop");
+        shop["shops"]!.Single(one => (string?)one["id"] == "sh_shrine").Remove();
+        var useless = new Game.Config.Validator.ConfigValidator().Check(files.With("shop", shop.ToString())).Where(problem => problem.Reason.StartsWith("nobody can use it", StringComparison.Ordinal)).Select(problem => problem.Id);
+        Assert.Equal(from size in new[] { "large", "medium", "small" } from element in new[] { "dark", "earth", "fire", "light", "water" } select $"{size}_{element}", useless.Order(StringComparer.Ordinal));
+        // And it is used: the daily player plays there when nothing is more urgent.
+        Assert.Contains(Shipped.Value.Outcome.Of(Checks.FreeDaily), life => Enumerable.Range(0, 3).Any(month => life.Purse.Spent("large_fire", "shops", month) > 0));
+    }
+
+    /// <summary>Nobody buys a Bond Stone for heroes that have all their breaks, or pays with the souls for which a hero waits.</summary>
+    [Fact]
+    public void OnlyWhatHelpsIsBought()
+    {
+        var player = NewPlayer(new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero), out var rules);
+        foreach (var stage in rules.Places.Keys.Where(id => id.StartsWith("s1_", StringComparison.Ordinal)).OrderBy(id => int.Parse(id[3..])))
+        {
+            Assert.True(player.Fight(rules.Places[stage], How.Alone, won: true, []));
+            player.PassHome();
+            player.Grow();
+        }
+        player.Purse.Get("raid_core", 20, "test");
+        player.Shop();
+        // All kinds together lack far more than two, so the stock of the month goes.
+        Assert.Equal((0, 2), (player.Purse.Held("raid_core"), player.Purse.Held("break_stone")));
+        player.Purse.Get("break_stone", 5L * player.Units.Count, "test");
+        player.Grow();
+        Assert.All(player.Units.GroupBy(unit => unit.Unit), same => Assert.Equal(5, same.Max(unit => unit.State.Breaks)));
+        player.Now = player.Now.AddDays(40);
+        player.Purse.Get("raid_core", 20, "test");
+        player.Shop();
+        Assert.Equal(20, player.Purse.Held("raid_core"));
+    }
+
+    private sealed class TestIncome(Rules rules) : IIncome
+    {
+        private int _wins;
+        public string Name => "test income";
+        public IEnumerable<(string Item, long Count)> Visit(Player player)
+        {
+            Assert.NotEmpty(rules.Places);
+            yield return ("dupe_token", _wins);
+            _wins = 0;
+        }
+        public void Counted(string kind, int count)
+        {
+            if (kind == MissionKinds.StageWon) _wins += count;
+        }
+    }
+
+    /// <summary>A pass or an expedition is a class in a file of its own. It hears what the missions hear, and what it gives stands in the book under its name.</summary>
+    [Fact]
+    public void AnotherIncomeCanBeAdded()
+    {
+        var small = Assumptions.Shipped.Smaller(2, 3);
+        var outcome = Simulation.Run(Config, small, rules => new TestIncome(rules));
+        Assert.All(outcome.Of(Checks.FreeDaily), life => Assert.Contains(life.Purse.Sources("dupe_token", 0), line => line.From == "test income" && line.Count > 20));
+        Assert.DoesNotContain(Simulation.Run(Config, small).Lives, life => life.Purse.Sources("dupe_token", 0).Any(line => line.From == "test income"));
+    }
+
     // ---- What a sensible player does, and what the server does for him ----
 
     /// <summary>The shop of an event sells 10 crystals for 300 of its currency, three times. Whoever earned that many has them, however rarely he plays.</summary>
@@ -267,7 +411,7 @@ public class EconomyTests
     public void ACopyTooManyBecomesTokens()
     {
         // More breaks than in the shipped config, and all of them can be had at once.
-        var player = NewPlayer(new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero), out var rules, With(("growth", "\"levelCap\": 70, \"maxBreaks\": 5", "\"levelCap\": 70, \"maxBreaks\": 7"), ("growth", "\"levelCap\": 90, \"maxBreaks\": 5", "\"levelCap\": 90, \"maxBreaks\": 7")));
+        var player = NewPlayer(new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero), out var rules, With(("growth", "\"levelCap\": 70, \"maxBreaks\": 5", "\"levelCap\": 70, \"maxBreaks\": 7"), ("growth", "\"levelCap\": 75, \"maxBreaks\": 5", "\"levelCap\": 75, \"maxBreaks\": 7")));
         var kind = player.Units[0].Unit;
         var line = rules.Box.Duplicates.Single(line => line.Type == rules.Config.Tables.UnitTable.FindById(kind).Tier);
         for (var copy = 0; copy < 20 && Breaks() < line.LastBreak; copy++)
@@ -318,7 +462,7 @@ public class EconomyTests
     [InlineData("growth", "\"factor\": 40", "\"factor\": 80", "level", -1)]
     [InlineData("growth", "\"id\": \"raid_core\", \"count\": 10", "\"id\": \"raid_core\", \"count\": 900", "ascended", -1)]
     [InlineData("stages", "\"awakening\", \"chapter\": 2", "\"awakening\", \"chapter\": 3", "day of awakening", +1)]
-    [InlineData("drops", "\"id\": \"soul\", \"count\": 2 }, \"chanceBp\": 7000", "\"id\": \"soul\", \"count\": 5 }, \"chanceBp\": 7000", "souls", +1)]
+    [InlineData("drops", "\"id\": \"soul\", \"count\": 1 }, \"chanceBp\": 10000", "\"id\": \"soul\", \"count\": 5 }, \"chanceBp\": 10000", "souls", +1)]
     [InlineData("raids", "\"id\": \"raid_core\", \"count\": 3", "\"id\": \"raid_core\", \"count\": 1", "raid cores", -1)]
     [InlineData("social", "\"firstBattlesMost\": 100", "\"firstBattlesMost\": 10", "crystals of meeting", -1)]
     [InlineData("social", "\"id\": \"guild_mark\", \"count\": 50", "\"id\": \"guild_mark\", \"count\": 90", "guild marks", +1)]

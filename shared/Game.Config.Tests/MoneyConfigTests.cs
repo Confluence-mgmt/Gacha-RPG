@@ -161,7 +161,7 @@ public class MoneyConfigTests
         ["a pack that gives a unit"] = Offer("crystals_5", "is not one of the allowed values", o => o["gives"]![0]!["kind"] = "unit"),
         ["a pack that gives something else"] = Offer("crystals_5", "gives crystals and nothing else", o => ((JArray)o["gives"]!).Add(Good("gold"))),
         ["a pack that gives nothing"] = Offer("crystals_5", "gives crystals and nothing else", o => o.Remove("gives")),
-        ["a thing without use"] = Offer("starter_pack", "raid_core, which nobody can use", o => ((JArray)o["gives"]!).Add(Good("raid_core", "material"))),
+        ["a thing without use"] = new("starter_pack", "sells xp_big, which nobody can use", r => r["materials"]!.Single(row => (string?)row["id"] == "xp_big")["unspendable"] = "a test", "growth"),
         ["the currency of an event"] = Offer("starter_pack", "kite_ribbon is the currency of an event", o => ((JArray)o["gives"]!).Add(Good("kite_ribbon"))),
         ["the same thing twice"] = Offer("starter_pack", "names \"crystals\" 2 times", o => ((JArray)o["gives"]!).Add(Good("crystals"))),
         ["a card without days"] = Offer("monthly_card", "daily: is only and always at a monthly card", o => o.Remove("daily")),

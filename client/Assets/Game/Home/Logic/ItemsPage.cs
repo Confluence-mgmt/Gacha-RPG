@@ -34,10 +34,14 @@ namespace Game.Home
             ["arena"] = "Shop",
             ["guild"] = "Shop",
             ["dupe"] = "Shop",
+            ["small"] = "Shop",
+            ["medium"] = "Shop",
+            ["large"] = "Shop",
+            ["raid"] = "Shop",
         };
 
         /// <summary>What is paid in one shop only: its button leads to that one, which then stands first.</summary>
-        private static readonly IReadOnlyDictionary<string, string> Shops = new Dictionary<string, string>(StringComparer.Ordinal) { ["arena"] = "sh_arena", ["guild"] = "sh_guild", ["dupe"] = "sh_tokens" };
+        private static readonly IReadOnlyDictionary<string, string> Shops = new Dictionary<string, string>(StringComparer.Ordinal) { ["arena"] = "sh_arena", ["guild"] = "sh_guild", ["dupe"] = "sh_tokens", ["small"] = "sh_shrine", ["medium"] = "sh_shrine", ["large"] = "sh_shrine", ["raid"] = "sh_weekly_raid" };
 
         /// <summary>Where this thing is used, and for a coin in which shop. Null: nowhere yet.</summary>
         public static (string Place, string? Shop)? UseOf(Game.Config.GameConfig config, string id)
