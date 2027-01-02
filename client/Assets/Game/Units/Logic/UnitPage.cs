@@ -162,7 +162,7 @@ namespace Game.Units
                     Desk.Sign(e, auto);
                 });
             // As the reference has it in two buttons: a favourite, and a lock. Here one is the other.
-            yield return Make.Part("Lock", "second-button", "bottom", 780, 2114, 284, 124, e => (e.Icon, e.Text, e.Tint) = (unit.Locked ? "lock" : "star", words.Text(unit.Locked ? TextIds.Unlock : TextIds.Lock), "support"));
+            yield return Make.Part("Lock", "second-button", "bottom", 780, 2114, 284, 124, e => (e.Icon, e.Text, e.Tint) = (unit.Locked ? "lock" : "star", words.Text(unit.Locked ? TextIds.Unlock : TextIds.Lock), null));
         }
 
         public override void Swiped(string name, int way) => Turn(way);

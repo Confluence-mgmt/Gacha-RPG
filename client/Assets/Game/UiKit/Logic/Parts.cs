@@ -218,8 +218,8 @@ namespace Game.UiKit
             var top = 20f;
             if (p.E.Text != null)
             {
+                p.Picture("/Band", p.Box.Part(6, 6, p.Box.Width - 12, 82), "head", p.Hue, "art"); // what it is about stands on the band, as in a row
                 p.Word("/Title", p.Box.Part(28, 24, p.Box.Width - 56, 60), p.E.Text, "section", "left");
-                p.Picture("/Line", p.Box.Part(24, 88, p.Box.Width - 48, 4), "line", "edge", "art");
                 top = 104;
             }
             if (p.E.Text2 != null) p.Word("/Words", p.Box.Part(28, top, p.Box.Width - 56, p.Box.Height - top - 20), p.E.Text2, "body", "left", lines: true);
@@ -621,7 +621,7 @@ namespace Game.UiKit
             // The name stands on a head in the strong color, all that is small on the dark field under it.
             p.Plate("field", p.Hue);
             p.Picture("/Head", b.Part(6, 6, b.Width - 12, 84), "head", p.Hue, "art");
-            p.Picture("/Inset", b.Part(16, 144, b.Width - 334, b.Height - 156), "inset", "", "art");
+            if (!string.IsNullOrEmpty(e.Text2)) p.Picture("/Inset", b.Part(16, 144, b.Width - 334, b.Height - 156), "inset", "", "art");
             p.Free = 150;
             p.Word("/Name", b.Part(28, 26, b.Width - 360, 58), e.Text, "body", "left");
             // form no-goals: a stage that never has any, such as a daily one. Three empty ones would say that it does.

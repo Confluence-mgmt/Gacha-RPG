@@ -35,7 +35,7 @@ namespace Game.Home
         private static (string Hue, string Word, string Flag) KindOf(MissionInfo m) => m.Repeat switch
         {
             MissionRepeat.Daily => ("hue_quests", TextIds.MissionDaily, "button"),
-            MissionRepeat.Weekly => ("hue_summon", TextIds.MissionWeekly, "magic"),
+            MissionRepeat.Weekly => ("hue_units", TextIds.MissionWeekly, "support"),
             _ => ("hue_equip", TextIds.MissionOnce, "heal"),
         };
 

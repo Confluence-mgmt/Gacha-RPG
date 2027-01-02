@@ -17,7 +17,7 @@ namespace Game.RaidScreens
     public sealed class RaidPage : MenuPage
     {
         /// <summary>The color of the own row, which no other row has.</summary>
-        public const string Own = "heal";
+        public const string Own = "button";
 
         private const string By = "By/", Who = "Who/";
         private static readonly Box First = new Box(47, 867, 986, 124);
@@ -200,7 +200,7 @@ namespace Game.RaidScreens
             e.Text2 = place.IsMe || place.Tag == 0 ? at : PlayerNames.Line(words, at, place.Name, place.Tag);
             e.Text3 = Written.Number(place.Value);
             e.Art = "clear"; // his face lies there
-            if (place.IsMe) e.Tint = Own;
+            e.Tint = place.IsMe ? Own : "rank"; // as in the ranking of the arena
         }
 
         /// <summary>Whoever is not shown has the same head under a hood as all others of them, and whoever leads with nobody we know a shadow.</summary>

@@ -105,7 +105,7 @@ namespace Game.Equip
                 e.Text = words.Text(Units.TextIds.EnhanceDo);
                 if (Top || Desk.WhyNot(place) != null) e.Tint = "off"; // it still answers: a tap says why
             });
-            yield return Make.Part("Lock", "second-button", "bottom", 780, 2110, 284, 124, e => (e.Icon, e.Text, e.Tint) = (item.Locked ? "lock" : "star", words.Text(item.Locked ? Units.TextIds.Unlock : Units.TextIds.Lock), "support"));
+            yield return Make.Part("Lock", "second-button", "bottom", 780, 2110, 284, 124, e => (e.Icon, e.Text, e.Tint) = (item.Locked ? "lock" : "star", words.Text(item.Locked ? Units.TextIds.Unlock : Units.TextIds.Lock), null));
         }
 
         private Element Back() => Make.Part("Back", "second-button", "bottom", 16, 2116, 212, 112, e => (e.Text, e.Form) = (Desk.Words.Text(Units.TextIds.Back), "back"));

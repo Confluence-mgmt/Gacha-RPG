@@ -46,6 +46,7 @@ def plate(w,h,body,r,width,c=10,drop=0,poly=None,down=False,out=1.3,well=.12):
         def put(k,col): b.alpha_composite(Image.fromarray(np.dstack([np.full(d.shape+(3,),hexc(col),'f4'),k*255]).clip(0,255).astype('u1')))
         up=np.clip(-oy,0,1);low=np.clip(oy,0,1);t=(d-i)/S
         put(f['floor']*low*np.clip(1-t/9,0,1)**1.2,'#000000')
+        if f.get('metal'): put(.80*(oy<-.5)*np.clip(1-np.abs(t+.4)/1.0,0,1),'#D6E6FA') # the line of metal over the whole width
         if not down: put(f['edge']*up*np.clip(1-np.abs(t-rim_)/wide_,0,1),'#FFFFFF')
         put(f['line']*np.clip(1-np.abs(t-5.2)/.75,0,1)*(.45+.55*up),mix(f['c'],'#FFFFFF',.7))
     return slab(w,h,None,r,body=body,width=width,c=c,drop=drop,poly=poly,down=down,out=out,well=.8 if down else well,between=between)
@@ -99,20 +100,20 @@ def relief(W,H,wide,high):
 STEEL_='#24406C' # one family for bodies, frames, heads, feet and grounds: dark blue steel. The color of a page stands only in the bands and in the title
 LINE=[(0,'#060A12'),(.32,'#16233A'),(.55,'#3E5C86'),(.78,'#9DB6D6'),(1,'#EAF3FF')] # the one edge of everything that is no button: a thin light line above, dark below
 SILVER=[(0,'#1A2230'),(.3,'#5C6A80'),(.55,'#A9B7CA'),(.8,'#E4EDF8'),(1,'#FFFFFF')];COPPER=[(0,'#2A1208'),(.3,'#7A3C1C'),(.55,'#C47A48'),(.8,'#F2B98C'),(1,'#FFE9D6')]
-def banded(w,h,c,cut,wide,high,band=(.113,.060),body=(.0125,.0070),far=.06,soft=False):
+def banded(w,h,c,cut,wide,high,band=(.101,.058),body=(.0125,.0070),far=.06,soft=False):
     """A nearly black body, and over its upper part a band in the strong color: strongest at the left and above, and it runs out into the dark to the right. cut: where it ends, in shares of the height. 0: body alone, 1: all of it."""
     W,H=w*S,h*S;y=np.linspace(0,1,H)[:,None];x=np.linspace(0,1,W)[None];g=np.zeros((H,W,4),'f4');g[...,3]=255;f=np.clip((y-cut)/(1-cut+1e-6),0,1) if cut<1 else y
     low=hexc(vivid(STEEL_,body[0]))*(1-f[...,None])+hexc(vivid(STEEL_,body[1]))*f[...,None];g[...,:3]=low
     if cut>0:
-        t=np.clip(y/cut,0,1)[...,None];a=hexc(vivid(hot(c),band[0]))*(1-t)+hexc(vivid(c,band[1]))*t;k=np.clip((.98-x)/.68,0,1);k=(far+(1-far)*k**1.15)*(np.clip((cut-y)/(cut*.42),0,1)**.8 if soft else y<cut);a=a*(1+.13*relief(W,H,wide,high)[...,None])
+        t=np.clip(y/cut,0,1)[...,None];a=hexc(vivid(hot(c),band[0]))*(1-t)+hexc(vivid(c,band[1]))*t;glow=(np.maximum(np.clip(1-y/.125,0,1),np.clip(1-x*w/30,0,1)*np.clip(1-y/max(cut,.01),0,1)**.5)*(1 if band[0]>.08 else 0))[...,None]**.9;a=a*(1-glow)+hexc(vivid(hot(c),.34))*glow;k=np.clip((.98-x)/.68,0,1);k=(far+(1-far)*k**1.15)*(np.clip((cut-y)/(cut*.42),0,1)**.8 if soft else y<cut);a=a*(1+.13*relief(W,H,wide,high)[...,None])
         g[...,:3]=low*(1-k[...,None])+a*k[...,None]
         if cut<1 and not soft: # soft: a name without a line of its own stands across its end, so nothing may be drawn there
             d=(y-cut)*h;l=(np.exp(-(d/1.0)**2)*(.10+.75*np.clip((.97-x)/.9,0,1)))[...,None];g[...,:3]=g[...,:3]*(1-l)+hexc(vivid(hot(c),.118))*l;q=np.clip(1-(d-1.2)/9,0,1)*(d>1.2)*.45;g[...,:3]*=1-q[...,None]
-    i=Image.fromarray(g.clip(0,255).astype('u1'));i.info=dict(edge=.34,line=0,floor=.35,c=STEEL_);return i
-STATE=dict(heal='#12A060',title='#2F62D8',button='#1F6CF8',danger='#E0202C',support='#D08A14',chosen='#D08A14',gold='#E0A018',silver='#8FA6C4',bronze='#C0683A',rank='#128C94')
+    i=Image.fromarray(g.clip(0,255).astype('u1'));i.info=dict(edge=.34,line=0,floor=.35,c=STEEL_,metal=cut<1 or soft or h>=100);return i
+STATE=dict(heal='#12A060',title='#2F62D8',button='#1F6CF8',danger='#E0202C',support='#2F62D8',chosen='#2F62D8',gold='#E0A018',silver='#8FA6C4',bronze='#C0683A',rank='#128C94')
 ELEMENT=dict(fire='#C81824',water='#1650E0',earth='#1C9A4A',light='#C08A20',dark='#7A34E0')
 OWN={'element_'+k:v for k,v in ELEMENT.items()};ALL={**HUE,**STATE,**OWN,'off':'#5C6676'}
-EDGE_OF=dict(gold=GOLD,chosen=GOLD,silver=SILVER,bronze=COPPER) # the metal of a place, and of what is reached
+EDGE_OF=dict(gold=GOLD,chosen=GOLD,support=GOLD,silver=SILVER,bronze=COPPER) # the metal of a place, and of what is reached
 RIMW=2.4
 DULL_=dict(band=(.060,.030))
 for n,c in ALL.items():
@@ -124,7 +125,7 @@ for n,c in ALL.items():
     save('panel-'+n,plate(128,128,banded(128,128,c,0,128,128,body=(.0150,.0080)),LINE,RIMW,c=12),24)
 for n,m in (('row','row-panel'),('single','single-panel'),('head','head-panel'),('field','field-panel'),('panel','panel-panel'),('panel-bar','panel-panel'),('row-bar','field-panel')):
     save(n,Image.open(f'{OUT}/Pictures/{m}.png'),(24,12) if n=='head' else 24)
-save('inset',plate(96,96,banded(96,96,STEEL_,0,96,96,body=(.0035,.0055)),[(0,'#1C2C48'),(.5,'#0A1220'),(1,'#04070D')],1.4,c=8,out=.6,well=.5),20) # a third depth, for the longer text
+save('inset',plate(96,96,banded(96,96,STEEL_,0,96,96,body=(.0035,.0055)),[(0,'#5A7396'),(.5,'#22344F'),(1,'#060A12')],1.6,c=8,out=.6,well=.5),20) # a third depth, for the longer text
 # ---- the one cell for a thing in a row: round corners, a lit rim, a ground in the color of its kind
 round_=lambda w,h:[(x+a*math.cos(t),y+a*math.sin(t)) for a in (17,) for x,y,s in ((w-a,a,-90),(w-a,h-a,0),(a,h-a,90),(a,a,180)) for t in (math.radians(s+k*7.5) for k in range(13))]
 for n,c in {'':'#2A46B0','-physical':'#C04418','-magic':'#7A3CF0','-defense':'#1F6CF0','-heal':'#14A868','-support':'#C8861C'}.items():
@@ -158,7 +159,7 @@ for k,c in FLAG.items():
     if k not in('off',): save('pill-'+k,plate(72,72,enamel(72,72,c,*pick((.14,.105,.05),(.098,.091,.055)),band=.02,edge=.5,line=0),pick(rim(c),GOLD),2.6,c=16),24)
 for k,c in ELEMENT.items():
     save('pill-element_'+k,plate(72,72,enamel(72,72,c,.165,.11,.05,band=.02,edge=.5,line=0),rim(hot(c)),2.6,c=16),24)
-    save('pill-deep_'+k,plate(72,72,enamel(72,72,dull(c,.35),.020,.013,.007,edge=.2,line=0),LINE,2.0,c=16),24)
+    save('pill-deep_'+k,plate(512,80,banded(512,80,c,1,1040,86,band=(.070,.030)),LINE,2.0,c=16),24)
 save('pill-well',plate(72,72,enamel(72,72,STEEL_,.022,.015,.008,edge=.2,line=0),LINE,2.0,c=16),24)
 save('pill-chosen',plate(72,72,enamel(72,72,'#2F7BFF',.122,.108,.06,band=.03,edge=.5,line=0),GOLD,2.6,c=16),24)
 # ---- marks behind labels
@@ -169,7 +170,9 @@ for k,c in MARK.items(): save('mark-'+k,plate(72,44,enamel(72,44,c,*((.13,.11,.0
 def shield(w,h):
     o=[(w*.5,0),(w*.99,h*.10)];o+=[(w*(.99-.49*t**2.4),h*(.10+.90*t)) for t in np.linspace(.35,1,14)];return o+[(w-x,y) for x,y in o[::-1]]
 keep=metal.S;metal.S=S=2
-b=enamel(212,212,pick('#4468C8','#2F6BF0'),*pick((.14,.085,.03),(.20,.12,.035)),band=pick(.14,.28),edge=.8,line=.4);save('shield',plate(212,212,b,BRIGHT,13,poly=shield,out=3),0);metal.S=S=keep
+
+for n,c in (('shield','#12929A'),('shield-button','#2F6BF0')): save(n,plate(212,212,enamel(212,212,c,.20,.12,.035,band=.28,edge=.8,line=.4),BRIGHT,13,poly=shield,out=3),0)
+metal.S=S=keep
 # ---- round buttons
 circle=lambda w,h:[(w/2+w/2*math.cos(a*math.pi/90),h/2+h/2*math.sin(a*math.pi/90)) for a in range(180)]
 def disc(name,c,r,size=400):
@@ -182,7 +185,7 @@ def disc(name,c,r,size=400):
                 a=Image.new('RGBA',b.size);m=mask(*b.size,[((k/2+k*.39*math.cos(t*math.pi/90))*S,(k*.30+k*.21*math.sin(t*math.pi/90))*S) for t in range(180)],ss=1);g=np.zeros((b.size[1],b.size[0],4),'u1');g[...,:3]=255;g[...,3]=(np.clip(1-np.linspace(0,1,b.size[1])/.5,0,1)*255*pick(.45,.75))[:,None];lay(a,Image.fromarray(g),m);b.alpha_composite(a)
             p=plate(k,kk,b,r,k/17,poly=circle,drop=0 if dn else 10,down=dn,out=3);o=Image.new('RGBA',(size,size));o.alpha_composite(p,((size-k)//2,(size-k)//2+(10 if dn else 0)));save(name+('_down' if dn else ''),o,0)
     finally: metal.S=S=keep
-for k in ('button','support','heal'): disc('disc-'+k,BUTTON[{'heal':'heal','support':'orange'}.get(k,'button')],EDGE(0))
+for k in ('button','support','heal'): disc('disc-'+k,BUTTON[{'heal':'heal'}.get(k,'button')],EDGE(0))
 disc('disc-main',None,GOLD)
 # ---- the light of an element behind what is shown: nearly white in its middle, then its color, and it ends in steps too small to see (R120).
 n=640;y,x=np.mgrid[0:n,0:n].astype('f4');r=np.hypot(x-n/2+.5,y-n/2+.5)/(n/2);t=np.arctan2(y-n/2,x-n/2);rays=.5+.5*np.cos(t*14+.6*np.cos(t*3))
@@ -228,7 +231,7 @@ P=dict(card=brightest('card-waiting'),row=top(*[p+'-'+k for p in ('row','single'
 for k in ('danger','physical','heal','support','defense','magic','button','off'): P[k]=top(*[p+'-'+k for p in ('button','band_points','ribbon','pill') if os.path.exists(f'{OUT}/Pictures/{p}-{k}.png')])
 for k in MARK: P[k]=brightest('mark-'+k)
 P['button']=max(P['button'],brightest('back-button'),key=lum)
-for k,h in dict(HUE,count='#1C3A66',players='#2C5FA8',rank='#128C94',**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F7F3EB'),raised='#16243C',well='#11131C',title='#3E5CB6',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallPale='#D3DEEE',fallGold='#FF9A1C',gain='#94FABA',fallGain='#22D46A',fallMain='#7A2A00',edge='#7C90AC').items(): col(k,h)
+for k,h in dict(HUE,count='#1C3A66',players='#2C5FA8',rank='#128C94',**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F7F3EB'),raised='#16243C',night='#0B0F17',bar_ground='#0C1119',well='#11131C',title='#3E5CB6',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallPale='#D3DEEE',fallGold='#FF9A1C',gain='#94FABA',fallGain='#22D46A',fallMain='#7A2A00',edge='#7C90AC').items(): col(k,h)
 def grow(a,b,**v): R[a]=json.loads(json.dumps(R.get(a) or R[b]));R[a]['$extensions']['game.uikit'].update(v)
 R=L['role'];own=lambda n,**v:R[n]['$extensions']['game.uikit'].update(v)
 for n in ('title','section'): own(n,firm=True,fall='fallCream',width='word')
