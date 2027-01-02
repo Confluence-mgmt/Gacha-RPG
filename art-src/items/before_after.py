@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).parent))
-from app import ITEMS, ROOT, SIGNS  # noqa: E402
+from into_app import ITEMS, ROOT, SIGNS  # noqa: E402
 from cut import CARD  # noqa: E402
 
 SHOWN = [("Breach Spear", ITEMS / "item_clapper_spear.png"), ("Storm Glass", ITEMS / "item_storm_glass.png"), ("Warding Seal", ITEMS / "item_warding_bell.png"), ("Cracked Mirror", ITEMS / "item_cracked_mirror.png"), ("Yoke Hammer", ITEMS / "item_yoke_hammer.png"),
