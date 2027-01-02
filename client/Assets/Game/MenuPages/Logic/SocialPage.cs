@@ -108,17 +108,9 @@ namespace Game.MenuPages
             for (var i = 0; i < 4; i++) yield return Make.Part("Coming " + i, "list-row", "list", 60, y + 166 * i, 960, 150, e => (e.Text, e.State) = ("", State.Loading));
         }
 
-        /// <summary>Under a few rows, while no room can be joined yet: how there get to be more (T-280). Nothing where a banner leads on, or where the page is full without it.</summary>
-        private protected IEnumerable<Element> More(float y, string icon, string word)
-        {
-            var free = MenuFrame.Under(Desk, this, y);
-            if (LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null || free < 300) yield break;
-            // The fewer rows, the higher: about a sixth of the glass stays free under it.
-            var high = Math.Max(170, Math.Min(340, (free - Desk.GlassHigh / 6) / MostStretch - 20));
-            yield return Make.Part("More", "panel", "list", 60, y + 20, 960, high);
-            yield return Make.Part("More/Sign", "art", "list", 96, y + 20 + (high - 110) / 2, 110, 110, e => (e.Art, e.Tint) = ("icon_" + icon, "faded"));
-            yield return Make.Text("More/Words", "list", 236, y + 20 + (high - 104) / 2, 750, 104, Desk.Words.Text(word), "body", "left", true);
-        }
+        /// <summary>Under a few rows, while no room can be joined yet: how there get to be more (T-280). Words on the ground and no box, or it would look like one more row.</summary>
+        private protected Element? More(float y, string word) => LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null || MenuFrame.Under(Desk, this, y) < 130 ? null
+            : Make.Text("More", "list", 80, y + 14, 920, 110, Desk.Words.Text(word), "body", "center", true);
 
         /// <summary>Where a banner leads on, one line says it. Without one it is a panel, or the page would end in nothing (T-280).</summary>
         private protected Element Nobody(float y, string word) => LeadsTo is { } to && MenuFrame.LeadPlace(Desk, to) != null

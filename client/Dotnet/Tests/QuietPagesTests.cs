@@ -43,13 +43,89 @@ namespace Game.Client.Tests
             ["friends, none"] = _ => new FriendsPage(),
             ["friends, one"] = _ => new FriendsPage(),
             ["guild, none"] = _ => new GuildPlacePage(),
-            ["forge, one"] = _ => new ForgePage(),
-            ["forge, two"] = _ => new ForgePage(),
+            ["forge"] = _ => new ForgePage(), // the server lists every recipe there is, open or not
             ["alchemist, one"] = _ => MenuPlaces.Find(TownPlaces.Alchemist)!.Page!(),
             ["alchemist, two"] = _ => MenuPlaces.Find(TownPlaces.Alchemist)!.Page!(),
         };
 
         public static IEnumerable<string> Names => Pages.Keys;
+
+        /// <summary>
+        /// One friend and no room to join yet: blank rows and a panel were both tried there, and judges liked the page better with nothing under him. A line won against nothing,
+        /// so that is what stands there, and a tall phone may have a third free. The eye wins over the number.
+        /// </summary>
+        private static float Most(string name) => name == "friends, one" ? .34f : EmptyEnd.Most;
+
+        /// <summary>Those of all page tests, and the phone of two to one.</summary>
+        private static IEnumerable<(string Name, Glass Glass)> Glasses => PaperMenu.Glasses.Append(("usual", new Glass(1080, 2160, 90, 60)));
+
+        /// <summary>
+        /// Lists of any length, with and without something to lead to: under them stands a banner, or free places, and never neither (review of ba52df64: with 21 things and the missions open there was nothing).
+        /// </summary>
+        [Test]
+        public void NoLengthOfAListLeavesAHole([Values("items", "units")] string what, [Values(false, true)] bool open, [Values(1, 1.3f)] float letters)
+        {
+            KitFiles.LetterScale = letters;
+            var faults = new List<string>();
+            try
+            {
+                foreach (var (glass, of) in Glasses)
+                    for (var many = 1; many <= 46; many += many < 6 ? 1 : 5)
+                    {
+                        using var menu = Open(of, what + ", " + many, open, many);
+                        menu.Desk.Go(what == "items" ? new ItemListPage(ItemsFor.Look) : new UnitListPage(UnitsFor.Look));
+                        menu.Pass(1000);
+                        var empty = EmptyEnd.Of(menu.Pieces.ToArray(), of) ?? 1;
+                        if (empty > EmptyEnd.Most) faults.Add($"{glass} {many}: {empty:P1} empty");
+                        if (!menu.Has("Lead")) continue;
+                        var lead = menu.Pieces.First(p => p.Id == "Lead");
+                        if (lead.Box.Bottom > lead.Window!.Value.Bottom + .5f) faults.Add($"{glass} {many}: the banner is cut");
+                    }
+            }
+            finally { KitFiles.LetterScale = 1; }
+            CollectionAssert.IsEmpty(faults);
+        }
+
+        /// <summary>
+        /// A picture that is shown higher than it was painted loses its sides. What one knows it by stays whole (review of ba52df64: the sword of the forge was cut, and the missions were a bare green wall).
+        /// </summary>
+        [Test]
+        public void ALargerPictureKeepsItsMainPart([ValueSource(nameof(Names))] string name, [Values(false, true)] bool open, [Values(1, 1.3f)] float letters)
+        {
+            KitFiles.LetterScale = letters;
+            var faults = new List<string>();
+            try
+            {
+                foreach (var (glass, of) in Glasses)
+                {
+                    using var menu = Open(of, name, open, name.EndsWith("one") ? 1 : name.EndsWith("six") ? 6 : 0);
+                    menu.Desk.Go(Pages[name](menu));
+                    menu.Pass(1500);
+                    if (name.EndsWith("no event")) menu.Tap("Pages/events");
+                    menu.Pass(1000);
+                    if (open && (EmptyEnd.Of(menu.Pieces.ToArray(), of) ?? 1) is var empty && empty > Most(name)) faults.Add($"{glass}: {empty:P1} empty");
+                    if (open && letters == 1 && name.StartsWith("items")) menu.WritePieces("Quiet-open-" + name.Replace(",", "").Replace(' ', '-'), glass);
+                    foreach (var p in menu.Pieces.Where(p => p.Kind == PieceKind.Picture && BannerArt.MainParts.ContainsKey(p.Picture)))
+                    {
+                        var (from, to) = BannerArt.MainParts[p.Picture];
+                        var seen = p.Cover ? Math.Min(1, p.Box.Width / (p.Box.Height * 3)) : 1; // each is painted three times as wide as high
+                        if (.5f - seen / 2 > from + .001f || .5f + seen / 2 < to - .001f) faults.Add($"{glass}: {p.Id} shows {seen:P0} of {p.Picture}, {p.Box.Width:0} x {p.Box.Height:0}");
+                    }
+                }
+            }
+            finally { KitFiles.LetterScale = 1; }
+            CollectionAssert.IsEmpty(faults);
+        }
+
+        private static PaperMenu Open(Glass glass, string name, bool open, int many)
+        {
+            var menu = new PaperMenu(glass, ScreenshotTests.Everything().Concat(TownPlaces.All()).GroupBy(p => p.Id).Select(g => g.First()).ToArray());
+            Serve(menu, name);
+            foreach (var u in menu.Player.Progress.Unlocks) u.Open = open;
+            if (many > 0) Keep(menu, many);
+            menu.Start();
+            return menu;
+        }
 
         [Test]
         public void ANewPlayerSeesNoEmptyPage([ValueSource(nameof(Names))] string name, [Values(1, 1.3f)] float letters)
@@ -58,7 +134,7 @@ namespace Game.Client.Tests
             var faults = new List<string>();
             try
             {
-                foreach (var (glass, of) in PaperMenu.Glasses)
+                foreach (var (glass, of) in Glasses)
                 {
                     using var menu = new PaperMenu(of, ScreenshotTests.Everything().Concat(TownPlaces.All()).GroupBy(p => p.Id).Select(g => g.First()).ToArray());
                     Serve(menu, name);
@@ -78,7 +154,7 @@ namespace Game.Client.Tests
                     if (letters == 1) menu.WritePieces("Quiet-" + name.Replace(",", "").Replace(' ', '-'), glass);
                     var empty = EmptyEnd.Of(menu.Pieces.ToArray(), of);
                     TestContext.Out.WriteLine($"{name} {glass} {letters}: {empty:P0}");
-                    if (empty is not { } part || part > EmptyEnd.Most) faults.Add($"{glass}: {empty:P0} empty");
+                    if (empty is not { } part || part > Most(name)) faults.Add($"{glass}: {empty:P0} empty");
                 }
             }
             finally { KitFiles.LetterScale = 1; }
@@ -110,7 +186,8 @@ namespace Game.Client.Tests
                 menu.Desk.Refresh();
             }
             menu.Pass(1000);
-            Assert.IsEmpty(Fill());
+            if (name == "items, six") Assert.LessOrEqual(Fill().Max(i => menu.Place(i).Bottom), menu.Place("Lead").Y, "the free places end above the banner");
+            else Assert.IsEmpty(Fill());
         }
 
         /// <summary>
@@ -125,7 +202,7 @@ namespace Game.Client.Tests
             var faults = new List<string>();
             try
             {
-                foreach (var (glass, of) in PaperMenu.Glasses)
+                foreach (var (glass, of) in Glasses)
                 {
                     using var menu = new PaperMenu(of, ScreenshotTests.Everything());
                     _ = new QuestCalls(menu.Player, PaperMenu.Config);
@@ -170,7 +247,7 @@ namespace Game.Client.Tests
             if (name.StartsWith("forge") || name.StartsWith("alchemist"))
             {
                 var recipes = menu.Player.WithForge().Recipes;
-                recipes.RemoveRange(many, recipes.Count - many);
+                while (recipes.Count < PaperMenu.Config.Tables.CraftRecipeTable.All.Count()) recipes.Add(recipes[recipes.Count - 1]);
                 foreach (var shop in menu.Player.WithShops().Shops) shop.Lines = shop.Lines.Take(many).ToArray();
             }
             else if (name.StartsWith("friends") || name.StartsWith("guild"))

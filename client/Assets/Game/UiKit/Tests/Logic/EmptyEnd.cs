@@ -22,6 +22,7 @@ namespace Game.UiKit.Tests
             ["Rooms-kicked"] = "one sentence, for a moment",
             ["Menu-PersonalData"] = "two boxes about the player's rights. Nothing may call there",
             ["Money-one-"] = "one receipt",
+            ["Quiet-friends-one"] = "one friend, and no room to join yet: judges liked only a line under him, and no box (T-280)",
             ["Arena-won"] = "26 of 100 on a tall glass: the places of the three numbers are measured",
         };
 

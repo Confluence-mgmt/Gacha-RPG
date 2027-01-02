@@ -13,14 +13,7 @@ namespace Game.Town
     public sealed class ForgePage : MenuPage
     {
         private const float First = 858;
-        private LongList _list = Under(0);
-        private float _larger;
-
-        private static LongList Under(float larger) => new LongList("Recipe", 1, new Box(60, First + larger, 960, 150), 0, 166);
-
-        /// <summary>With a few recipes, and no banner under them, one sees more of the smithy: so much that a seventh of the glass stays free (T-280).</summary>
-        private float Larger() => _recipes == null || _recipes.Length == 0 || MenuFrame.LeadPlace(Desk, LeadsTo!) != null ? 0
-            : Math.Max(0, Math.Min(600, MenuFrame.Under(Desk, this, First + 166 * _recipes.Length) - Desk.GlassHigh / 7));
+        private readonly LongList _list = new LongList("Recipe", 1, new Box(60, First, 960, 150), 0, 166);
         private RecipeLook[]? _recipes;
 
         public override string? Title => Desk.Words.Text(TextIds.Forge);
@@ -28,13 +21,8 @@ namespace Game.Town
 
         public override IEnumerable<Element> Parts()
         {
-            if (Larger() is var larger && larger != _larger) (_larger, _list) = (larger, Under(larger));
-            yield return Make.Part("Smithy/Frame", "panel", "top", 50, 492, 980, 340 + larger);
-            yield return Make.Part("Smithy", "art", "top", 60, 502, 960, 320 + larger, e =>
-            {
-                e.Art = "banner_tools";
-                if (larger > 0) e.Form = "cover";
-            });
+            yield return Make.Part("Smithy/Frame", "panel", "top", 50, 492, 980, 340);
+            yield return Make.Part("Smithy", "art", "top", 60, 502, 960, 320, e => e.Art = "banner_tools");
             if (_recipes == null)
             {
                 for (var i = 0; i < 4; i++) yield return Make.Part("Coming " + i, "list-row", "list", 60, First + 166 * i, 960, 150, e => (e.Text, e.State) = ("", State.Loading));

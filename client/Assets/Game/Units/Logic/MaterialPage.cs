@@ -88,7 +88,7 @@ namespace Game.Units
 
         public override IEnumerable<Element> Parts()
         {
-            if (_things.Length == 0) yield return Make.Part("Nothing", "empty-state", Placing.List, 140, 640, 800, 420, e => (e.Icon, e.Text, e.Text2) = ("chest", Desk.Words.Text(TextIds.NoneYet), _nothing));
+            if (_things.Length == 0) yield return Make.Part("Nothing", "empty-state", Placing.List, 140, 685, 800, 470, e => (e.Icon, e.Text, e.Text2) = ("chest", Desk.Words.Text(TextIds.NoneYet), _nothing));
             foreach (var e in _list.Parts(_things.Length, Card, Pushed)) yield return e;
             var counts = _last is { } kind && _chosen.ContainsKey(kind.Id);
             foreach (var e in About(counts ? 1684 : MenuFrame.AboveBack - 20)) yield return e;

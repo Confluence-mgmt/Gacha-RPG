@@ -64,7 +64,7 @@ namespace Game.Town
             yield return Make.Text("Held", "top", 80, 704, 920, 60, held, "label", "center");
             yield return Make.Text("Ends", "top", 80, 766, 920, 56, open.Shop.ClosesAtMs == 0 ? null : words.Text(Game.ShopScreens.TextIds.Ends, ("time", Desk.Left(open.Shop.ClosesAtMs))), "label", "center");
             foreach (var e in _list.Parts(open.Lines.Length, Row, Pushed)) yield return e;
-            if (MenuFrame.LeadPlace(Desk, LeadsTo!) == null && Houses.Under(this, Desk, _ends ? "town_shrine" : "town_alchemist", _list.Bottom(open.Lines.Length)) is { } house) yield return house;
+            if (MenuFrame.LeadPlace(Desk, LeadsTo!) == null && Houses.Under(this, Desk, _ends ? "town_shrine" : "town_alchemist", _list.Bottom(open.Lines.Length), 822) is { } house) yield return house;
         }
 
         private Element Row(int index)

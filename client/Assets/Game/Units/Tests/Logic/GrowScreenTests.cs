@@ -1191,7 +1191,7 @@ namespace Game.Units.Tests
 
         /// <summary>
         /// T-280: who taps a little faster than every half second never pays, and now he sees why: the button is dull as long as it does not hear, in the show too, and gold again as soon as he lets go of it. It says at
-        /// every moment what a tap would do: the gold one pays, the dull one never does.
+        /// every moment what a tap would do: the dull one never pays, and the gold one does at the first tap.
         /// </summary>
         [Test]
         public void TheButtonShowsThatItRests([Values("stones", "books")] string with, [Values(120, 300, 450)] int every)

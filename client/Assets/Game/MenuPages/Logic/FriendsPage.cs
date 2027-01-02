@@ -50,8 +50,7 @@ namespace Game.MenuPages
             }
             if (Count == 0) yield return Nobody(First, TextIds.None + _tab);
             foreach (var e in _list.Parts(Count, Row, Pushed)) yield return e;
-            if (_tab == "friends" && Count > 0)
-                foreach (var e in More(_list.Bottom(Count), "friend", TextIds.MoreFriends)) yield return e;
+            if (_tab == "friends" && Count > 0 && More(_list.Bottom(Count), TextIds.MoreFriends) is { } more) yield return more;
         }
 
         private Element Row(int index)

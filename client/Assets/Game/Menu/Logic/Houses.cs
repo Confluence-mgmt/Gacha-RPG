@@ -12,10 +12,11 @@ namespace Game.Menu
         private static float Shape(string art) => art switch { "town_alchemist" => 500f / 520, _ => 1 };
 
         /// <param name="last">Where the list ends, as drawn.</param>
+        /// <param name="from">The foot of the lowest thing over the list.</param>
         /// <returns>Null: there is no room for it.</returns>
-        public static Element? Under(MenuPage page, MenuDesk desk, string art, float last)
+        public static Element? Under(MenuPage page, MenuDesk desk, string art, float last, float from)
         {
-            var high = Math.Min(Most, MenuFrame.Under(desk, page, last) - 30);
+            var high = Math.Min(Most, MenuFrame.Under(desk, page, last, from) - 30);
             return high < Least ? null : Make.Part("House", "art", "bottom", 540 - high * Shape(art) / 2, Foot - high, high * Shape(art), high, e => e.Art = art);
         }
     }

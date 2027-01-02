@@ -67,7 +67,7 @@ namespace Game.Units
             }
             var count = Find();
             foreach (var e in List.Parts(count, Card, Pushed)) yield return e;
-            if (count > 0 && !Filter.Any && (LeadsTo == null || MenuFrame.LeadPlace(Desk, LeadsTo) == null))
+            if (count > 0 && !Filter.Any)
                 foreach (var e in Free(count)) yield return e;
             if (count == 0) yield return Make.Part("Nothing", "empty-state", "top", 140, Filter.Open ? 1000 : Top + Math.Max(0, (Room - 420) / 2), 800, 420, e =>
                 (e.Icon, e.Text, e.Text2) = ("search", words.Text(Filter.Any ? TextIds.NoFit : TextIds.NoneYet), Filter.Any ? words.Text(TextIds.NoFitMore) : Nothing));
@@ -80,9 +80,15 @@ namespace Game.Units
         /// <summary>Places that wait for somebody, in a list so short that the page would end in nothing (T-280). They only show: no finger does anything with them.</summary>
         private IEnumerable<Element> Free(int count)
         {
-            var rows = (int)((Room - (Filter.Open ? UnderPanel - Top : 0) + StepDown - Size) / StepDown);
+            var first = Filter.Open ? UnderPanel : Top;
+            var rows = (count + 4) / 5;
+            bool Leads(int r) => LeadsTo != null && MenuFrame.LeadPlace(Desk, LeadsTo) != null && MenuFrame.HasRoomForLead(Desk, first, first + StepDown * (r - 1) + Size);
+            // Where a banner leads on they end above it. Without one they go down to the foot.
+            if (Leads(rows))
+                while (Leads(rows + 1)) rows++;
+            else rows = (int)((Room - (first - Top) + StepDown - Size) / StepDown);
             for (var i = count; i < 5 * rows; i++)
-                yield return Make.Part("Free/" + i, "art", Placing.List, Edge + StepRight * (i % 5), (Filter.Open ? UnderPanel : Top) + StepDown * (i / 5), Size, Size, e => (e.Art, e.Tint) = ("card-waiting", "free"));
+                yield return Make.Part("Free/" + i, "art", Placing.List, Edge + StepRight * (i % 5), (Filter.Open ? UnderPanel : Top) + StepDown * (i / 5), Size, Size, e => (e.Art, e.Tint) = ("card", "free"));
         }
 
         public override void Tapped(string id)

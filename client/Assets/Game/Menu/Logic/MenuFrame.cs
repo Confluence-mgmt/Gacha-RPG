@@ -106,11 +106,18 @@ namespace Game.Menu
         /// <summary>The first of these that is open, and else the story: a page is no emptier for a new player than for one who has everything.</summary>
         public static string LeadOr(MenuDesk desk, params string[] to) => to.FirstOrDefault(t => LeadPlace(desk, t) != null) ?? Story;
 
-        /// <summary>How much of this glass is free between the end of a short list, as high as it may get, and the foot of the page. last: where the list ends as drawn.</summary>
-        public static float Under(MenuDesk desk, MenuPage page, float last) =>
-            AboveBack - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - desk.GlassHigh) - ListGrowsFrom - (last - ListGrowsFrom) * Math.Max(page.MostStretch, desk.Look.LetterScale);
+        /// <summary>So many times as high as drawn a short list gets at most: larger words come first, and then the page fills.</summary>
+        private static float Stretches(MenuDesk desk, MenuPage page) => page.MostStretch * Math.Max(1, desk.Look.LetterScale);
 
-        private const float LeadHigh = 234, LeadAir = 40, CardsLead = 720;
+        /// <summary>Cards that end there leave room for a whole banner on this glass. first, last: as drawn.</summary>
+        public static bool HasRoomForLead(MenuDesk desk, float first, float last) =>
+            IsShort(last - first, first) && last + LeadAir + LeadHigh <= AboveBack - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - desk.GlassHigh);
+
+        /// <summary>How much of this glass is free between the end of a short list, as high as it may get, and the foot of the page. last: where the list ends as drawn. from: the foot of the lowest thing that hangs over it.</summary>
+        public static float Under(MenuDesk desk, MenuPage page, float last, float from = ListGrowsFrom) =>
+            AboveBack - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - desk.GlassHigh) - from - (last - from) * Stretches(desk, page);
+
+        private const float LeadHigh = 234, LeadAir = 40, CardsLead = 420, Rim = 10;
 
         /// <summary>Under rows so high in all a banner comes: they fill less than half of their room. However far down a picture above them pushes them, that room is measured from where a list begins without one.</summary>
         public static bool IsShort(float high, float first, float end = AboveBack) => high < (end - Math.Min(first, ListTop)) / 2;
@@ -139,8 +146,11 @@ namespace Game.Menu
             var (left, width) = wide.Width > 900 ? (wide.X, wide.Width) : (54, 972);
             var foot = end - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - desk.GlassHigh); // where the list ends on this glass
             // Cards keep their size, so under a few of them the banner itself takes more of the room. Rows get higher, and it takes what they still leave (T-280).
-            var high = wide.Width > 900 ? LeadHigh + Math.Max(0, (foot - ListGrowsFrom) / page.MostStretch - (last + LeadAir + LeadHigh - ListGrowsFrom) - MostLeft * desk.GlassHigh / page.MostStretch)
+            // But never so much that what one knows its picture by is cut: the missions were a bare green wall.
+            var grows = rows.Any(e => e.Rect.Width < 220 && e.Part.EndsWith("-card", StringComparison.Ordinal)) ? 1 : Stretches(desk, page);
+            var high = wide.Width > 900 ? LeadHigh + Math.Max(0, (foot - ListGrowsFrom) / grows - (last + LeadAir + LeadHigh - ListGrowsFrom) - MostLeft * desk.GlassHigh / grows)
                 : Math.Max(LeadHigh, Math.Min(CardsLead, (foot - last - LeadAir) * .6f));
+            high = Math.Min(high, (BannerArt.Highest(Leads[to].Art, width - 2 * Rim) + 2 * Rim) / grows);
             return Make.Part(Lead, "banner-card", Placing.List, left, last + LeadAir, width, high, e =>
             {
                 (e.Form, e.Art, e.Text, e.Text3) = ("place", Leads[to].Art, desk.Words.Text(word), desk.Words.Text(word + ".about"));

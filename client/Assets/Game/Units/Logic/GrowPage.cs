@@ -87,7 +87,7 @@ namespace Game.Units
         public sealed override string? Main => Missing ?? Does;
         public sealed override string? MainMeans => _pays;
 
-        /// <summary>Dull too while it does not hear (T-280): what is gold pays at the first tap, and what is dull never does.</summary>
+        /// <summary>Dull too while it does not hear (T-280): what is dull never pays. What is gold pays at the first tap; on a slow line it stays gold until the answer is there, and a second tap in between pays nothing more.</summary>
         public sealed override bool MainReady => Missing == null && !Running && !Rests;
         public sealed override bool MainWaits => Waiting;
 
