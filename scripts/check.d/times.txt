@@ -22,9 +22,10 @@
 # client-4 to client-10, and EffectsTests and LightLimitsTests of Impact from client-7 to client-12. The others are 53284367033 and 53278110672, before it: rules, the servers and client-6 measured, all else worked
 # out from them: the step or the class that moved is taken off and added where it went, as above. What is quicker since then takes this much of the time before, measured on one machine: the tests of the
 # config 0.82, balance 0.75, art 0.59, the robot's days in client-5 0.58, CastingTests with StagingTests 0.75 and LastBattleTests, side by side now, a quarter.
+# pictures, later that day: 53290187890 (a slow machine, it took 513), 53288419106 and 53284367033. The tests of the painted items look at many pictures side by side since then, 0.53 of the time before.
 rules 315 420 345
 config 407 423 341
-pictures 338 342 409
+pictures 451 295 297
 tools 301 320 302
 balance 321 280 342
 art 343 428 428
