@@ -6,7 +6,7 @@ using Game.Contracts;
 using Game.Net;
 using Game.Sim;
 using Grpc.Core;
-using RoomHubOf = System.Func<Game.Net.GameConnection, Game.Contracts.IRoomHubReceiver, System.Threading.Tasks.Task<Game.Contracts.IRoomHub>>;
+using RoomHubOf = System.Func<Game.Net.GameConnection, Game.Contracts.IRoomHubReceiver, System.Threading.Tasks.Task<Game.Net.Live<Game.Contracts.IRoomHub>>>;
 
 namespace Game.RoomScreens
 {
@@ -49,7 +49,7 @@ namespace Game.RoomScreens
         private readonly List<Action> _heard = new List<Action>();
         private readonly List<Said> _said = new List<Said>();
         private Ear? _ear;
-        private IRoomHub? _hub;
+        private Live<IRoomHub>? _hub;
         private string _config = "";
         private Guid _player;
         private Task<RoomAnswer?>? _sit;
@@ -172,7 +172,7 @@ namespace Game.RoomScreens
         }
 
         /// <summary>That he leaves, on the line that he has. False: nobody knows whether it arrived.</summary>
-        private async Task<bool> SayAsync(IRoomHub? hub)
+        private async Task<bool> SayAsync(Live<IRoomHub>? hub)
         {
             try
             {
@@ -182,7 +182,7 @@ namespace Game.RoomScreens
                     if (answer.Refused != null) return true;
                 }
                 if (hub == null || Line != RoomLine.Open) return false;
-                return !NotNow(await Hubs.InTimeAsync(hub.Leave(new RoomRequest { RequestId = Guid.NewGuid() })));
+                return !NotNow(await hub.AskAsync(room => room.Leave(new RoomRequest { RequestId = Guid.NewGuid() })));
             }
             catch (Exception e) when (IsLine(e)) { return false; }
             finally
@@ -260,7 +260,7 @@ namespace Game.RoomScreens
         private async Task<RoomAnswer?> AskAsync(Func<IRoomHub, Task<RoomAnswer>> ask)
         {
             if (!(_hub is { } hub) || Line != RoomLine.Open) return null;
-            try { return await Hubs.InTimeAsync(ask(hub)); }
+            try { return await hub.AskAsync(ask); }
             catch (RpcException e) when (ServerFaults.CodeOf(e) is { } code)
             {
                 return new RoomAnswer { Refused = code }; // the line is well, only this one did not work
@@ -304,7 +304,7 @@ namespace Game.RoomScreens
             Drop();
             var ear = new Ear(this);
             _ear = ear;
-            IRoomHub hub;
+            Live<IRoomHub> hub;
             try { hub = await Connect(_server, ear); }
             catch (Exception) when (_ended || ear != _ear) { return null; }
             if (_ended || ear != _ear)
@@ -315,7 +315,7 @@ namespace Game.RoomScreens
             _hub = hub;
             Watch(hub, ear);
             RoomAnswer answer;
-            try { answer = await Hubs.InTimeAsync(hub.Join(Way("", null))); }
+            try { answer = await hub.AskAsync(room => room.Join(Way("", null))); }
             catch (Exception) when (_ended || ear != _ear) { return null; }
             if (_ended || ear != _ear) return null;
             (Sits, _sit) = (answer.Refused == null, null);
@@ -329,9 +329,9 @@ namespace Game.RoomScreens
         internal static JoinRoomRequest Way(string config, string code, Guid? friend) =>
             new JoinRoomRequest { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = config, SimVersion = SimInfo.Version, Code = code, Friend = friend };
 
-        private async void Watch(IRoomHub hub, Ear ear)
+        private async void Watch(Live<IRoomHub> hub, Ear ear)
         {
-            try { await hub.WaitForDisconnect(); }
+            try { await hub.GoneAsync(); }
             catch (Exception) { } // it says in many ways that the line is gone
             Hear(ear, () =>
             {
@@ -359,9 +359,9 @@ namespace Game.RoomScreens
             if (hub != null) _ = EndAsync(hub);
         }
 
-        internal static async Task EndAsync(IRoomHub hub)
+        internal static async Task EndAsync(Live<IRoomHub> hub)
         {
-            try { await hub.DisposeAsync(); }
+            try { await hub.EndAsync(); }
             catch (Exception e) when (IsLine(e)) { }
         }
 

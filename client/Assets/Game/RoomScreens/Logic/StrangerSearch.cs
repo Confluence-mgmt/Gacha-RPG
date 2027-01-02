@@ -7,7 +7,7 @@ using Game.Contracts;
 using Game.Net;
 using Game.Sim;
 using Grpc.Core;
-using MatchHubOf = System.Func<Game.Net.GameConnection, Game.Contracts.IMatchHubReceiver, System.Threading.Tasks.Task<Game.Contracts.IMatchHub>>;
+using MatchHubOf = System.Func<Game.Net.GameConnection, Game.Contracts.IMatchHubReceiver, System.Threading.Tasks.Task<Game.Net.Live<Game.Contracts.IMatchHub>>>;
 
 namespace Game.RoomScreens
 {
@@ -43,7 +43,7 @@ namespace Game.RoomScreens
         private readonly List<Action> _heard = new List<Action>();
         private long[] _units;
         private Ear? _ear;
-        private IMatchHub? _hub;
+        private Live<IMatchHub>? _hub;
         private string _config = "";
         private int _delay;
         private bool _tries, _answers, _faultTold;
@@ -121,7 +121,7 @@ namespace Game.RoomScreens
             _answers = true;
             try
             {
-                var reply = await Hubs.InTimeAsync(hub.Answer(new AnswerMatchRequest { RequestId = Guid.NewGuid(), Fill = fill }));
+                var reply = await hub.AskAsync(line => line.Answer(new AnswerMatchRequest { RequestId = Guid.NewGuid(), Fill = fill }));
                 if (hub != _hub || State != SearchState.Waiting) return;
                 // "Not waiting": a group was found at this very moment, and that is on its way. "Not offered": the wait began anew, and the offer comes again.
                 if (reply.Refused == null) (Offered, Fills) = (false, fill);
@@ -140,7 +140,7 @@ namespace Game.RoomScreens
         {
             _units = units; // whatever comes of this line, the next one takes them along
             if (State != SearchState.Waiting || !(_hub is { } hub) || !(_ear is { } ear)) return;
-            try { Take(await Hubs.InTimeAsync(hub.Join(Request())), ear); }
+            try { Take(await hub.AskAsync(line => line.Join(Request())), ear); }
             catch (Exception e) when (RoomSession.IsLine(e))
             {
                 if (ear == _ear && State == SearchState.Waiting) Broke();
@@ -162,7 +162,7 @@ namespace Game.RoomScreens
             {
                 if (was == SearchState.Waiting)
                 {
-                    try { sits = (await Hubs.InTimeAsync(hub.Leave(new LeaveMatchRequest { RequestId = Guid.NewGuid() }))).Refused is { } no && no != MatchingErrorCodes.OtherPhone; }
+                    try { sits = (await hub.AskAsync(line => line.Leave(new LeaveMatchRequest { RequestId = Guid.NewGuid() }))).Refused is { } no && no != MatchingErrorCodes.OtherPhone; }
                     catch (Exception e) when (RoomSession.IsLine(e)) { sits = true; }
                 }
                 await EndAsync(hub);
@@ -203,7 +203,7 @@ namespace Game.RoomScreens
                 }
                 _hub = hub;
                 Watch(hub, ear);
-                Take(await Hubs.InTimeAsync(hub.Join(Request())), ear);
+                Take(await hub.AskAsync(line => line.Join(Request())), ear);
             }
             catch (RpcException e)
             {
@@ -295,15 +295,15 @@ namespace Game.RoomScreens
             if (ends && hub != null) _ = EndAsync(hub);
         }
 
-        private static async Task EndAsync(IMatchHub hub)
+        private static async Task EndAsync(Live<IMatchHub> hub)
         {
-            try { await hub.DisposeAsync(); }
+            try { await hub.EndAsync(); }
             catch (Exception e) when (RoomSession.IsLine(e)) { }
         }
 
-        private async void Watch(IMatchHub hub, Ear ear)
+        private async void Watch(Live<IMatchHub> hub, Ear ear)
         {
-            try { await hub.WaitForDisconnect(); }
+            try { await hub.GoneAsync(); }
             catch (Exception) { } // it says in many ways that the line is gone
             Hear(ear, () =>
             {

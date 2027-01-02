@@ -354,7 +354,7 @@ internal sealed class CatchUpJob(
     private async Task<T> WithTimeAsync<T>(Func<CancellationToken, Task<T>> ask, CancellationToken cancel)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        limit.CancelAfter(TimeSpan.FromSeconds(pace.Value.StoreSeconds * 6)); // a whole page, and nobody waits for it
+        limit.CancelAfter(TimeSpan.FromSeconds(pace.Value.PageSeconds));
         return await ask(limit.Token);
     }
 

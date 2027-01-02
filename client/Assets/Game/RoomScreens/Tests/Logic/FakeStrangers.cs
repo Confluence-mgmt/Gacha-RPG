@@ -17,7 +17,7 @@ namespace Game.RoomScreens.Tests
     {
         public const int GatherMs = 10_000, PauseMs = 30_000;
 
-        private readonly Func<GameConnection, IMatchHubReceiver, Task<IMatchHub>> _before = StrangerSearch.Connect;
+        private readonly Func<GameConnection, IMatchHubReceiver, Task<Live<IMatchHub>>> _before = StrangerSearch.Connect;
         private readonly Func<long> _clock = StrangerSearch.Clock;
         private readonly FakeRooms _all;
         private Line? _line;
@@ -34,7 +34,7 @@ namespace Game.RoomScreens.Tests
                 _line?.End();
                 _line = new Line(this, ear);
                 Connects++;
-                return Task.FromResult<IMatchHub>(_line);
+                return Task.FromResult(Live.Over<IMatchHub, IMatchHubReceiver>(_line));
             };
         }
 

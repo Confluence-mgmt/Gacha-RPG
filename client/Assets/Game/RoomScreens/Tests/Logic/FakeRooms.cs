@@ -18,7 +18,7 @@ namespace Game.RoomScreens.Tests
     /// </summary>
     public sealed class FakeRooms : IDisposable
     {
-        private readonly Func<GameConnection, IRoomHubReceiver, Task<IRoomHub>> _before = RoomSession.Connect;
+        private readonly Func<GameConnection, IRoomHubReceiver, Task<Live<IRoomHub>>> _before = RoomSession.Connect;
         private readonly Action<string> _copy = RoomPlaces.Copy;
         private readonly Func<string> _paste = RoomPlaces.Paste;
         private readonly Action<Exception> _report = RoomPlaces.Report;
@@ -39,7 +39,7 @@ namespace Game.RoomScreens.Tests
                     _held.Enqueue(held);
                     return LaterAsync(held.Task, receiver);
                 }
-                return Task.FromResult(NewLine(receiver));
+                return Task.FromResult(Live.Over<IRoomHub, IRoomHubReceiver>(NewLine(receiver)));
             };
             Goodbye.Pause = milliseconds =>
             {
@@ -165,10 +165,10 @@ namespace Game.RoomScreens.Tests
             foreach (var (come, _) in all) come();
         }
 
-        private async Task<IRoomHub> LaterAsync(Task held, IRoomHubReceiver receiver)
+        private async Task<Live<IRoomHub>> LaterAsync(Task held, IRoomHubReceiver receiver)
         {
             await held;
-            return NewLine(receiver);
+            return Live.Over<IRoomHub, IRoomHubReceiver>(NewLine(receiver));
         }
 
         private IRoomHub NewLine(IRoomHubReceiver receiver)
