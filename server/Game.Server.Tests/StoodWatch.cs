@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Net.NetworkInformation;
 using System.Reflection;
 using System.Text;
 using Microsoft.AspNetCore.Http;
@@ -54,7 +55,8 @@ internal sealed class StoodWatch : IDisposable
         {
             try
             {
-                var (now, all) = (DateTime.UtcNow, UnderWay());
+                // First the requests: what is open there is then also among the calls under way.
+                var (now, requests, all) = (DateTime.UtcNow, Requests.Say(), UnderWay());
                 var tests = all.Where(IsTest).ToHashSet();
                 foreach (var over in since.Keys.Where(test => !tests.Contains(test)).ToArray()) since.Remove(over);
                 foreach (var test in tests)
@@ -62,7 +64,7 @@ internal sealed class StoodWatch : IDisposable
                     if (!since.TryGetValue(test, out var seen)) since[test] = seen = (now, now);
                     if (now - seen.Said < tooLong) continue;
                     since[test] = seen with { Said = now };
-                    System.IO.File.AppendAllText(file, Say(test, now - seen.Began, all));
+                    System.IO.File.AppendAllText(file, Say(test, now - seen.Began, requests, all));
                 }
             }
             catch (Exception e) // it is only a help, and no test may fail for it
@@ -78,12 +80,12 @@ internal sealed class StoodWatch : IDisposable
         lock (all) return [.. all.Values.Cast<Task>().Where(task => !task.IsCompleted)];
     }
 
-    private static string Say(Task test, TimeSpan time, Task[] all)
+    private static string Say(Task test, TimeSpan time, (string Open, string Last) requests, Task[] all)
     {
         var said = new List<string>();
         Follow(test, 1, said, []);
         // What a test waits for can hang on something that it does not wait for itself: a call in the server is on the other side of a connection.
-        string[] Under(params string[] spaces) => [.. all.Where(task => Machine(task)?.GetType().Namespace is { } space && spaces.Any(one => space.StartsWith(one, StringComparison.Ordinal))).Select(Name)
+        string[] Under(string space) => [.. all.Where(task => Machine(task)?.GetType().Namespace is { } home && home.StartsWith(space, StringComparison.Ordinal)).Select(Name)
             .GroupBy(name => name).Select(same => same.Count() == 1 ? same.Key : $"{same.Count()} times {same.Key}").Order(StringComparer.Ordinal)];
         return new StringBuilder()
             .AppendLine($"{DateTime.UtcNow:HH:mm:ss}: {Name(test)} has run for {time.TotalSeconds:F0} s. Threads of the pool: {ThreadPool.ThreadCount}, work that waits for one: {ThreadPool.PendingWorkItemCount}. It waits for:")
@@ -91,11 +93,11 @@ internal sealed class StoodWatch : IDisposable
             .AppendLine("  All async calls of ours under way:")
             .AppendJoin('\n', Under("Game.").Take(MostLines).Select(name => "    " + name)).AppendLine()
             .AppendLine("  Requests that came to a server and have no end yet:")
-            .AppendJoin('\n', Requests.Open.Values.Order(StringComparer.Ordinal).Take(MostLines).Select(one => "    " + one)).AppendLine()
-            .AppendLine("  The last ones that came:")
-            .AppendJoin('\n', Requests.Last.Select(one => "    " + one)).AppendLine()
+            .AppendLine(requests.Open)
+            .AppendLine("  The last ones that came, to each server that still runs:")
+            .AppendLine(requests.Last)
             .AppendLine("  All async calls of the network code under way, of both sides:")
-            .AppendJoin('\n', Under("System.Net.", "Microsoft.AspNetCore.", "Grpc.", "Npgsql").Take(MostLines).Select(name => "    " + name)).AppendLine()
+            .AppendJoin('\n', new[] { "System.Net.", "Microsoft.AspNetCore.", "Grpc.", "Npgsql" }.SelectMany(space => Under(space).Take(MostLines)).Select(name => "    " + name)).AppendLine()
             .ToString();
     }
 
@@ -130,7 +132,10 @@ internal sealed class StoodWatch : IDisposable
     private static bool IsTest(Task task) =>
         Machine(task)?.GetType() is { DeclaringType: { } type } call && type.GetMethods().Any(method => call.Name.StartsWith($"<{method.Name}>", StringComparison.Ordinal) && method.IsDefined(typeof(FactAttribute), true));
 
-    /// <summary>ASP.NET says when a request begins, before any code of ours runs, and when it ends. Of all servers of this run.</summary>
+    /// <summary>
+    /// ASP.NET says when a request begins, before any code of ours runs, and when it ends. Of all servers of this run, and kept for each of them: many tests run at once, and
+    /// what came to the server of one that stands would soon be pushed out by what comes to the others.
+    /// </summary>
     private sealed class Requests : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
     {
         private const string Begins = "Microsoft.AspNetCore.Hosting.BeginRequest", Ends = "Microsoft.AspNetCore.Hosting.EndRequest", Breaks = "Microsoft.AspNetCore.Hosting.UnhandledException";
@@ -138,12 +143,23 @@ internal sealed class StoodWatch : IDisposable
 
         private static readonly IDisposable Listening = DiagnosticListener.AllListeners.Subscribe(new Requests());
 
-        public static ConcurrentDictionary<string, string> Open { get; } = [];
+        private static readonly ConcurrentDictionary<string, (int Port, string Text)> Open = [];
 
-        public static ConcurrentQueue<string> Last { get; } = [];
+        private static readonly ConcurrentDictionary<int, ConcurrentQueue<string>> Last = [];
 
         /// <summary>Once for the whole run, however often it is called.</summary>
         public static void Listen() => GC.KeepAlive(Listening);
+
+        public static (string Open, string Last) Say()
+        {
+            // The last ones first: whatever is among them and has no end is then among the open ones too.
+            var runs = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Select(one => one.Port).ToHashSet();
+            var last = Last.Where(server => runs.Contains(server.Key)).OrderBy(server => server.Key).SelectMany(server => Lines(server.Key, server.Value)).ToArray();
+            var open = Open.Values.GroupBy(one => one.Port).OrderBy(server => server.Key).SelectMany(server => Lines(server.Key, server.Select(one => one.Text).Order(StringComparer.Ordinal).Take(MostLines)));
+            return (string.Join('\n', open), string.Join('\n', last));
+        }
+
+        private static IEnumerable<string> Lines(int port, IEnumerable<string> requests) => requests.Select(one => $"    at port {port}: {one}");
 
         public void OnNext(DiagnosticListener value)
         {
@@ -158,10 +174,11 @@ internal sealed class StoodWatch : IDisposable
                 Open.TryRemove(http.TraceIdentifier, out _);
                 return;
             }
-            var said = $"{DateTime.UtcNow:HH:mm:ss.fff} {http.Request.Path}, connection and stream {http.TraceIdentifier}";
-            Open[http.TraceIdentifier] = said;
-            Last.Enqueue(said);
-            while (Last.Count > Few) Last.TryDequeue(out string? _);
+            var (port, said) = (http.Connection.LocalPort, $"{DateTime.UtcNow:HH:mm:ss.fff} {http.Request.Path}, connection and stream {http.TraceIdentifier}");
+            Open[http.TraceIdentifier] = (port, said);
+            var last = Last.GetOrAdd(port, _ => []);
+            last.Enqueue(said);
+            while (last.Count > Few) last.TryDequeue(out string? _);
         }
 
         public void OnCompleted()
