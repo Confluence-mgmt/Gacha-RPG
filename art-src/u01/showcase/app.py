@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
-REFUSED = ("showcase_super", "showcase_true_3", "showcase_true_layer")  # R95, R96 and docs/ART_NORTH_STAR.md, "The measure"
+REFUSED = ("showcase_super/", *(f"showcase_super_{n}/" for n in range(2, 10)), "showcase_super_layer", "showcase_super_10/level-0-1", "showcase_super_10/level-0-2", "showcase_true_3", "showcase_true_layer")  # R95, R96, docs/ART_NORTH_STAR.md, "The measure", and T-263
 SIDE, FINE = 1500, 16
 
 
