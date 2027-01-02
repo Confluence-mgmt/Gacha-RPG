@@ -186,7 +186,12 @@ namespace Game.UiKit
         {
             if (!_stage.Release(id, _now, inside)) return;
             var e = _elements[id];
-            if (_pressed.TryGetValue(id, out var pressed) && !ReferenceEquals(pressed, e) && !pressed.SaysTheSame(e)) return; // it became another button under the finger
+            if (_pressed.TryGetValue(id, out var pressed) && !ReferenceEquals(pressed, e) && !pressed.SaysTheSame(e))
+            {
+                // It became another button under the finger. What was pressed may stand at the other place now.
+                if (pressed.Follows == null || !(_elements.Values.FirstOrDefault(pressed.SaysTheSame) is { } there)) return;
+                (id, e) = (there.Id, there);
+            }
             // What is dull says why it does not go. The dark behind a box is no button, and what is pulled has a sound of its own.
             if (e.Part != "scrim" && !e.Pull) Cues.Say(e.Tint == "off" && !e.Leads ? Cue.Refused : Cue.Tap);
             Tapped?.Invoke(id);

@@ -291,7 +291,7 @@ namespace Game.Home
         private Element Offer(string id, MenuBanner b, float aside, bool waits) => Make.Part(id, "banner-card", "top", 4 + (waits ? Beside : aside), 384, 530, 160, e =>
         {
             (e.Form, e.Role, e.Text, e.Art, e.Swipe, e.Held) = (waits ? "waits" : "place", b.Text.Length > LongTitle ? "label" : "button", b.Text, b.Art, Banner, id == Under);
-            (e.Means, e.Runs) = (b.Place + " " + b.With, b.UntilMs != null);
+            (e.Follows, e.Means, e.Runs) = (Banner, b.Place + " " + b.With, b.UntilMs != null);
             if (b.UntilMs is { } until) e.Text2 = Desk.Left(until);
         });
 

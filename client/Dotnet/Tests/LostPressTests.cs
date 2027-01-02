@@ -105,13 +105,13 @@ namespace Game.Client.Tests
                     }
         }
 
-        /// <summary>A press on an offer, the one that slides out or the one below: this offer opens, or nothing, and never the next one. Nothing only when it is not there any more, or lies somewhere else.</summary>
+        /// <summary>A press on an offer, the one that slides out or the one below: this offer opens, or nothing, and never the next one. Nothing only when it is on neither of the two places any more: the lower one that has become the upper one meanwhile is the same offer.</summary>
         [Test]
         public void AnOfferOpensItselfOrNothing([Values(0, 1, 2)] int glass)
         {
             var heard = new List<string>();
             using var menu = Home(glass, heard);
-            int opened = 0, nothing = 0, below = 0;
+            int opened = 0, nothing = 0, below = 0, moved = 0;
             for (var i = -8; i < 40; i += 3)
                 foreach (var pictures in new[] { 1, 3, 10, 24, 60 })
                     foreach (var button in new[] { "Banner", "Banner/Next" })
@@ -122,19 +122,23 @@ namespace Game.Client.Tests
                         if (button == "Banner/Next" && !Slides(menu)) continue;
                         var offer = menu.Part(button).Text!.TrimEnd('!');
                         heard.Clear();
+                        var at = menu.Place(button);
                         Assert.IsTrue(menu.Down(button), button);
                         menu.Pass(pictures * One);
-                        var stays = menu.Part(button).Text!.TrimEnd('!') == offer;
-                        menu.Lift(button == "Banner/Next" || !Slides(menu)); // it may have slid away from under the finger
+                        var now = new[] { "Banner", "Banner/Next" }.Where(id => menu.Part(id).Text!.TrimEnd('!') == offer).ToArray();
+                        var stays = now.Length > 0;
+                        if (stays && now[0] != button) moved++;
+                        menu.Lift(menu.Place(button).Equals(at)); // it may have moved away from under the finger, which did nothing
                         menu.Pass(One);
                         CollectionAssert.AreEqual(stays ? new[] { offer } : Array.Empty<string>(), heard, $"{button}, {i} pictures after the slide began, for {pictures}");
                         if (stays) opened++;
                         else nothing++;
                         if (button == "Banner/Next") below++;
                     }
-            TestContext.Out.WriteLine($"{opened} presses opened their offer, {nothing} nothing; {below} of the one below");
+            TestContext.Out.WriteLine($"{opened} presses opened their offer, {nothing} nothing; {below} of the one below, {moved} went to the other place meanwhile");
+            Assert.Greater(moved, 5);
             Assert.Greater(opened, nothing);
-            Assert.Greater(Math.Min(nothing, below), 20, "or it proves nothing");
+            Assert.Greater(Math.Min(nothing, below), 10, "or it proves nothing");
         }
 
         /// <summary>When the page really is opened anew under the finger, the finger goes along: the band of the hero goes by itself.</summary>
@@ -432,6 +436,70 @@ namespace Game.Client.Tests
             menu.Lift();
             menu.Pass(500);
             Assert.AreEqual(isAnother, menu.Desk.PopUp == null);
+        }
+
+        /// <summary>He presses Buy or Craft for one, and it is two when the finger lifts: nobody has read that price on the button.</summary>
+        [Test]
+        public void AnotherAmountIsNotBought([Values("House/Alchemist", "House/Forge")] string house, [Values(false, true)] bool isAnother)
+        {
+            using var menu = new PaperMenu(TownPlaces.All().ToArray());
+            menu.Player.WithForge();
+            menu.Player.WithShops();
+            menu.Start();
+            menu.Desk.Go("Town");
+            menu.Pass(1000);
+            var (row, button, call) = house == "House/Forge" ? ("Recipe/0", "Craft", "Craft") : ("Line/0", "Buy", "Buy");
+            foreach (var step in new[] { house, row })
+            {
+                Assert.IsTrue(menu.Tap(step), step);
+                menu.Pass(1000);
+            }
+            Assert.IsTrue(menu.Down(button));
+            var target = menu.Desk.PopUp!.Target;
+            if (isAnother)
+            {
+                Assert.IsTrue(menu.Tap("MorePieces"), "with another finger");
+                Assert.AreNotEqual(target, menu.Desk.PopUp!.Target);
+                Assert.AreEqual(State.Normal, menu.Part(button).State);
+            }
+            menu.Pass(100);
+            menu.Lift();
+            menu.Pass(1000);
+            Assert.AreEqual(isAnother ? 0 : 1, menu.Server.Calls.Count(c => c == call));
+        }
+
+        /// <summary>The team, or the hero, becomes the next one under the finger: the button that was pressed for the one before does nothing for this one.</summary>
+        [Test]
+        public void AnotherTeamIsNotMeant([Values("teams", "before a fight", "hero")] string which, [Values(false, true)] bool isAnother)
+        {
+            using var menu = new PaperMenu(UnitPlaces.All().Concat(EquipPlaces.All()).Concat(Quests.Tests.ScreenshotTests.Everything()).GroupBy(p => p.Id).Select(g => g.First()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            _ = new QuestCalls(menu.Player, PaperMenu.Config);
+            menu.Player.Energy.Points = 100;
+            menu.Start();
+            if (which == "before a fight") menu.Desk.Go(new Quests.PreparePage(QuestCalls.Giant));
+            else menu.Desk.Go("Units");
+            menu.Pass(1000);
+            if (which == "hero")
+            {
+                menu.Desk.Go(UnitPlaces.List);
+                menu.Pass(1000);
+                Assert.IsTrue(menu.Tap("Card/0"));
+                menu.Pass(1000);
+            }
+            var page = menu.Desk.Page!;
+            var (button, target) = (which == "teams" ? UnitPlaces.Columns : which == "hero" ? "Lock" : "Equipment", page.Target);
+            Assert.IsNotNull(target);
+            Assert.IsTrue(menu.Down(button), string.Join(" ", menu.Ids));
+            if (isAnother)
+            {
+                page.Swiped("", 1);
+                Assert.AreNotEqual(target, page.Target);
+            }
+            menu.Pass(1000);
+            menu.Lift();
+            menu.Pass(1000);
+            Assert.AreEqual(isAnother, menu.Desk.Page == page && !menu.Server.Calls.Contains("LockUnit"));
         }
 
         private sealed class Window : MenuPopUp
