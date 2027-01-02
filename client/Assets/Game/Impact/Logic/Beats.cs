@@ -48,7 +48,7 @@ namespace Game.Impact
             {
                 if (i == _climaxOf || !_fight.Figures[i].Unit.Alive || Climax.Left(_fight, _fight.Figures[i].Unit) is not { } left) continue;
                 var has = (left - _fight.Clock.Blend) / SimInfo.TicksPerSecond / _fight.Clock.Speed;
-                if (has < needs) _fight.Pace = Math.Min(_fight.Pace, Math.Max(Slowest, (float)(has / needs)));
+                if (has < needs) _fight.Pace = _hurry = Math.Min(_hurry, Math.Max(Slowest, (float)(has / needs))); // and from there it gets faster bit by bit
             }
         }
     }

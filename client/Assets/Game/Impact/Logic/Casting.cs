@@ -46,7 +46,7 @@ namespace Game.Impact
         /// While an Arts strikes the stage is his alone (T-264): the three others step back into the wing at the right edge, one over the other. Her own place is the first of
         /// them, because her film begins and ends there (R98), and while she leads all have their usual places, which were measured with her film. Who strikes from afar comes out of it to the middle.
         /// </summary>
-        private static readonly (float X, float Up)[] Wing = { (110, 80), (165, 300), (140, 525) };
+        private static readonly (float X, float Up)[] Wing = { (110, 80), (165, 300), (155, 545) };
         private static readonly (float X, float Up)[] HerWing = { (110, 80), (110, 500), (370, 560), (330, 300) };
         private static readonly (float X, float Up) Alone = (345, 20);
 
@@ -195,7 +195,9 @@ namespace Game.Impact
             {
                 var figure = figures[i];
                 if (!figure.IsEnemy || !figure.IsGiant || !figure.Unit.Present) continue;
-                figure.StageX = Math.Min(0, (layout.Width / 2) + SheetCamera.GiantFromTheMiddle - Bare(figure, layout).X);
+                // One whom the fight has pushed back to his edge is drawn where all of them stand: the wings of a herald were cut off for two seconds and more (T-264).
+                float x = Bare(figure, layout).X, middle = (layout.Width / 2) + SheetCamera.GiantFromTheMiddle;
+                figure.StageX = x - figure.RunUp < middle ? middle - (x - figure.RunUp) : Math.Min(0, middle - x);
             }
             // The enemies first: a hero who waits makes room for them.
             for (var i = 0; i < _seats.Length; i++)

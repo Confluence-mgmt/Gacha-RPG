@@ -106,6 +106,54 @@ namespace Game.Impact.Tests
             Assert.That(came, Is.GreaterThanOrEqualTo(called * .9f), "paintings that came");
         }
 
+        /// <summary>Above the dark of an Arts that has not struck yet, and below that of one that has, as they are drawn now (<see cref="ImpactShow.PlainCovers"/>).</summary>
+        private const float ABareDark = ImpactShow.PlainCovers * .9f;
+
+        /// <summary>
+        /// A blow fell, and in the same moment the cut-in of the next one stopped the time. When it was over the enemy came back from behind it as a shape of one flat color, for the time of the fight had stood (T-264).
+        /// </summary>
+        [Test]
+        public void NobodyComesBackFromACutInInOneFlatColor([Values("s1_4", ArtsStage.Giant)] string place)
+        {
+            var (back, struck) = (0, 0);
+            for (ulong seed = 1; seed < 7; seed++)
+            {
+                var stage = new ArtsStage(place, seed, party: new[] { "u08", "u14", "u05", "u04" }, height: 2400);
+                foreach (var id in new[] { "u08", "u14", "u05", "u04" }.Where(Paintings.Heroes.Contains)) stage.Show.Hang(id, Paintings.Of(id));
+                var (hits, had, wasDark, next) = (false, false, false, 1);
+                stage.Fight.Ticked += () =>
+                {
+                    for (var i = 0; i < stage.Fight.Events.Count; i++) hits |= stage.Fight.Events[i] is { Type: BattleEventType.Hit, Source: < 4 };
+                };
+                stage.Fill(0, 100_000);
+                stage.Flick(0);
+                for (var k = 0; k < 60 * 20; k++)
+                {
+                    hits = false;
+                    stage.Next();
+                    var foes = Enumerable.Range(4, stage.Fight.Figures.Count - 4).ToArray();
+                    var isDark = foes.Any(i => stage.Show.LookOf(i).Dark > .2f);
+                    var has = CutInShow.HasPanel(stage.Show.Over);
+                    // Just when he has the color of a blow the next one is called.
+                    if (isDark && !has && next < 4 && k > 100)
+                    {
+                        stage.Fill(next, 100_000);
+                        stage.Flick(next++);
+                        struck++;
+                    }
+                    if (!has && had && stage.Fight.Figures[4].Veil <= 0 && wasDark)
+                    {
+                        back++;
+                        if (!hits) Assert.That(isDark, Is.False, $"seed {seed} at {stage.Now:0.00}");
+                    }
+                    if (has && !had) wasDark = isDark;
+                    had = has;
+                }
+            }
+            TestContext.Out.WriteLine($"FLAT {place}: {struck} called on a blow, {back} came back");
+            Assert.That(back, Is.GreaterThan(3));
+        }
+
         /// <summary>
         /// An Arts ends a battle and is not over itself. The fight does not tick on the way to the next one, so there it still ran, had struck, and its color was gone: sky and ground were black for up to 2.3 s, as long as the
         /// cut-in of the next one stood. The team, its numbers and the fights are those of the film (90 times in 60 fights then).
@@ -137,7 +185,7 @@ namespace Game.Impact.Tests
                         }
                     }
                     var dark = stage.Show.Field[0];
-                    black = dark.Alpha > .6f && dark.Shade == 0 ? black + ArtsStage.Picture : 0;
+                    black = dark.Alpha > ABareDark && dark.Shade == 0 ? black + ArtsStage.Picture : 0;
                     Assert.That(black, Is.LessThanOrEqualTo(.1f), $"seed {seed} at {stage.Now:0.0}: dark, and no color in it");
                 }
             }

@@ -8,48 +8,107 @@ using NUnit.Framework;
 
 namespace Game.Impact.Tests
 {
-    /// <summary>Four abilities asked for at once: how long the player waits until the last one has struck (T-264).</summary>
+    /// <summary>
+    /// Four abilities asked for at once, by 48 teams out of all ten heroes: how long the player waits until the last one has struck, and how long the enemy may strike meanwhile (T-264). Three teams were asked before,
+    /// and the longest chain was a second longer than any of theirs.
+    /// </summary>
     [Parallelizable(ParallelScope.Children)]
     public sealed class ChainLengthTests
     {
-        // Before T-264's last part the next one began three tenths of a second after the one before, and two struck at once for .6 to .9 s of the chain. So long it was at 2x: 4.25 s for the first team, 4.57 to 4.60 s for the
-        // others. It may not be longer now that one comes after the other. At 1x it was 5.3 to 5.8 s.
-        private const double FirstTeam = 4.25, OtherTeams = 4.57, AtOnceSlow = 7.1;
+        private static readonly string[] Ten = { "u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15" };
+        private const int Teams = 48, InOne = 12;
+
+        /// <summary>Two heaviest blows are two for the eye. Two in one tick are one.</summary>
+        private const double Apart = .25;
+
+        /// <summary>In seconds, and the ticks of the mean: decided for the plain and the third level, and of the second one as long as it was before T-264.</summary>
+        private static (double Seconds, int Ticks) Most(ActionSlot level, int speed) => (level, speed) switch
+        {
+            (ActionSlot.Arts, 1) => (6.3, 105),
+            (ActionSlot.Arts, _) => (4.7, 120),
+            (ActionSlot.TrueArts, 1) => (6.5, 112),
+            (ActionSlot.TrueArts, _) => (5.65, 130),
+            (_, 1) => (8.2, 178),
+            _ => (6, 195),
+        };
 
         [Test]
-        public void FourAtOnce([Values(1, 2)] int speed, [Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values("", "u08,u15,u02,u14", "u03,u07,u08,u14")] string party)
+        public void FourAtOnce([Values(ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts)] ActionSlot level, [Values(1, 2)] int speed, [Values(0, 1, 2, 3)] int part)
         {
-            var stage = new ArtsStage(place, 2, party: party.Length == 0 ? null : party.Split(','));
+            var dice = new Random(264);
+            var teams = Enumerable.Range(0, Teams).Select(_ => Ten.OrderBy(x => dice.Next()).Take(4).ToArray()).ToArray();
+            var (most, longest, who, ticks, nameless) = (Most(level, speed), 0.0, "", 0, 0);
+            for (var n = part * InOne; n < (part + 1) * InOne; n++)
+            {
+                var chain = Play(level, speed, n, teams[n]);
+                var what = $"{string.Join(",", teams[n])}, team {n}";
+                if (chain.Seconds > longest) (longest, who) = (chain.Seconds, what);
+                ticks += chain.Ticks;
+                nameless += chain.Shown.Count(s => s == 0);
+                for (var i = 0; i < 4; i++) Assert.That(chain.Blows[i], Is.EqualTo(chain.HitsOf[i]), $"{what}: blows of {teams[n][i]}");
+                Assert.That(chain.Shown.Max(), Is.LessThanOrEqualTo(1), $"{what}: how often a cut-in comes");
+                Assert.That(chain.Heaviest, Is.GreaterThanOrEqualTo(Apart), $"{what}: between two heaviest blows");
+                Assert.That(chain.Faster, Is.LessThan(.1f), $"{what}: from one picture to the next the fight gets no faster that one could see");
+                Assert.That(chain.OfAnother, Is.Empty, $"{what}: whose heaviest blow falls has the stage");
+                Assert.That(chain.Plain, Is.Zero, $"{what}: pictures in which somebody runs through with a plain attack while others wait for their turn");
+            }
+            TestContext.Out.WriteLine($"LENGTH {level} {speed}x: {longest:0.00} s at most, {who}; {ticks / (float)InOne:0} ticks; {nameless} of {InOne * 4} without a cut-in");
+            Assert.That(longest, Is.LessThanOrEqualTo(most.Seconds), who);
+            Assert.That(ticks / (float)InOne, Is.LessThanOrEqualTo(most.Ticks), "ticks, and in each of them the enemy strikes");
+            // In the light of the seconds before there is now and then no room for one: then he has his name alone.
+            Assert.That(nameless, Is.LessThanOrEqualTo(1));
+        }
+
+        private sealed class Chain
+        {
+            public double Seconds, Heaviest = double.PositiveInfinity;
+            public int Ticks, Plain;
+            public float Faster;
+            public string OfAnother = "";
+            public readonly int[] Blows = new int[4], HitsOf = new int[4], Shown = new int[4];
+        }
+
+        private static Chain Play(ActionSlot level, int speed, int n, string[] team)
+        {
+            var chain = new Chain();
+            var stage = new ArtsStage(n % 2 == 0 ? ArtsStage.Giant : ArtsStage.Story, (ulong)(n + 1), party: team, height: 2400);
+            foreach (var id in team.Where(Paintings.Heroes.Contains)) stage.Show.Hang(id, Paintings.Of(id));
             while (stage.Fight.Clock.Speed != speed) stage.Fight.Clock.NextSpeed();
-            for (var k = 0; k < 20; k++) stage.Next();
-            for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
-            var (blows, shared, last, gap, by) = (new int[4], 0, 0.0, 0.0, -1);
+            for (var k = 0; k < 20 + (n * 7); k++) stage.Next(); // at another moment of the fight each time
+            var bars = level - ActionSlot.Arts + 1;
+            for (var i = 0; i < 4; i++) stage.Fill(i, bars * 100_000);
+            for (var i = 0; i < 4; i++) chain.HitsOf[i] = stage.Fight.Figures[i].Unit.Config.ActionIn(level)!.Hits.Length;
+            var (start, tick, heavy, heavyTick) = (stage.Now, stage.Fight.State.Tick, -1.0, -1L);
+            var struck = new List<int>();
             stage.Fight.Ticked += () =>
             {
                 for (var i = 0; i < stage.Fight.Events.Count; i++)
-                    if (stage.Fight.Events[i] is { Type: BattleEventType.Hit, Source: < 4 } e && stage.Fight.Figures[e.Source].Unit.Config.ActionIn(ActionSlot.Arts)!.Id == e.ActionId)
-                    {
-                        blows[e.Source]++;
-                        if (by >= 0 && by != e.Source) gap = Math.Max(gap, stage.Now - last);
-                        (last, by) = (stage.Now, e.Source);
-                    }
+                {
+                    if (stage.Fight.Events[i] is not { Type: BattleEventType.Hit, Source: >= 0 and < 4 } e || stage.Fight.Figures[e.Source].Unit.Config.ActionIn(level) is not { } action || action.Id != e.ActionId) continue;
+                    chain.Blows[e.Source]++;
+                    (chain.Seconds, chain.Ticks) = (stage.Now - start, (int)(stage.Fight.State.Tick - tick));
+                    if (Climax.HitOf(action) != e.HitIndex) continue;
+                    if (heavy >= 0 && heavyTick != stage.Fight.State.Tick) chain.Heaviest = Math.Min(chain.Heaviest, stage.Now - heavy);
+                    (heavy, heavyTick) = (stage.Now, stage.Fight.State.Tick);
+                    struck.Add(e.Source);
+                }
             };
-            var (start, step) = (stage.Now, 0f);
-            for (var i = 0; i < 4; i++) stage.Flick(i);
+            for (var i = 0; i < 4; i++) for (var l = 0; l < bars; l++) stage.Flick(i);
+            var was = -1;
             for (var k = 0; k < 60 * 20; k++)
             {
+                struck.Clear();
                 var pace = stage.Fight.Pace;
                 stage.Next();
-                step = Math.Max(step, stage.Fight.Pace - pace);
-                var strike = stage.Fight.Figures.Take(4).Count(f => f.Unit.Action is { Phase: ActionPhase.Performing, Slot: ActionSlot.Arts } a && a.NextHit > 0 && Climax.LastLeft(stage.Fight, f.Unit) != null);
-                if (strike > 1) shared++;
+                chain.Faster = Math.Max(chain.Faster, stage.Fight.Pace - pace);
+                var casting = stage.Show.Casting;
+                if (struck.Count == 1 && casting.Lead != struck[0]) chain.OfAnother += $"{team[struck[0]]} at {stage.Now:0.00} ";
+                if (casting.HasQueue && heavy >= 0 && casting.Lead >= 0 && !casting.Casts(casting.Lead)) chain.Plain++;
+                var on = stage.Show.CutIn.IsOn && CutInShow.HasPanel(stage.Show.Over) ? stage.Show.OnTheGlass.Unit : -1;
+                if (on is >= 0 and < 4 && on != was) chain.Shown[on]++;
+                was = on;
             }
-            TestContext.Out.WriteLine($"LENGTH {speed}x {place} {party}: {last - start:0.00} s until the last blow, {shared * ArtsStage.Picture:0.00} s in which two strike at once, {gap:0.00} s the longest between two, blows {string.Join(" ", blows)}");
-            for (var i = 0; i < 4; i++) Assert.That(blows[i], Is.EqualTo(stage.Fight.Figures[i].Unit.Config.ActionIn(ActionSlot.Arts)!.Hits.Length), stage.Fight.Figures[i].Id);
-            Assert.That(shared, Is.Zero);
-            Assert.That(gap, Is.LessThan(.3), "between the last blow of one and the first of the next");
-            Assert.That(step, Is.LessThan(.1f), "from one picture to the next the fight gets no faster that one could see");
-            Assert.That(last - start, Is.LessThanOrEqualTo(speed == 1 ? AtOnceSlow : party.Length == 0 ? FirstTeam : OtherTeams));
+            return chain;
         }
     }
 }

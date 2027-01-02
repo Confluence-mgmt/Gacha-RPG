@@ -73,7 +73,7 @@ namespace Game.Impact.Tests
             var glass = new Glass(stage.Fight, stage.Layout, Scale) { Hers = Hers.Value, Painted = new PlayedGlass(stage, place) };
             for (var k = 0; k < 274; k++) stage.Next();
             for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
-            var (count, moments, start) = (new Count { AsksAll = true }, new Count { AsksAll = true }, stage.Now);
+            var (count, start) = (new Count { AsksAll = true }, stage.Now);
             for (var k = 0; k < 60 * 8; k++)
             {
                 if (k % 15 == 0 && k < 60) stage.Flick(new[] { 3, 1, 2, 0 }[k / 15]);
@@ -81,16 +81,40 @@ namespace Game.Impact.Tests
                 if (CastingTests.IsCovered(stage)) continue;
                 var ms = (stage.Now - start) * 1000;
                 if (k % 2 == 0) count.Look(stage, glass, $"{ms:0}", true);
-                if (new[] { 3050, 5300, 5550 }.Any(m => ms >= m && ms < m + (ArtsStage.Picture * 1000))) moments.Look(stage, glass, $"{ms:0}", true);
             }
             TestContext.Out.WriteLine($"{count.Good:0.000} no more than a quarter, {count.Faces:0.000} faces free, longest {count.Longest * 2 * ArtsStage.Picture:0.00} s: {count.WhoLongest}");
-            // On the way to the enemy and home they pass each other, and that may be seen; but nobody stands before another one. Measured in January 2027: .13 s at most, .935 and .936 at least.
-            // Before, in the same chain, one face was behind somebody for 1.3 s.
-            Assert.That(count.Longest * 2 * ArtsStage.Picture, Is.LessThanOrEqualTo(.15f), $"hidden by more than half: {count.WhoLongest}");
+            // On the way to the enemy and home they pass each other, and that may be seen; but nobody stands before another one. Since the run-ups overlap (the chain may not cost the player his life) the three moments
+            // of that film fall on other things, so no moment is asked any more, and all of them are asked more strictly: .13 s at most, where .15 s was allowed.
+            Assert.That(count.Longest * 2 * ArtsStage.Picture, Is.LessThanOrEqualTo(.134f), $"hidden by more than half: {count.WhoLongest}");
             Assert.That(count.Good, Is.GreaterThanOrEqualTo(.93f), count.Who);
             Assert.That(count.Faces, Is.GreaterThanOrEqualTo(.93f), count.WhoseFace);
-            Assert.That(moments.Faces, Is.EqualTo(1), moments.WhoseFace);
-            Assert.That(moments.Most, Is.LessThanOrEqualTo(.3f), moments.Who);
+        }
+
+        /// <summary>
+        /// The wings of the herald were cut off by the left edge for 2.3 s in a row, and in six of ten pictures, since the camera stands nearer on a tall glass. When he strikes a wing may pass it for a moment.
+        /// </summary>
+        [Test]
+        public void ABossIsWhole([Values("raid_dawn_herald_1", "raid_dawn_herald_5", "raid_hollow_mountain_5", ArtsStage.Giant)] string place, [Values(1200f, 2400f)] float height, [Values(1, 2)] int seed)
+        {
+            Need();
+            var stage = new ArtsStage(place, (ulong)seed, true, height: height);
+            var glass = new Glass(stage.Fight, stage.Layout, .1f) { Hers = Hers.Value, Painted = new PlayedGlass(stage, place) };
+            var boss = Enumerable.Range(0, stage.Fight.Figures.Count).Single(i => stage.Fight.Figures[i].IsGiant);
+            int seen = 0, cut = 0, now = 0, longest = 0;
+            for (var k = 0; k < 60 * 30; k++)
+            {
+                stage.Next();
+                if (k % 4 != 0 || CastingTests.IsCovered(stage) || !stage.IsThere(boss)) continue;
+                seen++;
+                now = glass.ShapeOf(stage.Fight.Figures[boss], stage.Bodies).Count(at => at % glass.Width == 0) > 2 ? now + 1 : 0;
+                if (now > 0) cut++;
+                longest = Math.Max(longest, now);
+            }
+            TestContext.Out.WriteLine($"{place} {height}: cut for {longest * 4 * ArtsStage.Picture:0.00} s in a row, in {cut / (float)seen:0.000} of {seen} pictures");
+            Assert.That(seen, Is.GreaterThan(200));
+            // The giant swings past the edge for .67 s with the camera far away too, as he always did.
+            Assert.That(longest * 4 * ArtsStage.Picture, Is.LessThanOrEqualTo(.7f));
+            Assert.That(cut / (float)seen, Is.LessThanOrEqualTo(.06f));
         }
 
         /// <summary>How far each one reaches behind him while he rests, in pixels of the art: Casting.Behind holds these numbers.</summary>

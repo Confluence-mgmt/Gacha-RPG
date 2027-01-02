@@ -109,6 +109,9 @@ namespace Game.Impact
         /// <summary>A latecomer is seen for so long, and the fight stands for it. In ms.</summary>
         private const float LateMs = 420;
 
+        /// <summary>And he comes as long as his heaviest blow is still so far away, in ticks: his light ones fall while the one before him strikes.</summary>
+        private const float LateBefore = 5;
+
         private void StandForHim()
         {
             if (_holds) _fight.Clock.Set(Hold.CutIn, true);
@@ -125,7 +128,7 @@ namespace Game.Impact
             {
                 if (!_isLate[i]) continue;
                 var unit = _fight.Figures[i].Unit;
-                var canCome = unit.Alive && !_fight.IsOver && unit.Action.Phase != ActionPhase.None && IsArts(unit.Action.Slot) && unit.Action.NextHit == 0;
+                var canCome = unit.Alive && !_fight.IsOver && unit.Action.Phase != ActionPhase.None && IsArts(unit.Action.Slot) && (unit.Action.NextHit == 0 || BattleOverlay.Climax.Left(_fight, unit) > LateBefore);
                 if (_isAhead[i] || (canCome && !HasTimeFor(1))) continue; // his Arts is still to come, or no time yet
                 (_isLate[i], _cameLate[i]) = (false, true);
                 if (canCome) Call(i, unit.Action.Slot, true);
@@ -136,7 +139,10 @@ namespace Game.Impact
         private bool HasTimeFor(int more) => !_holds || _stood + (more * EachNeedsMs) + (_isOn ? ChainStill + Math.Max(0, EachNeedsMs - (_stood - _stoodAtFirst)) : 0) <= MostStandsMs;
 
         /// <summary>Others wait, and his part of the time is over, whether the light had room for his picture or not.</summary>
-        private bool IsItsTimeOver(float ms) => _holds && _stood + ms - _stoodAtFirst >= (MostStandsMs - ChainStill - _stoodAtFirst) / (_waits + 1);
+        private bool IsItsTimeOver(float ms) => _holds && _stood + ms - _stoodAtFirst >= ((MostStandsMs - ChainStill - _stoodAtFirst) / (_waits + 1)) + (_came || _painting == null ? 0 : RatherWaitsMs);
+
+        /// <summary>The light mostly has room for the next picture right after the time of this one: then his comes, and those who follow have a little less. Else only his name was seen. In ms.</summary>
+        private const float RatherWaitsMs = 300;
 
         /// <summary>The last one ends in time, and on the way it always goes.</summary>
         private void EndInTime(CutInSteps steps)
