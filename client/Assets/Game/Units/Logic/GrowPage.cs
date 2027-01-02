@@ -30,9 +30,10 @@ namespace Game.Units
 
         private GrowSheet? _before;
 
-        /// <summary>How it was before, for a moment after the show too: what he won stays beside the values before the page says what the same again would bring.</summary>
+        /// <summary>How it was before, after the show too: what he won stays beside the values until the next tap. Level and bar say after a moment what the same again would bring.</summary>
         private GrowSheet? _won;
         private float _wonFor;
+        private bool WonNow => _won != null && _wonFor > 0;
         private string _word = "", _says = "";
         private float _since, _deaf, _saysFor;
         private int _steps, _phase, _asked;
@@ -119,10 +120,8 @@ namespace Game.Units
                 foreach (var e in Lights()) yield return e;
             if (WordStands)
             {
-                // Where the material lay, for it is used up: there the word has the whole width, and lies neither on him nor on the values.
-                yield return Make.Part("Word/Band", "panel", "bottom", 4, 1562, 1072, 323);
-                // A tap there ends the show, as one on the places does.
-                yield return Make.Part("Word/Plate", "art", "bottom", 4, 1562, 1072, 323, e => (e.Art, e.Tint, e.Form, e.HitNumbers) = ("edge_metal", "gold", "plate", new float[] { 4, 1562, 1072, 323 }));
+                // Over his head, beside the values: it belongs to him.
+                yield return Make.Part("Word/Band", "art", "top", 560, 508, 516, 112, e => (e.Art, e.Tint) = ("band_points", "support"));
                 yield return Word();
             }
             if (_saysFor <= 0 || _before != null && _phase == 0) yield break;
@@ -179,9 +178,8 @@ namespace Game.Units
         public override void Tick(float milliseconds)
         {
             _deaf -= milliseconds;
-            if (_won != null && (_wonFor -= milliseconds) <= 0)
+            if (WonNow && (_wonFor -= milliseconds) <= 0)
             {
-                _won = null;
                 Show();
                 return;
             }
@@ -218,11 +216,11 @@ namespace Game.Units
                 Show();
                 return;
             }
-            foreach (var e in _phase == 0 ? Lights() : Moving(sheet)) Change(e);
+            foreach (var e in _phase == 0 ? Behind().Concat(Lights()) : Moving(sheet)) Change(e);
             if (_phase == 0) return;
             Change(Word());
             if (_since < Flash + 400) Change(Hops(TeamStrip.Stage(sheet.Unit, sheet.Element, sheet.Ascended, sheet.Picture, sheet.PictureTint).First(e => e.Id == "Picture")));
-            if (IsGreat) Change(Rays());
+            if (IsGreat && !IsQuiet) Change(Rays());
         }
 
         /// <summary>The light, the word, and each step at the moment it is reached. before, ran: how far the show was one picture ago.</summary>
@@ -244,8 +242,9 @@ namespace Game.Units
             _before = before;
             (_word, _says) = (word, says);
             _steps = Math.Max(1, Math.Min(MostSteps, steps));
-            (_since, _saysFor, _shown, _won) = (0, SaysFor, true, null);
-            _phase = 0;
+            // The quiet version begins where the word comes: nothing flies, flashes or jumps, and the values count.
+            (_since, _phase) = IsQuiet ? (Flash - .01f, 1) : (0, 0);
+            (_saysFor, _shown, _won) = (SaysFor, true, null);
             Cues.Say(Cue.Grow);
             _from = Enumerable.Range(0, before.Places.Length).Where(i => before.Places[i].Icon != null || before.Places[i].Card != null).Select(PlaceAt).ToArray();
             _used = before.Places.Where(p => p.Icon != null || p.Card != null).Select(p => p.Card?.Art is { } art ? (art, (string?)null) : ("icon_" + (p.Card?.Icon ?? p.Icon), "sign")).ToArray();
@@ -300,8 +299,10 @@ namespace Game.Units
             // He stands before the plate of the values: a fist or a long weapon may lie over its edge.
             foreach (var e in TeamStrip.Stage(s.Unit, s.Element, s.Ascended, s.Picture, s.PictureTint))
             {
-                if (e.Id == "Platform" && IsGreat && WordStands) yield return Rays();
+                if (e.Id == "Platform" && IsGreat && WordStands && !IsQuiet) yield return Rays();
                 if (e.Id == "Platform") yield return Make.Part("Quiet", "art", "top", 0, 526, 556, PlaneEnds(s) - 526, q => q.Art = "grow_panel");
+                if (e.Id == "Picture" && _before != null && _phase == 0)
+                    foreach (var light in Behind()) yield return light;
                 yield return e.Id == "Picture" ? Hops(e) : e;
             }
             if (s.Element != null) yield return Make.Part("Element", "element-badge", "top", 36, 551, 54, 54, e => e.Icon = s.Element);
@@ -312,9 +313,9 @@ namespace Game.Units
                 var line = s.Lines[i];
                 yield return Make.Part("Line/" + i, "name-plate", "top", 40, y, 404, 58);
                 yield return Make.Text("Line/" + i + "/Name", "top", 66, y + 4, 190, 50, line.Name, "small");
-                if (_before == null && _won == null && Grows(line)) yield return Make.Part("Line/" + i + "/Arrow", "art", "top", 446, y + 17, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+                if (_before == null && !WonNow && Grows(line)) yield return Make.Part("Line/" + i + "/Arrow", "art", "top", 446, y + 17, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
             }
-            yield return Make.Part("Info", "icon-button", "top", 632, 540, 70, 70, e => (e.Form, e.Icon) = ("round", "info"));
+            if (!WordStands) yield return Make.Part("Info", "icon-button", "top", 632, 540, 70, 70, e => (e.Form, e.Icon) = ("round", "info"));
             yield return Make.Text("ValuesTitle", "top", 40, ValuesAt(s), 520, 42, s.ValuesTitle, "rule");
             for (var i = 0; i < s.Values.Length; i++)
             {
@@ -344,13 +345,12 @@ namespace Game.Units
                 yield return Make.Part("More", "icon-button", "bottom", 940, 1388, 124, 124, e => (e.Icon, e.Tint) = ("plus", s.AtMost ? "off" : null));
             }
 
-            if (WordStands) yield break; // where the material lay
             yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);
-            if (_before != null) yield break; // what lay there flies away, and no word stands under it
             yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 1000, 48, s.PlacesTitle, "label");
             // What nobody can use is no place with a lock, but one line that says why.
             var open = s.Places.TakeWhile(p => !p.Closed).ToArray();
-            for (var i = 0; i < open.Length; i++) yield return Place(i, open[i]);
+            for (var i = 0; i < open.Length; i++) yield return Place(i, _before != null ? new GrowPlace() : open[i]);
+            if (_before != null) yield break; // no word under what flies
             if (s.PlacesLine != null) yield return Make.Text("PlacesLine", "bottom", PlaceAt(open.Length)[0] + 8, 1644, 1000 - PlaceAt(open.Length)[0], 108, s.PlacesLine, "body", "left", true);
             if (s.CanFill) yield return Make.Part("Fill", "second-button", "bottom", 24, 1800, 270, 82, e => (e.Text, e.Role) = (words.Text(TextIds.Fill), "label"));
             if (s.CanFill && s.FillText != null && s.Cost == null && _before == null) yield return Make.Text("Fill/Takes", "bottom", 310, 1798, 730, 86, s.FillText, "small", "left", true);
@@ -381,9 +381,10 @@ namespace Game.Units
         }
 
         /// <summary>What stands behind a value: what it would be, what it has just won, or that it cannot be more.</summary>
+        /// <param name="before">In the show and as long as what he won is told. Else null.</param>
         private string? Then(GrowValue v, GrowValue? before, bool less = true)
         {
-            if (_before == null && _won == null) return v.Then is { } then && then != v.Now ? v.WriteThen(then) : v.Full ? Desk.Words.Text(TextIds.Max) : null;
+            if (_before == null && before == null) return v.Then is { } then && then != v.Now ? v.WriteThen(then) : v.Full ? Desk.Words.Text(TextIds.Max) : null;
             if (_before != null && _phase == 0 || before == null || v.Now == before.Now) return null;
             return v.Now > before.Now ? "+" + v.WriteThen(v.Now - before.Now) : less ? "-" + v.WriteThen(before.Now - v.Now) : null;
         }
@@ -397,7 +398,7 @@ namespace Game.Units
             {
                 var (y, v) = (615 + 68 * i, s.Lines[i]);
                 yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 194, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Line/" + i + "/Then", "top", Grows(v) ? 472 : 452, y + 4, 90, 50, Then(v, (_before ?? _won)?.Lines.ElementAtOrDefault(i), false), _before == null && _won == null && v.Full ? "full" : "gain");
+                yield return Make.Text("Line/" + i + "/Then", "top", Grows(v) ? 472 : 452, y + 4, 90, 50, Then(v, (_before ?? (WonNow ? _won : null))?.Lines.ElementAtOrDefault(i), false), _before == null && !WonNow && v.Full ? "full" : "gain");
             }
             for (var i = 0; i < s.Values.Length; i++)
             {
@@ -410,11 +411,11 @@ namespace Game.Units
                 if (_before == null && _won == null && Grows(star)) yield return Make.Part("Star/Arrow", "art", "top", 472, 565, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
                 yield return Make.Part("Star", "art", "top", 412, 547, 56, 56, e => (e.Art, e.Tint) = ("icon_star", "star"));
                 yield return Make.Text("Star/Now", "top", 412, 551, 56, 52, star.Write(At(star, _before?.Star)), "onStar", "center");
-                yield return Make.Text("Star/Then", "top", 500, 551, 50, 52, _before == null && _won == null ? Then(star, null) : null, "gain"); // in the show the first line says it
+                yield return Make.Text("Star/Then", "top", 500, 551, 50, 52, _before == null && !WonNow ? Then(star, null) : null, "gain"); // in the show the first line says it
             }
             if (s.Level is { } level) yield return Make.Text("Level", "amid", TeamStrip.GrowMiddle - 95, 1210, 190, 50, level.Write(At(level, _before?.Level)), "number", "center");
             var full = _before == null ? s.Full : s.Anew && Rises ? Filling(_before.Full, s.Full) : _before.Full + (s.Full - _before.Full) * run;
-            var more = _before == null && _won == null ? Math.Max(0, s.FullThen - s.Full) : 0;
+            var more = _before == null && !WonNow ? Math.Max(0, s.FullThen - s.Full) : 0;
             yield return Make.Part("Bar", "progress-bar", "bottom", 24, 1512, s.HasSteps || s.Next == null ? 1032 : 660, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
             yield return (s.HasSteps ? Make.Text("Next", "bottom", 710, 1404, 224, 92, s.Next, "small", "center", true) : Make.Text("Next", "bottom", 700, 1506, 356, 46, s.Next, "small", "right"));
         }
@@ -434,13 +435,6 @@ namespace Game.Units
         private IEnumerable<Element> Lights()
         {
             var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet - 160);
-            var flash = Math.Max(0, Math.Min(1, (_since - FlashFrom) / (Flash - FlashFrom)));
-            var glow = Math.Max(2, (IsGreat ? 860 : 640) * (float)Math.Sin(Math.PI * flash));
-            yield return Make.Part("Glow", "art", "amid", toX - glow / 2, toY - glow / 2, glow, glow, e =>
-            {
-                (e.Art, e.Tint) = ("grow_glow", "lost");
-                e.HitNumbers = new float[] { 4, 1562, 1072, 323 }; // a tap where the material lay ends the show
-            });
             for (var i = 0; i < _from.Length; i++)
             {
                 var burns = (_since - FireEvery * i) / FireFor;
@@ -468,15 +462,29 @@ namespace Game.Units
                 var (at, size) = (On(flies), flies >= 1 ? 2 : 150 - 90 * flies);
                 yield return Make.Part("Used/" + i, "art", "bottom", at.X - size / 2, at.Y - size / 2, size, size, e => (e.Art, e.Tint) = _used[i]);
             }
-            var ring = Math.Max(2, (IsGreat ? 700 : 520) * (float)Math.Sin(Math.PI * flash));
-            yield return Make.Part("Flash", "art", "amid", toX - ring / 2, toY - ring / 2, ring, ring, e => (e.Art, e.Tint) = ("tap_ring", "lost"));
         }
 
-        /// <summary>He jumps once when the word comes, by whole pixels of his (three of the glass), and stands again. Not for a player who wants less movement.</summary>
+        /// <summary>He takes it in: a light and a ring in the color of his element come once, behind him and never over him (R120).</summary>
+        private IEnumerable<Element> Behind()
+        {
+            var (x, y) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet - 230);
+            var flash = (float)Math.Sin(Math.PI * Math.Max(0, Math.Min(1, (_since - FlashFrom) / (Flash - FlashFrom))));
+            var tint = _before?.Element is { } element && element != "neutral" ? "element_" + element : "lost";
+            foreach (var (id, art, most) in new[] { ("Glow", "grow_glow", IsGreat ? 980 : 760), ("Flash", "tap_ring", IsGreat ? 460 : 400) })
+            {
+                var wide = Math.Max(2, most * flash);
+                yield return Make.Part(id, "art", "amid", x - wide / 2, y - wide / 2, wide, wide, e => (e.Art, e.Tint) = (art, tint));
+            }
+        }
+
+        /// <summary>So many of his pixels high: the highest brow, that of u07 on a short phone, stays under the band with the word.</summary>
+        private const int Jump = 9;
+
+        /// <summary>He jumps once when the word comes, by whole pixels of his (three of the glass), and stands again. Not in the quiet version.</summary>
         private Element Hops(Element he)
         {
-            var at = _before == null || Still?.Invoke() == true ? 0 : Math.Max(0, Math.Min(1, (_since - Flash) / 320));
-            he.Numbers[1] -= 3 * (float)Math.Round((IsGreat ? 16 : 11) * Math.Sin(Math.PI * at));
+            var at = _before == null || IsQuiet ? 0 : Math.Max(0, Math.Min(1, (_since - Flash) / 320));
+            he.Numbers[1] -= 3 * (float)Math.Round(Jump * Math.Sin(Math.PI * at));
             return he;
         }
 
@@ -487,15 +495,15 @@ namespace Game.Units
             return Make.Part("Rays", "art", "amid", TeamStrip.GrowMiddle - wide / 2, TeamStrip.GrowFeet - 230 - wide / 2, wide, wide, e => (e.Art, e.Tint, e.Turn) = ("burst", "main", 40 * Run));
         }
 
-        /// <summary>What was done, letter by letter over the whole width, as large as a word of the fight. A letter stays where it came.</summary>
+        /// <summary>What was done, letter by letter, over his head and beside the values. A letter stays where it came.</summary>
         private Element Word()
         {
-            // A long one is smaller, from its first letter on, and each stands in the middle.
-            const float From = 20, Room = 1040;
-            var role = PlayerNames.Role(Desk.Look, _word, Room, "battle", "mainBig", "title");
-            var wide = PlayerNames.Wide(_word) * Desk.Look.Role(role).Size;
-            var left = Math.Max(0, (Room - wide * .92f) / 2); // Wide is on the safe side, and the letters take a little less
-            return Make.Text("Word", "bottom", From + left, 1630, Room - left, 190, Letters(_word, _since - Flash, WordComes), role);
+            // A long one is smaller, from its first letter on, and each stands in the middle of the band.
+            const float From = 572, Room = 492;
+            var role = PlayerNames.Role(Desk.Look, _word, Room * 1.04f, "mainBig", "title", "section"); // Wide is on the safe side, and the letters take a little less
+            var wide = PlayerNames.Wide(_word) * Desk.Look.Role(role).Size * .93f;
+            var left = Math.Max(0, (Room - wide) / 2);
+            return Make.Text("Word", "top", From + left, 510, Room - left, 108, IsQuiet ? _word : Letters(_word, _since - Flash, WordComes), role);
         }
 
         private static string Letters(string word, float age, float all) => word.Substring(0, Math.Max(1, Math.Min(word.Length, 1 + (int)(age / all * word.Length))));
@@ -509,6 +517,12 @@ namespace Game.Units
 
         /// <summary>The player wants less movement. UnitsFeature sets it, a test its own.</summary>
         public static Func<bool>? Still { get; set; }
+
+        /// <summary>The player wants fewer flashes. As Still.</summary>
+        public static Func<bool>? Calm { get; set; }
+
+        /// <summary>Either of the two: nothing flies, flashes or jumps.</summary>
+        private static bool IsQuiet => Still?.Invoke() == true || Calm?.Invoke() == true;
 
         private const float BeatFor = 1200, WordComes = 260;
         private float _beat;

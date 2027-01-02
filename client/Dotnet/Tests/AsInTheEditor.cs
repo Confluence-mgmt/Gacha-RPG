@@ -93,7 +93,7 @@ namespace Game.Client.Tests
             LicencesPage.Read = LicenceFiles.Read;
             Units.TeamStrip.Read(ClientFolder.Read("Assets/Game/Units/Resources/" + Units.TeamStrip.Figures + ".txt"));
             RevealPopUp.Still = MenuDesk.Still = BattleView.StageCard.Still = SessionPage.Still = HomePage.Still = Units.GrowPage.Still = Units.TeamLife.Still = Town.TownPage.Still = DropsPage.Still = () => comfort.ReducedShake;
-            RevealPopUp.Calm = DropsPage.Calm = () => comfort.ReducedFlashes;
+            RevealPopUp.Calm = DropsPage.Calm = Units.GrowPage.Calm = () => comfort.ReducedFlashes;
         }
 
         /// <summary>A question that no stand-in knows, and a fault that Unity writes into its log, which makes a test red there.</summary>
