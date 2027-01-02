@@ -14,7 +14,7 @@ class Showcases(World):
         super().setUp()
         along = {name: [self.picture(pose, seed, judged=False), self.picture(f"arts_{pose}", seed + 9, judged=False)] for name, pose, seed in ((TRUE, "pose_a", 21), (SUPER, "pose_b", 41))}
         for step, more in (("true_arts", {}), ("super_arts", {"transformed": {"hair": "the ends of the curls burn"}})): self.brief(step=step, **more)
-        self.enterContext(mock.patch.dict(showcases.RULES, {"pictures": {name: {"step": step, "brief": self.print_of(step), "along": {p: guard.sha256(self.root / p) for p in along[name]}} for name, step in ((TRUE, "true_arts"), (SUPER, "super_arts"))}}))
+        self.enterContext(mock.patch.dict(showcases.RULES, {"pictures": {name: {"step": step, "brief": self.print_of(step), "along": {p: guard.sha256(self.root / p) for p in along[name]}} for name, step in ((TRUE, "true_arts"), (SUPER, "super_arts"))}, "closed": None}))  # open again, here only: its rules are held below
         self.publish(); git(self.root, "switch", "-q", "work"); git(self.root, "merge", "-q", "main")
 
     def print_of(self, step): return guard.sha256(self.root / brief.place("u01", step))
@@ -40,6 +40,14 @@ class Showcases(World):
             brief.read(PROJECT, "u01", one["step"])  # Our real brief holds every rule of a brief, and is the one that was reviewed.
             self.assertEqual(guard.sha256(PROJECT / brief.place("u01", one["step"])), one["brief"])
             for path, sha in one["along"].items(): self.assertEqual(json.loads((PROJECT / path).with_name("asset.json").read_text())["file"]["sha256"], sha)
+
+    def test_it_is_closed(self):
+        """Both are bought (2 January 2027). A job that held every rule while it was open is refused, with tries and dollars left, and nothing is sent."""
+        why = json.loads((JOBS / "north_star.json").read_text())["showcases"]["closed"]; self.assertIn("bought", why)
+        with mock.patch.dict(showcases.RULES, {"closed": why}):
+            for job in (self.painting(), self.painting(SUPER), self.painting(model=NANO, shape="1:1")):
+                with self.subTest(job["name"]): self.no("closed: .* Nothing more is bought on R121", job)
+        self.assertEqual(self.fal.sent, [])
 
     def test_both_go_through_one_after_the_other(self):
         for job in (self.painting(), self.painting(SUPER, model=NANO, shape="1:1")):
