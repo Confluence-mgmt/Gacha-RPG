@@ -4476,6 +4476,12 @@
    "rings": 0.0,
    "halo": 0.0
   },
+  "Game/Results/Resources/Looks/Plain/Pictures/ground_day.png": {
+   "sha256": "f31b41bf82a6c2f88235da2127053b01408bed6d7bb1dc1978f5a648e3f3713c"
+  },
+  "Game/Results/Resources/Looks/Plain/Pictures/ground_dusk.png": {
+   "sha256": "00b4caf36ea6ddfb76086954dd857e9c0dff716c1c73eafffc9320bf13a7902f"
+  },
   "Game/Story/Resources/Looks/Plain/Pictures/story_gorvane.png": {
    "sha256": "491bcec8c2d9ae0686818b14f8fa396e9681a24d29726e1adbd88e210a438cdc",
    "edge": 0.0,
