@@ -52,11 +52,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1647,
+     0.0863,
      0.1412,
-     0.3137
+     0.2353
     ],
-    "hex": "#2A2450"
+    "hex": "#16243C"
    }
   },
   "well": {
@@ -74,11 +74,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.5333,
-     0.502,
-     0.6588
+     0.4863,
+     0.5647,
+     0.6745
     ],
-    "hex": "#8880A8"
+    "hex": "#7C90AC"
    }
   },
   "title": {
@@ -850,11 +850,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1333,
-     0.1725,
-     0.3725
+     0.1098,
+     0.1961,
+     0.3294
     ],
-    "hex": "#222C5F"
+    "hex": "#1C3254"
    }
   },
   "plate_button": {
@@ -1048,11 +1048,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2627,
-     0.1647,
-     0.4549
+     0.0627,
+     0.1176,
+     0.2
     ],
-    "hex": "#432A74"
+    "hex": "#101E33"
    }
   },
   "plate_title": {
@@ -1070,66 +1070,66 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2157,
-     0.2863,
-     0.5294
+     0.1529,
+     0.2588,
+     0.4196
     ],
-    "hex": "#374987"
+    "hex": "#27426B"
    }
   },
   "plate_well": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1804,
-     0.2824,
-     0.4392
+     0.0824,
+     0.149,
+     0.251
     ],
-    "hex": "#2E4870"
+    "hex": "#152640"
    }
   },
   "plate_bar": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.5412,
-     0.3608,
-     1.0
+     0.2627,
+     0.4314,
+     0.8314
     ],
-    "hex": "#8A5CFF"
+    "hex": "#436ED4"
    }
   },
   "plate_row": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.6706,
-     0.2196,
-     0.4745
+     0.8118,
+     0.098,
+     0.1451
     ],
-    "hex": "#AB3879"
+    "hex": "#CF1925"
    }
   },
   "plate_panel_": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2706,
-     0.1843,
-     0.4157
+     0.0667,
+     0.1216,
+     0.2039
     ],
-    "hex": "#452F6A"
+    "hex": "#111F34"
    }
   },
   "plate_window": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2627,
-     0.1647,
-     0.4549
+     0.0627,
+     0.1176,
+     0.2
     ],
-    "hex": "#432A74"
+    "hex": "#101E33"
    }
   },
   "plate_off": {
@@ -1158,33 +1158,44 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.0627,
      0.1098,
-     0.3059
+     0.2275,
+     0.4
     ],
-    "hex": "#101C4E"
+    "hex": "#1C3A66"
    }
   },
   "players": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.5412,
-     0.298,
-     0.9412
+     0.1725,
+     0.3725,
+     0.6588
     ],
-    "hex": "#8A4CF0"
+    "hex": "#2C5FA8"
+   }
+  },
+  "rank": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0706,
+     0.549,
+     0.5804
+    ],
+    "hex": "#128C94"
    }
   },
   "deep_fire": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.6902,
-     0.0627,
-     0.1255
+     0.7843,
+     0.0941,
+     0.1412
     ],
-    "hex": "#B01020"
+    "hex": "#C81824"
    }
   },
   "deep_water": {
@@ -1193,9 +1204,9 @@
     "components": [
      0.0863,
      0.3137,
-     0.7843
+     0.8784
     ],
-    "hex": "#1650C8"
+    "hex": "#1650E0"
    }
   },
   "deep_earth": {
@@ -1203,142 +1214,142 @@
     "colorSpace": "srgb",
     "components": [
      0.1098,
-     0.5412,
-     0.2745
+     0.6039,
+     0.2902
     ],
-    "hex": "#1C8A46"
+    "hex": "#1C9A4A"
    }
   },
   "deep_light": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.6588,
-     0.4549,
+     0.7529,
+     0.5412,
      0.1255
     ],
-    "hex": "#A87420"
+    "hex": "#C08A20"
    }
   },
   "deep_dark": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.4235,
+     0.4784,
      0.2039,
-     0.8
+     0.8784
     ],
-    "hex": "#6C34CC"
+    "hex": "#7A34E0"
    }
   },
   "plate_element_fire": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.8314,
-     0.0902,
+     0.8275,
+     0.1137,
      0.1608
     ],
-    "hex": "#D41729"
+    "hex": "#D31D29"
    }
   },
   "plate_element_water": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1176,
-     0.3804,
-     0.9294
+     0.1373,
+     0.3725,
+     0.9569
     ],
-    "hex": "#1E61ED"
+    "hex": "#235FF4"
    }
   },
   "plate_element_earth": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1098,
+     0.098,
      0.4902,
-     0.2549
+     0.2431
     ],
-    "hex": "#1C7D41"
+    "hex": "#197D3E"
    }
   },
   "plate_element_light": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.5608,
-     0.3922,
-     0.1216
+     0.549,
+     0.3961,
+     0.102
     ],
-    "hex": "#8F641F"
+    "hex": "#8C651A"
    }
   },
   "plate_element_dark": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.5098,
-     0.2588,
-     0.9451
+     0.5255,
+     0.2431,
+     0.949
     ],
-    "hex": "#8242F1"
+    "hex": "#863EF2"
    }
   },
   "plate_deep_fire": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.3373,
-     0.051,
-     0.0824
+     0.2745,
+     0.0627,
+     0.0784
     ],
-    "hex": "#560D15"
+    "hex": "#461014"
    }
   },
   "plate_deep_water": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.0667,
-     0.1569,
-     0.349
+     0.0706,
+     0.1333,
+     0.2902
     ],
-    "hex": "#112859"
+    "hex": "#12224A"
    }
   },
   "plate_deep_earth": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.0627,
-     0.1882,
-     0.1098
+     0.0667,
+     0.1569,
+     0.102
     ],
-    "hex": "#10301C"
+    "hex": "#11281A"
    }
   },
   "plate_deep_light": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2118,
-     0.1529,
+     0.1686,
+     0.1333,
      0.0667
     ],
-    "hex": "#362711"
+    "hex": "#2B2211"
    }
   },
   "plate_deep_dark": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2,
-     0.1137,
-     0.3529
+     0.1725,
+     0.102,
+     0.2784
     ],
-    "hex": "#331D5A"
+    "hex": "#2C1A47"
    }
   },
   "plate_hp": {
@@ -1379,21 +1390,21 @@
     "colorSpace": "srgb",
     "components": [
      0.1255,
-     0.1843,
-     0.4157
+     0.2039,
+     0.3216
     ],
-    "hex": "#202F6A"
+    "hex": "#203452"
    }
   },
   "plate_players": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.5294,
-     0.251,
-     0.7137
+     0.1882,
+     0.3882,
+     0.6706
     ],
-    "hex": "#8740B6"
+    "hex": "#3063AB"
    }
   },
   "fallCream": {
@@ -1416,6 +1427,17 @@
      1.0
     ],
     "hex": "#A9C8FF"
+   }
+  },
+  "fallPale": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.8275,
+     0.8706,
+     0.9333
+    ],
+    "hex": "#D3DEEE"
    }
   },
   "fallGold": {
@@ -2874,132 +2896,6 @@
     "unit": "px"
    }
   },
-  "single-hue_units": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-hue_equip": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-hue_shop": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-hue_summon": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-hue_quests": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-hue_fight": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-hue_people": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-heal": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-title": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-button": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-danger": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-support": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-chosen": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-gold": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "row-gold": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-silver": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "row-silver": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-bronze": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "row-bronze": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "single-off": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
   "head-panel": {
    "$value": {
     "value": 24,
@@ -3007,6 +2903,12 @@
    }
   },
   "field-panel": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-hue_units": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3024,6 +2926,12 @@
     "unit": "px"
    }
   },
+  "single-hue_equip": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-hue_equip": {
    "$value": {
     "value": 24,
@@ -3031,6 +2939,12 @@
    }
   },
   "field-hue_equip": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-hue_shop": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3048,6 +2962,12 @@
     "unit": "px"
    }
   },
+  "single-hue_summon": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-hue_summon": {
    "$value": {
     "value": 24,
@@ -3055,6 +2975,12 @@
    }
   },
   "field-hue_summon": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-hue_quests": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3072,6 +2998,12 @@
     "unit": "px"
    }
   },
+  "single-hue_fight": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-hue_fight": {
    "$value": {
     "value": 24,
@@ -3079,6 +3011,12 @@
    }
   },
   "field-hue_fight": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-hue_people": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3096,6 +3034,12 @@
     "unit": "px"
    }
   },
+  "single-heal": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-heal": {
    "$value": {
     "value": 24,
@@ -3103,6 +3047,12 @@
    }
   },
   "field-heal": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-title": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3120,6 +3070,12 @@
     "unit": "px"
    }
   },
+  "single-button": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-button": {
    "$value": {
     "value": 24,
@@ -3127,6 +3083,12 @@
    }
   },
   "field-button": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-danger": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3144,6 +3106,12 @@
     "unit": "px"
    }
   },
+  "single-support": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-support": {
    "$value": {
     "value": 24,
@@ -3151,6 +3119,12 @@
    }
   },
   "field-support": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-chosen": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3168,6 +3142,18 @@
     "unit": "px"
    }
   },
+  "row-gold": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-gold": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-gold": {
    "$value": {
     "value": 24,
@@ -3175,6 +3161,24 @@
    }
   },
   "field-gold": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "panel-gold": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "row-silver": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-silver": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3192,6 +3196,24 @@
     "unit": "px"
    }
   },
+  "panel-silver": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "row-bronze": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-bronze": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-bronze": {
    "$value": {
     "value": 24,
@@ -3204,13 +3226,49 @@
     "unit": "px"
    }
   },
-  "head-off": {
+  "panel-bronze": {
    "$value": {
     "value": 24,
     "unit": "px"
    }
   },
-  "field-off": {
+  "row-rank": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-rank": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "head-rank": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "field-rank": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "panel-rank": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "row-element_fire": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-element_fire": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3228,6 +3286,24 @@
     "unit": "px"
    }
   },
+  "panel-element_fire": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "row-element_water": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-element_water": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-element_water": {
    "$value": {
     "value": 24,
@@ -3235,6 +3311,24 @@
    }
   },
   "field-element_water": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "panel-element_water": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "row-element_earth": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-element_earth": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3252,6 +3346,24 @@
     "unit": "px"
    }
   },
+  "panel-element_earth": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "row-element_light": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-element_light": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head-element_light": {
    "$value": {
     "value": 24,
@@ -3259,6 +3371,24 @@
    }
   },
   "field-element_light": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "panel-element_light": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "row-element_dark": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-element_dark": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -3276,6 +3406,36 @@
     "unit": "px"
    }
   },
+  "panel-element_dark": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single-off": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "head-off": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "field-off": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "single": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "head": {
    "$value": {
     "value": 24,
@@ -3288,51 +3448,9 @@
     "unit": "px"
    }
   },
-  "panel-gold": {
+  "inset": {
    "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "panel-silver": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "panel-bronze": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "panel-element_fire": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "panel-element_water": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "panel-element_earth": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "panel-element_light": {
-   "$value": {
-    "value": 24,
-    "unit": "px"
-   }
-  },
-  "panel-element_dark": {
-   "$value": {
-    "value": 24,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -3849,7 +3967,7 @@
     "unit": "px"
    }
   },
-  "head-off": {
+  "head-rank": {
    "$value": {
     "value": 12,
     "unit": "px"
@@ -3880,6 +3998,12 @@
    }
   },
   "head-element_dark": {
+   "$value": {
+    "value": 12,
+    "unit": "px"
+   }
+  },
+  "head-off": {
    "$value": {
     "value": 12,
     "unit": "px"
@@ -4391,7 +4515,7 @@
      "outline": "outline",
      "firm": true,
      "slant": true,
-     "fall": "fallCream",
+     "fall": "fallPale",
      "flat": true
     }
    }
@@ -4413,7 +4537,7 @@
      "outline": "outline",
      "firm": true,
      "slant": true,
-     "fall": "fallCream"
+     "fall": "fallPale"
     }
    }
   },

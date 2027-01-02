@@ -252,9 +252,9 @@ namespace Game.UiKit.Tests
                 Assert.That(Chroma(Ours.Color(ground)), Is.LessThanOrEqualTo(8), ground);
             }
             double row = Lightness(Ours.Plate("row"));
-            // A row has two layers since T-282: its head has the strong color, and what is small stands on the field below, which is as dark as a whole row was.
+            // A row has two layers since T-282: its head has the strong color, and what is small stands on the field below, which is nearly black, so that the color stands only where the name is.
             double field = Lightness(Ours.Plate("panel_"));
-            Assert.That(field, Is.InRange(18, 32), "the field of a row");
+            Assert.That(field, Is.InRange(8, 20), "the field of a row");
             Assert.That(row, Is.InRange(field + 6, 46), "its head");
             foreach (var button in new[] { "button", "danger", "heal" }) Assert.That(Lightness(Ours.Plate(button)), Is.GreaterThan(field + 12), button);
             Assert.That(Lightness(Ours.Plate("main")), Is.GreaterThan(Lightness(Ours.Plate("button")) + 20), "gold is the only thing that shines");

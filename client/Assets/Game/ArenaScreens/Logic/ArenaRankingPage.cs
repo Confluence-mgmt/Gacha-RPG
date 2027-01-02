@@ -144,7 +144,7 @@ namespace Game.ArenaScreens
             yield return Make.Room("Below", "bottom", top - 16);
             foreach (var e in List == null ? _failed ? Failed() : Coming() : List.Places.Count == 0 ? Nobody(first!) : Everybody(List)) yield return e;
             foreach (var e in mine) yield return e;
-            yield return Make.Part("Rewards", "icon-button", "bottom", 270, 1908, 134, 124, e => (e.Icon, e.Text, e.Tint) = ("gift", words.Text(TextIds.Rewards), "magic"));
+            yield return Make.Part("Rewards", "icon-button", "bottom", 270, 1908, 134, 124, e => (e.Icon, e.Text) = ("gift", words.Text(TextIds.Rewards)));
             yield return Make.Part("Fight", "main-button", "bottom", 529, 1908, 513, 120, e => (e.Icon, e.Text) = (null, words.Text(TextIds.Fight)));
         }
 
@@ -171,7 +171,7 @@ namespace Game.ArenaScreens
             for (var i = 0; i < Math.Min(3, places.Count); i++)
                 foreach (var e in RankingRow.Winner(Desk, Podium + i, places[i], Stand(i))) yield return e;
             yield return Make.Room("First/End", "list", PodiumTop + PodiumHigh - 10, 10);
-            if (places.Count > 3) yield return Make.Text("Rows/Rating", "list", Side + 742, Rows - 40, 178, 36, Desk.Words.Text(TextIds.RankingRating), "smallQuiet", "right");
+            if (places.Count > 3) yield return Make.Text("Rows/Rating", "list", Side + 742, Rows - 40, 178, 36, Desk.Words.Text(TextIds.RankingRating), "rule", "right");
             foreach (var e in _columns.Parts(Desk, places.Skip(3).ToArray(), list.First.MovesSinceMs > 0, RowsPushed)) yield return e;
             if (!list.More) yield break;
             // The next page is on its way, or it did not come.

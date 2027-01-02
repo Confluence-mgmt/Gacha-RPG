@@ -44,3 +44,19 @@ The band of light: one blind judge saw a hard line and a short soft step, sides 
 - They did not know the game that the order is measured by. So point 6 of the ticket is not reached, and whoever compares with that game decides
 
 **Nothing got lost:** 187 pages were held piece by piece against main (`UiKit/Preview~/lost.py`). What is gone has its reason: the line across a stage row (its head instead), the words "3 stars" (stars), and from T-281 and T-283 the lit tab, costs with signs and own pictures. An earlier sheet, of 2812ba00, showed the page of a material and the button Enhance from before T-280 was joined; the card and the gray button were never gone.
+
+## Third round: color only in a band
+
+`round-3-*.jpg`: main, the state before this round, and the new one. Three pages only. A row is nearly black blue; the color lies in a band behind the name and runs out to the right; longer text has a darker inset; the edge is a thin line of metal. Frame, head, foot and ground are one dark blue steel. In the ranking the color tells the place: gold, silver, bronze, then a cool green-blue, and blue for the player.
+
+Two blind judges, pictures only, sides mixed, main against new: **the new one is better on all three pages for both.**
+
+| | Judge 1, main and new | Judge 2, main and new |
+|---|---|---|
+| Arena ranking | 6.5 and 7 | 6.5 and 7 |
+| Stage list | 5.5 and 7 | 5.5 and 7 |
+| Columns of the equipment | 6.5 and 7.5 | 6.5 and 7 |
+
+After they had judged, two things changed: the band of a list row ends softly and no longer in a hard line, which both had named as a fault, and the bands became a little darker at their left end for the contrast of words.
+
+`all-1` to `all-5` show the state before this round. All other pages wait until these three are chosen.

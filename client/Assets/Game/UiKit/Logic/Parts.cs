@@ -621,6 +621,7 @@ namespace Game.UiKit
             // The name stands on a head in the strong color, all that is small on the dark field under it.
             p.Plate("field", p.Hue);
             p.Picture("/Head", b.Part(6, 6, b.Width - 12, 84), "head", p.Hue, "art");
+            p.Picture("/Inset", b.Part(16, 144, b.Width - 334, b.Height - 156), "inset", "", "art");
             p.Free = 150;
             p.Word("/Name", b.Part(28, 26, b.Width - 360, 58), e.Text, "body", "left");
             // form no-goals: a stage that never has any, such as a daily one. Three empty ones would say that it does.

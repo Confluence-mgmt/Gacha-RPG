@@ -53,7 +53,7 @@ namespace Game.ArenaScreens
             var two = PlayerNames.Wide(name) * desk.Look.Role(role).Size > b.Width - 36;
             if (two) role = "small";
             yield return Make.Text(id + "/Name", "list", b.X + 18, b.Bottom - (two ? 142 : 118), b.Width - 36, two ? 78 : 54, two ? PlayerNames.Broken(desk.Look, name, b.Width - 36, role) : name, role, "center", two);
-            yield return Make.Text(id + "/Rating", "list", b.X + 18, b.Bottom - 64, b.Width - 36, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "label", "center");
+            yield return Make.Text(id + "/Rating", "list", b.X + 18, b.Bottom - 64, b.Width - 36, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "rule", "center");
         }
 
         /// <summary>One of the first three cards while nobody stands on it.</summary>
@@ -138,7 +138,7 @@ namespace Game.ArenaScreens
             var (middle, at) = (high / 2, 38);
             return new (string Name, Box Box, Func<MenuDesk, ArenaRankingPlace, bool, Element> Fill)[]
             {
-                ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "list-row", Tint = "button", Form = "still", Text = "" } : new Element { Part = "list-row", Means = p.Tag.ToString(), Form = CanLook(p) && !low ? "" : "still", Text = "", Tint = Metal(p.Place) ?? "hue_fight" }),
+                ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "list-row", Tint = "button", Form = "still", Text = "" } : new Element { Part = "list-row", Means = p.Tag.ToString(), Form = CanLook(p) && !low ? "" : "still", Text = "", Tint = p.Place == 1 ? "gold" : Metal(p.Place) ?? "rank" }), // its color tells the place
                 ("Medal", new Box(at - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) != null ? "disc" : "shield", Tint = Metal(p.Place) }),
             }
             // The change stands beside the place, because it is one of places and not of the rating.
