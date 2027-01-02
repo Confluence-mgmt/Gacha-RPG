@@ -300,8 +300,9 @@ namespace Game.Units.Tests
         {
             using var menu = Open(PaperMenu.Glasses[0].Glass);
             string Plate(string id) => Piece(menu, id).Picture;
-            foreach (var id in new[] { UnitPlaces.Enhance, UnitPlaces.Evolve, UnitPlaces.Break }) Assert.AreEqual("button-console_main", Plate(id));
-            foreach (var id in new[] { "Auto", "Keep", UnitPlaces.List }) Assert.AreEqual("button-console", Plate(id));
+            // Each of the large ones has its own color, so that one is told from the next at once (T-282).
+            Assert.AreEqual(new[] { "button-heal", "button-support", "button-danger", "button-defense" }, new[] { UnitPlaces.Enhance, UnitPlaces.Evolve, UnitPlaces.Break, UnitPlaces.List }.Select(Plate).ToArray());
+            foreach (var id in new[] { "Auto", "Keep" }) Assert.AreEqual("button-console", Plate(id));
             foreach (var id in new[] { "Items", UnitPlaces.Sell }) Assert.AreEqual("button-console_quiet", Plate(id));
         }
 
