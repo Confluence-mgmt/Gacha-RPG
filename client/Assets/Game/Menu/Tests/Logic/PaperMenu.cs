@@ -217,7 +217,10 @@ namespace Game.Menu.Tests
         /// <summary>A finger goes down on a part and stays there, whatever the page does. Lift and Slip say what it does next. False: nothing there takes it.</summary>
         public bool Down(string id)
         {
-            if (Over(id) is not { } screen || !screen.Paint.Hands.TryGetValue(id, out var hand)) return false;
+            // The one that is about to take its place is not built yet: then the finger comes down on the one before, as on the glass.
+            if (Over(id) is not { } screen) return false;
+            if (!screen.Live.Built) screen = _screens.LastOrDefault(s => s.Layer == screen.Layer && !s.Gone && !s.Live.IsClosing && s.Paint.Hands.ContainsKey(id)) ?? screen;
+            if (!screen.Paint.Hands.TryGetValue(id, out var hand)) return false;
             screen.Paint.Held = id;
             hand.Down(FingerX, FingerY);
             return true;
@@ -238,6 +241,9 @@ namespace Game.Menu.Tests
 
         /// <summary>Who holds the finger. What is gone from the glass holds nothing.</summary>
         private Hand? Holding() => _screens.Where(s => !s.Gone && s.Paint.Held != null).Select(s => s.Paint.Hands[s.Paint.Held!]).SingleOrDefault();
+
+        /// <summary>In this very picture a screen stands there that gives this part to a finger.</summary>
+        public bool IsFelt(string id) => _screens.Any(s => !s.Gone && !s.Live.IsClosing && s.Paint.Hands.ContainsKey(id));
 
         /// <summary>Where a finger is felt. The glass lays that out when the page is built: a button that is built beside the glass and comes in later is seen, and dead. Tap does not ask for it.</summary>
         public Box Finger(string id) => Over(id)!.Paint.Places[id];
