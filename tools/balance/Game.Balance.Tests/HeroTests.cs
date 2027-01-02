@@ -266,6 +266,31 @@ public sealed class HeroTests
         Assert.True(Pace.FirstSeed + Math.Max(Search.Usual.Few, Search.Usual.More) <= Pace.FirstMeasured);
     }
 
+    /// <summary>The search asks for a few fights and then for more of the same plans, and keeps what it has seen. So it must have the very fights that one gets who plays all of them at once.</summary>
+    [Fact]
+    public void WhatIsKeptIsWhatWouldBePlayed()
+    {
+        var ruler = Ruler.Shipped;
+        var pace = new Pace(ConfigLoader.Load(ruler.Into(Kit.Shipped)), ruler.Party(From), ruler.Level);
+        var setup = pace.Setup(Ruler.Mark + "fight_short");
+        IReadOnlyList<Plan> plans = ruler.Fights.Single(fight => fight.Stage == "fight_short").Plans;
+        IReadOnlyList<Plan> other = [.. plans.Select((plan, i) => i == 0 ? plan with { ForBroken = !plan.ForBroken } : plan)];
+        Try[] all = pace.Play(setup, plans, 32), ofTheOther = pace.Play(setup, other, 32);
+        Assert.True(all.Distinct().Count() > 16, "no two fights are alike, so a wrong one is seen");
+        Assert.NotEqual(all, ofTheOther);
+
+        // Few, more, fewer again, and another plan between them.
+        foreach (var fights in new[] { 8, 32, 5, 12 })
+        {
+            Assert.Equal(all.Take(fights), pace.Searched(setup, plans, fights));
+            Assert.Equal(ofTheOther.Take(fights), pace.Searched(setup, other, fights));
+        }
+
+        // In another fight the same plans are other fights.
+        var longer = pace.Setup(Ruler.Mark + "fight_long");
+        Assert.Equal(pace.Play(longer, plans, 8), pace.Searched(longer, plans, 8));
+    }
+
     [Fact]
     public void SameTwice()
     {
