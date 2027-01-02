@@ -56,7 +56,7 @@ namespace Game.Client.Tests
                 Assert.AreEqual(picture, Things.Picture(row.Id).Art);
                 Assert.AreEqual(picture, ItemCards.Picture(menu.Desk, row.Id).Art);
                 Assert.AreEqual(picture, ItemCards.Small(menu.Desk, new ItemInfo { Id = 1, Item = row.Id, Level = 1 }).Art);
-                var id = "first_session.item." + picture!.Substring("item_".Length);
+                var id = "first_session.item." + Things.Plainly(row.Id);
                 Assert.IsTrue(PaperMenu.Words.HasText(id), id);
                 StringAssert.DoesNotMatch("[0-9%]", PaperMenu.Words.Text(id, ("hero", "Pell")));
             }

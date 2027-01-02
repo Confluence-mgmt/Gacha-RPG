@@ -69,7 +69,7 @@ namespace Game.Client.Tests
         }
 
         [Test]
-        public void ThePageShowsThem([Values(0, 1, 2)] int size, [Values("u04 u05 u07 u14", "u14 u08 u05 u07", "u15 u10 u04 u08")] string four)
+        public void ThePageShowsThem([Values(0, 1, 2, 3)] int size, [Values("u04 u05 u07 u14", "u14 u08 u05 u07", "u15 u10 u04 u08")] string four)
         {
             var glass = PaperMenu.Glasses[size].Glass;
             using var all = new SessionCalls(glass, SessionStep.LaterStages);

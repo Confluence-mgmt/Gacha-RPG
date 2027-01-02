@@ -10,6 +10,8 @@ namespace Game.MenuPages
         public const string AutoSell = "menu_pages.auto_sell";
         public const string LoginRewards = "menu_pages.login_rewards";
         public const string Support = "menu_pages.support";
+        public const string DataAsk = "menu_pages.data_ask";
+        public const string DataAskAbout = "menu_pages.data_ask_about";
         public const string PersonalData = "menu_pages.personal_data";
         public const string Guild = "menu_pages.guild";
         public const string Claim = "menu_pages.claim";
@@ -200,6 +202,7 @@ namespace Game.MenuPages
 
         /// <summary>Said in a list without anybody.</summary>
         public const string None = "menu_pages.none.";
+        public const string NobodyYet = "menu_pages.nobody_yet", MoreFriends = "menu_pages.more_friends", MoreGuilds = "menu_pages.more_guilds", GuildIsFull = "menu_pages.guild_is_full";
         public const string NoGuildYet = "menu_pages.none.guild_yet";
 
         /// <summary>GuildPlace in small letters.</summary>

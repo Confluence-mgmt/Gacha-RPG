@@ -38,7 +38,7 @@ namespace Game.Results.Tests
         /// second. The same against the real server and its purse: GoldOfAWinTests.
         /// </summary>
         [Test]
-        public void BothPagesSayTheSameGold([Values(0, 1, 2)] int size, [Values] bool isFirst, [Values] bool withGoals)
+        public void BothPagesSayTheSameGold([Values(0, 1, 2, 3)] int size, [Values] bool isFirst, [Values] bool withGoals)
         {
             var (name, glass) = PaperMenu.Glasses[size];
             using var at = new ChestTests.Stand(glass) { As = "s1_5" };
@@ -73,7 +73,7 @@ namespace Game.Results.Tests
         }
 
         /// <summary>The page as it stands after the first win of 1-5: 1,000 gold dropped, 1,500 for the first win.</summary>
-        [Test, TestCase(0), TestCase(1), TestCase(2)]
+        [Test, TestCase(0), TestCase(1), TestCase(2), TestCase(3)]
         public void TheFirstWinIsNamed(int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
@@ -107,7 +107,7 @@ namespace Game.Results.Tests
         }
 
         /// <summary>The gold of sold copies is in "Gold earned" on the first page and is neither a drop nor a reward: so the second names it too, and both pages together say the same number.</summary>
-        [Test, TestCase(0), TestCase(1), TestCase(2)]
+        [Test, TestCase(0), TestCase(1), TestCase(2), TestCase(3)]
         public void TheGoldOfSoldCopiesIsNamed(int size)
         {
             SoldCopies(size, false);
@@ -143,7 +143,7 @@ namespace Game.Results.Tests
 
         /// <summary>A tap anywhere between the name of the stage and the foot ends the show of the chests. Below and above that it does not: there are buttons.</summary>
         [Test]
-        public void ATapOnTheChestsEndsTheShow([Values(0, 1, 2)] int size)
+        public void ATapOnTheChestsEndsTheShow([Values(0, 1, 2, 3)] int size)
         {
             var glass = PaperMenu.Glasses[size].Glass;
             var side = (glass.Width - 1080) / 2;
@@ -191,7 +191,7 @@ namespace Game.Results.Tests
             Assert.Greater(seen, 0);
         }
 
-        [Test, TestCase(0), TestCase(1), TestCase(2)]
+        [Test, TestCase(0), TestCase(1), TestCase(2), TestCase(3)]
         public void TheFirstFindsAreLargeAndOnTheGlass(int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
@@ -237,7 +237,7 @@ namespace Game.Results.Tests
 
         /// <summary>From one thing to fifteen, with and without Luck.</summary>
         [Test]
-        public void HoweverMuchItIs([Values(0, 1, 2)] int size)
+        public void HoweverMuchItIs([Values(0, 1, 2, 3)] int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
             for (var own = 0; own <= 15; own++)

@@ -38,7 +38,7 @@ namespace Game.Units.Tests
         [Test]
         public void FiguresStandOnPlatforms()
         {
-            foreach (var (name, glass) in PaperMenu.WithoutHigh)
+            foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = Open(glass);
                 Standing(menu, "Member/1/", name);
@@ -166,7 +166,8 @@ namespace Game.Units.Tests
             var (wall, floor, edge) = (menu.Place("Strip"), menu.Place("StripFloor"), menu.Place("StripEdge"));
             foreach (var part in new[] { wall, floor, edge }) Assert.IsTrue(part.X <= 0 && part.Right >= menu.Width, "from side to side, " + where);
             Assert.AreEqual((wall.Y, wall.Bottom), (edge.Y, floor.Y), "in one piece, " + where);
-            Assert.IsTrue(wall.Height > 200 && wall.Height < 560, "its picture is not pulled out of shape, " + where + ": " + wall.Height);
+            // On a very tall phone it is cut to its place, never pulled (T-279).
+            Assert.IsTrue(wall.Height > 200 && (wall.Height < 560 || Piece(menu, "Strip").Cover), "its picture is not pulled out of shape, " + where + ": " + wall.Height);
             foreach (var (place, unit) in new[] { (0, "u01"), (1, "u02"), (3, "u04") })
             {
                 var (platform, figure, plate) = (Piece(menu, member + place + "/Platform"), Piece(menu, member + place + "/Figure"), Piece(menu, member + place).Box);

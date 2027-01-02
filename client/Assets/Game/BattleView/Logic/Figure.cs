@@ -201,7 +201,21 @@ namespace Game.BattleView
         private static float Between(float value, float least, float most) => Math.Min(most, Math.Max(least, value));
 
         /// <summary>So much of him is away while a large picture stands before the field, 0 to 1 (Impact, a cut-in): else legs show under it. Who he is and where he stands does not change.</summary>
-        public float Veil { get; set; }
+        public float Veil
+        {
+            get => _veil;
+            set
+            {
+                if (value.Equals(_veil)) return;
+                _veil = value;
+                Veiled?.Invoke(this);
+            }
+        }
+
+        /// <summary>The stage has drawn him before the cut-in of the same picture is laid: with this it draws him again, or the field was empty for one picture after each cut-in (T-264).</summary>
+        public event Action<Figure>? Veiled;
+
+        private float _veil;
 
         /// <summary>So far ahead of his place nobody else of the party stands (Impact.Casting), on the canvas. His score sheet may begin and end its ways so much nearer to the enemy.</summary>
         public float RoomAhead { get; set; } = float.PositiveInfinity;
