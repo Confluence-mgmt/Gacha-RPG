@@ -1,0 +1,298 @@
+    0.10 s  clap                                                              ->  Boot / Connecting / bridge
+    1.53 s  tap 538 1190                       "May"                        Boot / AgeQuestion / test-build / start  ->  Boot / AgeQuestion / start
+    1.97 s  tap 540 1715                       "Next"                       Boot / AgeQuestion / start
+    2.40 s  tap 246 1134                       "1"                          Boot / AgeQuestion / start
+    2.83 s  tap 830 1419                       "9"                          Boot / AgeQuestion / start
+    3.27 s  tap 830 1419                       "9"                          Boot / AgeQuestion / start
+    3.70 s  tap 538 1562                       "0"                          Boot / AgeQuestion / start
+    4.13 s  tap 765 1715                       "Next"                       Boot / AgeQuestion / start
+    4.57 s  tap 315 1715                       "Send"                       Boot / AgeQuestion / start  ->  Boot / Connecting / test-build / start
+   12.50 s  tap 132 1764                       the card                     Battle / lesson
+   21.10 s  drag 132 1764 132 1564 600 900     the card, up                 Battle / lesson
+   25.90 s  tap 672 1764                       the card                     Battle / lesson
+   30.53 s  tap 996 1488                       Auto                         Battle
+   55.20 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame
+   55.63 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame
+   56.07 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame
+   56.50 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame
+   56.93 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame
+   57.37 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame
+   57.80 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame
+   58.23 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame
+   58.67 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame
+   59.10 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / frame  ->  Home / SessionPage / BreathPopUp / corner / ScenePopUp / frame
+   60.07 s  tap 540 1845                       "Pell"                       Home / SessionPage / corner / frame
+   60.50 s  tap 540 2124                       "Choose Pell"                Home / SessionPage / corner / frame  ->  Home / SessionPage / ForEverPopUp / corner / frame
+   60.93 s  tap 765 1451                       "For ever"                   Home / SessionPage / ForEverPopUp / corner / frame  ->  Home / SessionPage / corner / ForEverPopUp / frame
+   63.50 s  tap 870 1882                       "Chances"                    Home / SessionPage / corner / frame  ->  Home / SessionPage / ChancesPopUp / corner / frame
+   63.93 s  tap 540 1512                       "Close"                      Home / SessionPage / ChancesPopUp / corner / frame  ->  Home / SessionPage / corner / ChancesPopUp / frame
+   64.37 s  tap 540 2124                       "Summon 11"                  Home / SessionPage / corner / frame
+   64.80 s  tap 540 2116                       "Open the portal"            Home / SessionPage / RevealPopUp / corner / frame
+   65.23 s  tap 935 97                         "Skip"                       Home / SessionPage / RevealPopUp / corner / frame  ->  Home / SessionPage / corner / RevealPopUp / frame
+   65.67 s  tap 540 2124                       "Keep them"                  Home / SessionPage / corner / frame  ->  Home / SessionPage / MessagePopUp / corner / frame
+   66.10 s  tap 765 1254                       "Keep them"                  Home / SessionPage / MessagePopUp / corner / frame  ->  Home / SessionPage / corner / MessagePopUp / frame
+   66.53 s  tap 540 2124                       "Battle"                     Home / SessionPage / corner / frame
+   67.00 s  tap 540 1180                       "Anywhere"                   Battle / card
+   69.93 s  tap 996 1488                       Auto                         Battle
+   89.33 s  tap 540 1200                       "Anywhere"                   Home / ResultPage / frame
+   89.77 s  tap 540 1200                       "Anywhere"                   Home / ResultPage / frame  ->  Home / DropsPage / frame / ResultPage
+   90.20 s  tap 543 2315                       "OK"                         Home / DropsPage / frame  ->  Home / SessionPage / corner / frame / DropsPage
+   90.63 s  tap 540 2124                       "Level up"                   Home / SessionPage / corner / frame
+   93.63 s  tap 540 2124                       "Take it"                    Home / SessionPage / corner / frame
+   96.37 s  tap 540 2124                       "Battle"                     Home / SessionPage / corner / frame
+   96.83 s  tap 540 1180                       "Anywhere"                   Battle / card
+   99.77 s  tap 996 1488                       Auto                         Battle
+  123.90 s  tap 540 1200                       "Anywhere"                   Home / ResultPage / frame
+  124.33 s  tap 540 1200                       "Anywhere"                   Home / ResultPage / frame  ->  Home / DropsPage / frame / ResultPage
+  124.77 s  tap 543 2315                       "OK"                         Home / DropsPage / frame  ->  Home / SessionPage / corner / frame / DropsPage
+  125.20 s  tap 540 2124                       "Battle"                     Home / SessionPage / corner / frame
+  125.67 s  tap 540 1180                       "Anywhere"                   Battle / card
+  128.60 s  tap 996 1488                       Auto                         Battle
+  169.33 s  tap 540 1200                       "Anywhere"                   Home / ResultPage / frame
+  169.77 s  tap 540 1200                       "Anywhere"                   Home / ResultPage / frame  ->  Home / DropsPage / frame / ResultPage
+  170.20 s  tap 543 2315                       "OK"                         Home / DropsPage / frame  ->  Home / SessionPage / corner / frame / DropsPage
+  170.63 s  tap 540 2124                       "Go on"                      Home / SessionPage / frame  ->  Home / HomePage / frame / SessionPage
+  173.57 s  tap 540 1570                                                    Home / HomePage / LoginPopUp / frame
+  176.50 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / ColumnsPage / frame / HomePage
+  179.93 s  tap 164 2044                                                    Home / ColumnsPage / frame
+  181.87 s  tap 540 2040                                                    Home / ColumnsPage / frame  ->  Home / PreparePage / frame / plate / ColumnsPage
+  184.80 s  tap 540 2120                                                    Home / PreparePage / frame / plate  ->  Home / PreparePage / ScenePopUp / frame / plate
+  187.73 s  tap 928 82                                                      Home / PreparePage / ScenePopUp / frame / plate  ->  Home / PreparePage / BreathPopUp / ScenePopUp / frame / plate
+  189.70 s  tap 540 1080                                                    Battle / card
+  190.13 s  tap 996 1488                       Auto off                     Battle
+  191.10 s  BATTLE BEGINS 1, tick 1, 1x
+  191.20 s  swipe 396 1764 396 1564 66         flick 1 at the beginning, 1x Battle
+  191.30 s  swipe 672 1764 672 1564 66         flick 2 at the beginning, 1x Battle
+  191.40 s  swipe 948 1764 948 1564 66         flick 3 at the beginning, 1x Battle
+  191.50 s  swipe 132 1764 132 1564 66         flick 4 at the beginning, 1x Battle
+  193.10 s  tap 132 1764                       skill                        Battle
+  194.57 s  tap 396 1764                       skill                        Battle
+  196.03 s  tap 672 1764                       skill                        Battle
+  197.47 s  tap 948 1764                       skill                        Battle
+  198.90 s  swipe 132 1764 132 1564 66         one Arts in between          Battle
+  200.37 s  tap 396 1764                       skill                        Battle
+  201.83 s  tap 672 1764                       skill                        Battle
+  203.27 s  tap 948 1764                       skill                        Battle
+  204.73 s  tap 132 1764                       skill                        Battle
+  206.17 s  swipe 396 1764 396 1564 66         one Arts in between          Battle
+  207.67 s  tap 672 1764                       skill                        Battle
+  209.13 s  tap 948 1764                       skill                        Battle
+  210.60 s  tap 132 1764                       skill                        Battle
+  214.10 s  BATTLE BEGINS 2, tick 451, 1x
+  214.20 s  swipe 672 1764 672 1564 66         flick 1 at the beginning, 1x Battle
+  214.30 s  swipe 948 1764 948 1564 66         flick 2 at the beginning, 1x Battle
+  214.40 s  swipe 132 1764 132 1564 66         flick 3 at the beginning, 1x Battle
+  214.50 s  swipe 396 1764 396 1564 66         flick 4 at the beginning, 1x Battle
+  216.07 s  tap 396 1764                       skill                        Battle
+  217.53 s  tap 672 1764                       skill                        Battle
+  219.00 s  tap 948 1764                       skill                        Battle
+  220.47 s  tap 132 1764                       skill                        Battle
+  221.90 s  swipe 396 1764 396 1564 66         one Arts in between          Battle
+  223.40 s  tap 672 1764                       skill                        Battle
+  224.83 s  tap 948 1764                       skill                        Battle
+  226.30 s  tap 132 1764                       skill                        Battle
+  230.33 s  BATTLE BEGINS 3, tick 668, 1x
+  230.43 s  swipe 948 1764 948 1564 66         flick 1 at the beginning, 1x Battle
+  230.53 s  swipe 132 1764 132 1564 66         flick 2 at the beginning, 1x Battle
+  230.63 s  swipe 396 1764 396 1564 66         flick 3 at the beginning, 1x Battle
+  230.73 s  swipe 672 1764 672 1564 66         flick 4 at the beginning, 1x Battle
+  232.33 s  tap 396 1764                       skill                        Battle
+  233.80 s  tap 672 1764                       skill                        Battle
+  235.27 s  tap 948 1764                       skill                        Battle
+  236.73 s  tap 132 1764                       skill                        Battle
+  238.17 s  swipe 396 1764 396 1564 66         one Arts in between          Battle
+  239.63 s  tap 672 1764                       skill                        Battle
+  241.07 s  tap 948 1764                       skill                        Battle
+  242.53 s  tap 132 1764                       skill                        Battle
+  244.00 s  tap 396 1764                       skill                        Battle
+  245.43 s  swipe 672 1764 672 1564 66         one Arts in between          Battle
+  246.90 s  tap 948 1764                       skill                        Battle
+  248.37 s  tap 132 1764                       skill                        Battle
+  249.83 s  tap 396 1764                       skill                        Battle
+  251.27 s  tap 672 1764                       skill                        Battle
+  252.70 s  swipe 948 1764 948 1564 66         one Arts in between          Battle
+  252.77 s  fight over, 3 beginnings, 1x
+  261.90 s  tap 540 1570                                                    Home / ResultPage / frame  ->  Home / ResultPage / RankUpPopUp / frame
+  263.83 s  tap 540 1200                                                    Home / ResultPage / RankUpPopUp / frame
+  266.77 s  tap 540 2314                                                    Home / ResultPage / frame  ->  Home / DropsPage / frame / ResultPage
+  270.20 s  tap 530 1560                                                    Home / DropsPage / frame
+  273.13 s  tap 540 2314                                                    Home / DropsPage / frame  ->  Home / HomePage / frame / DropsPage
+  276.57 s  tap 530 1560                                                    Home / HomePage / frame
+  280.00 s  tap 540 2120                                                    Home / HomePage / frame
+  285.93 s  tap 530 1560                                                    Home / HomePage / frame
+  288.87 s  tap 600 1530                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  291.00 s  hold 530 1570 300                                               Home / PreparePage / frame / plate
+  292.93 s  tap 144 1686                                                    Home / PreparePage / frame / plate
+  295.87 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  298.80 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  301.73 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  303.83 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  304.27 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  306.80 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  307.23 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  310.20 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  310.63 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  314.03 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  314.47 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  318.30 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  318.73 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  323.00 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  323.43 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  328.13 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  328.57 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  333.70 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  334.13 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  339.70 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  340.13 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  346.17 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  346.60 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  353.07 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  353.50 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  360.40 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  360.83 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  362.87 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  363.30 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  365.77 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  366.20 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  369.10 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  369.53 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  372.87 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  373.30 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  377.07 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  377.50 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  381.70 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  382.13 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  386.80 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  387.23 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  392.33 s  tap 530 1560                                                    Home / HomePage / frame
+  392.77 s  tap 90 2304                                                     Home / HomePage / frame
+  398.30 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  398.73 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  404.70 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  405.13 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  411.53 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  411.97 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  418.80 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  419.23 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  421.20 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  421.63 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  424.03 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  424.47 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  427.30 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  427.73 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  431.03 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  431.47 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  435.20 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  435.63 s  tap 90 2304                                                     Home / PreparePage / frame / plate  ->  Home / HomePage / frame / plate / PreparePage
+  439.80 s  tap 530 1560                                                    Home / HomePage / frame  ->  Home / PreparePage / frame / plate / HomePage
+  441.73 s  tap 540 2120                                                    Home / PreparePage / frame / plate
+  444.70 s  tap 996 1488                       Auto off                     Battle
+  445.30 s  BATTLE BEGINS 1, tick 1, 1x
+  445.40 s  swipe 396 1764 396 1564 66         flick 1 at the beginning, 1x Battle
+  445.50 s  swipe 672 1764 672 1564 66         flick 2 at the beginning, 1x Battle
+  445.60 s  swipe 948 1764 948 1564 66         flick 3 at the beginning, 1x Battle
+  445.70 s  swipe 132 1764 132 1564 66         flick 4 at the beginning, 1x Battle
+  447.30 s  tap 132 1764                       skill                        Battle
+  448.77 s  tap 396 1764                       skill                        Battle
+  450.23 s  tap 672 1764                       skill                        Battle
+  451.70 s  tap 948 1764                       skill                        Battle
+  453.13 s  swipe 132 1764 132 1564 66         one Arts in between          Battle
+  454.60 s  tap 396 1764                       skill                        Battle
+  456.07 s  tap 672 1764                       skill                        Battle
+  457.53 s  tap 948 1764                       skill                        Battle
+  459.00 s  tap 132 1764                       skill                        Battle
+  460.43 s  swipe 396 1764 396 1564 66         one Arts in between          Battle
+  461.90 s  tap 672 1764                       skill                        Battle
+  463.37 s  tap 948 1764                       skill                        Battle
+  464.83 s  tap 132 1764                       skill                        Battle
+  466.30 s  tap 396 1764                       skill                        Battle
+  467.73 s  swipe 672 1764 672 1564 66         one Arts in between          Battle
+  469.20 s  tap 948 1764                       skill                        Battle
+  470.67 s  tap 132 1764                       skill                        Battle
+  472.13 s  tap 396 1764                       skill                        Battle
+  473.60 s  tap 672 1764                       skill                        Battle
+  475.03 s  swipe 948 1764 948 1564 66         one Arts in between          Battle
+  476.50 s  tap 132 1764                       skill                        Battle
+  477.97 s  tap 396 1764                       skill                        Battle
+  479.43 s  tap 672 1764                       skill                        Battle
+  480.90 s  tap 948 1764                       skill                        Battle
+  482.33 s  swipe 132 1764 132 1564 66         one Arts in between          Battle
+  483.80 s  tap 396 1764                       skill                        Battle
+  487.47 s  BATTLE BEGINS 2, tick 1068, 1x
+  487.57 s  swipe 672 1764 672 1564 66         flick 1 at the beginning, 1x Battle
+  487.67 s  swipe 948 1764 948 1564 66         flick 2 at the beginning, 1x Battle
+  487.77 s  swipe 132 1764 132 1564 66         flick 3 at the beginning, 1x Battle
+  487.87 s  swipe 396 1764 396 1564 66         flick 4 at the beginning, 1x Battle
+  489.43 s  tap 672 1764                       skill                        Battle
+  490.90 s  tap 948 1764                       skill                        Battle
+  492.37 s  tap 132 1764                       skill                        Battle
+  493.83 s  tap 396 1764                       skill                        Battle
+  495.27 s  swipe 672 1764 672 1564 66         one Arts in between          Battle
+  496.73 s  tap 948 1764                       skill                        Battle
+  498.20 s  tap 132 1764                       skill                        Battle
+  499.67 s  tap 396 1764                       skill                        Battle
+  501.13 s  tap 672 1764                       skill                        Battle
+  502.57 s  swipe 948 1764 948 1564 66         one Arts in between          Battle
+  504.03 s  tap 132 1764                       skill                        Battle
+  505.50 s  tap 396 1764                       skill                        Battle
+  506.97 s  tap 672 1764                       skill                        Battle
+  508.43 s  tap 948 1764                       skill                        Battle
+  509.87 s  swipe 132 1764 132 1564 66         one Arts in between          Battle
+  511.33 s  tap 396 1764                       skill                        Battle
+  512.80 s  tap 672 1764                       skill                        Battle
+  514.27 s  tap 948 1764                       skill                        Battle
+  515.73 s  tap 132 1764                       skill                        Battle
+  519.83 s  BATTLE BEGINS 3, tick 1880, 1x
+  519.93 s  swipe 948 1764 948 1564 66         flick 1 at the beginning, 1x Battle
+  520.03 s  swipe 132 1764 132 1564 66         flick 2 at the beginning, 1x Battle
+  520.13 s  swipe 396 1764 396 1564 66         flick 3 at the beginning, 1x Battle
+  520.23 s  swipe 672 1764 672 1564 66         flick 4 at the beginning, 1x Battle
+  521.80 s  tap 396 1764                       skill                        Battle
+  523.27 s  tap 672 1764                       skill                        Battle
+  524.73 s  tap 948 1764                       skill                        Battle
+  526.20 s  tap 132 1764                       skill                        Battle
+  527.63 s  swipe 396 1764 396 1564 66         one Arts in between          Battle
+  529.10 s  tap 672 1764                       skill                        Battle
+  530.57 s  tap 948 1764                       skill                        Battle
+  532.03 s  tap 132 1764                       skill                        Battle
+  533.50 s  tap 396 1764                       skill                        Battle
+  534.93 s  swipe 672 1764 672 1564 66         one Arts in between          Battle
+  536.40 s  tap 948 1764                       skill                        Battle
+  537.87 s  tap 132 1764                       skill                        Battle
+  539.33 s  tap 396 1764                       skill                        Battle
+  540.80 s  tap 672 1764                       skill                        Battle
+  542.23 s  swipe 948 1764 948 1564 66         one Arts in between          Battle
+  543.70 s  tap 132 1764                       skill                        Battle
+  545.17 s  tap 396 1764                       skill                        Battle
+  546.63 s  tap 672 1764                       skill                        Battle
+  548.10 s  tap 948 1764                       skill                        Battle
+  549.53 s  swipe 132 1764 132 1564 66         one Arts in between          Battle
+  551.00 s  tap 396 1764                       skill                        Battle
+  552.47 s  tap 672 1764                       skill                        Battle
+  553.93 s  tap 948 1764                       skill                        Battle
+  555.40 s  tap 132 1764                       skill                        Battle
+  556.83 s  swipe 396 1764 396 1564 66         one Arts in between          Battle
+  558.30 s  tap 672 1764                       skill                        Battle
+  559.77 s  tap 948 1764                       skill                        Battle
+  561.23 s  tap 132 1764                       skill                        Battle
+  562.70 s  tap 396 1764                       skill                        Battle
+  564.13 s  swipe 672 1764 672 1564 66         one Arts in between          Battle
+  565.60 s  tap 948 1764                       skill                        Battle
+  567.07 s  tap 132 1764                       skill                        Battle
+  568.53 s  tap 396 1764                       skill                        Battle
+  570.00 s  tap 672 1764                       skill                        Battle
+  571.43 s  swipe 948 1764 948 1564 66         one Arts in between          Battle
+  572.90 s  tap 132 1764                       skill                        Battle
+  574.37 s  tap 396 1764                       skill                        Battle
+  575.83 s  tap 672 1764                       skill                        Battle
+  577.30 s  tap 948 1764                       skill                        Battle
+  578.73 s  swipe 132 1764 132 1564 66         one Arts in between          Battle
+  580.20 s  tap 396 1764                       skill                        Battle
+  581.67 s  tap 672 1764                       skill                        Battle
+  583.13 s  tap 948 1764                       skill                        Battle
+  584.60 s  tap 132 1764                       skill                        Battle
+  586.03 s  swipe 396 1764 396 1564 66         one Arts in between          Battle
+  587.50 s  tap 672 1764                       skill                        Battle
+  588.97 s  tap 948 1764                       skill                        Battle
+  590.43 s  tap 132 1764                       skill                        Battle
+  591.90 s  tap 396 1764                       skill                        Battle
