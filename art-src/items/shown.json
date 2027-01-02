@@ -1,10 +1,12 @@
 {
  "about": "By hand, and not out of any code: what a player holds (the id of the config), the file that shows it, the painted thing that has to be in that file, and the element whose color and badge it has to have. ThingsTests asks the app for the file, tools/art/post/tests/pictures/test_items_in_the_app.py looks into the picture. So two things that were swapped in a script are found, however clean their pictures are (review of T-261).",
  "shown": {
-  "eq_clapper_spear": ["item_clapper_spear", "spear"], "eq_worn_clapper_spear": ["item_clapper_spear", "spear"], "eq_polished_clapper_spear": ["item_clapper_spear", "spear"],
-  "eq_storm_glass": ["item_storm_glass", "storm_glass"], "eq_worn_storm_glass": ["item_storm_glass", "storm_glass"], "eq_polished_storm_glass": ["item_storm_glass", "storm_glass"],
-  "eq_warding_bell": ["item_warding_bell", "seal"], "eq_worn_warding_bell": ["item_warding_bell", "seal"], "eq_polished_warding_bell": ["item_warding_bell", "seal"],
+  "eq_clapper_spear": ["item_clapper_spear", "spear"], "eq_worn_clapper_spear": ["item_worn_clapper_spear", "spear"], "eq_polished_clapper_spear": ["item_polished_clapper_spear", "spear"],
+  "eq_storm_glass": ["item_storm_glass", "storm_glass"], "eq_worn_storm_glass": ["item_worn_storm_glass", "storm_glass"], "eq_polished_storm_glass": ["item_polished_storm_glass", "storm_glass"],
+  "eq_warding_bell": ["item_warding_bell", "seal"], "eq_worn_warding_bell": ["item_worn_warding_bell", "seal"], "eq_polished_warding_bell": ["item_polished_warding_bell", "seal"],
   "eq_cracked_mirror": ["item_cracked_mirror", "mirror"], "eq_yoke_hammer": ["item_yoke_hammer", "hammer"],
+  "eq_mending_chime": ["item_mending_chime", "vial"], "eq_worn_mending_chime": ["item_worn_mending_chime", "vial"], "eq_polished_mending_chime": ["item_polished_mending_chime", "vial"],
+  "eq_tuning_fork": ["item_tuning_fork", "horn"], "eq_worn_tuning_fork": ["item_worn_tuning_fork", "horn"], "eq_polished_tuning_fork": ["item_polished_tuning_fork", "horn"],
   "enhance_small": ["icon_powder", "powder"], "enhance_large": ["icon_ingots", "ingots"],
   "small_fire": ["icon_gem_small_fire", "shard", "fire"], "small_water": ["icon_gem_small_water", "shard", "water"], "small_earth": ["icon_gem_small_earth", "shard", "earth"], "small_light": ["icon_gem_small_light", "shard", "light"], "small_dark": ["icon_gem_small_dark", "shard", "dark"],
   "medium_fire": ["icon_gem_medium_fire", "prism", "fire"], "medium_water": ["icon_gem_medium_water", "prism", "water"], "medium_earth": ["icon_gem_medium_earth", "prism", "earth"], "medium_light": ["icon_gem_medium_light", "prism", "light"], "medium_dark": ["icon_gem_medium_dark", "prism", "dark"],
