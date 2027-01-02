@@ -85,10 +85,10 @@ namespace Game.ShopScreens
             var has = pays.Select(p => new ItemCount { Item = p.Item, Count = Desk.Player.Count(p.Item) }).ToArray();
             for (var row = 0; row < payRows; row++)
             {
-                var (more, y) = (row == 0 ? "" : "/More " + row, top + price + PayRow * row);
-                ItemCount[] Here(ItemCount[] all) => all.Skip(row * InARow).Take(InARow).ToArray();
-                foreach (var e in ShopArt.Line(Desk, "Price" + more, "middle", new Box(130, y, 820, 64), TextIds.Costs, "section", Here(pays), _ => false, isNamed: pays.Length == 1)) yield return e;
-                foreach (var e in ShopArt.Line(Desk, "Held" + more, "middle", new Box(130, y + 68, 820, 60), TextIds.Have, "body", Here(has), h => h.Count < pays.First(p => p.Item == h.Item).Count, isNamed: pays.Length == 1)) yield return e;
+                var (from, y) = (row * InARow, top + price + PayRow * row);
+                ItemCount[] Here(ItemCount[] all) => all.Skip(from).Take(InARow).ToArray();
+                foreach (var e in ShopArt.Line(Desk, "Price", "middle", new Box(130, y, 820, 64), TextIds.Costs, "section", Here(pays), _ => false, isNamed: pays.Length == 1, from: from)) yield return e;
+                foreach (var e in ShopArt.Line(Desk, "Held", "middle", new Box(130, y + 68, 820, 60), TextIds.Have, "body", Here(has), h => h.Count < pays.First(p => p.Item == h.Item).Count, isNamed: pays.Length == 1, from: from)) yield return e;
             }
             yield return Make.Part("Close", "second-button", "middle", 110, top + foot, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
             yield return Make.Part("Buy", "main-button", "middle", 560, top + foot, 410, 130, e =>

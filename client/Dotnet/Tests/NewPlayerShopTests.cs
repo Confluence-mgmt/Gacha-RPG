@@ -150,6 +150,7 @@ namespace Game.Client.Tests
                         menu.Pass(1000);
                         StringAssert.StartsWith(says, menu.Part("Notes").Text);
                         CollectionAssert.IsEmpty(menu.Pieces.Where(p => p.Kind == PieceKind.Word && !UiKit.Tests.Letters.Fit(p, menu.Look)).Select(p => p.Id + " \"" + p.Text + "\""), name + " before he pays");
+                        CollectionAssert.AreEqual(line.Price.Select(p => p.Id), Enumerable.Range(0, line.Price.Count()).Select(i => menu.Part("Price/" + i).Means), id + ": all of the price, by its numbers");
                         // Larger numbers are longer, and a price of several things is the longest.
                         for (var i = 0; i < 100 && menu.Has("MorePieces") && menu.Part("MorePieces").Tint != "off"; i++) menu.Tap("MorePieces");
                         menu.Pass(100);
