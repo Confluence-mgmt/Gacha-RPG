@@ -163,6 +163,33 @@ namespace Game.Impact.Tests
             Assert.That(sum, Is.LessThanOrEqualTo(.6f), text);
         }
 
+        /// <summary>The rocks and walls behind the field end where the ground begins. Whoever has his feet above that floats before them.</summary>
+        [Test]
+        public void NobodyStandsInTheAir([Values("s1_1", "s1_4", "s1_10", ArtsStage.Giant, "raid_hollow_mountain_5")] string place, [Values(1560f, 1920f, 2400f)] float height, [Values(true, false)] bool isHers)
+        {
+            Need();
+            var stage = new ArtsStage(place, 7, party: isHers ? new[] { "u01", "u02", "u07", "u14" } : new[] { "u15", "u14", "u03", "u08" }, height: height);
+            var (most, who, looks) = (float.NegativeInfinity, "", 0);
+            for (var k = 0; k < 60 * 12; k++)
+            {
+                if (k == 200) for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
+                if (k > 200 && k % 15 == 0 && k <= 260) stage.Flick((k - 215) / 15);
+                stage.Next();
+                for (var i = 0; i < 4; i++)
+                {
+                    if (stage.Show.Casting.Lead == i) continue;
+                    looks++;
+                    var above = PlaceView.HorizonOf(stage.Layout) - stage.Fight.PlaceSeen(stage.Layout, stage.Fight.Figures[i]).FeetY;
+                    if (above > most) (most, who) = (above, $"{stage.Fight.Figures[i].Id} {i} at {stage.Now:0.0} s");
+                }
+            }
+            TestContext.Out.WriteLine($"AIR {most:0} {place} {height} {(isHers ? "hers" : "")} {who}, {looks} looks");
+            Assert.That(most, Is.LessThanOrEqualTo(-AFootOfGround), who);
+        }
+
+        /// <summary>So much ground is seen behind the feet of the last one.</summary>
+        private const float AFootOfGround = 10;
+
         /// <summary>
         /// The wings of the herald were cut off by the left edge for 2.3 s in a row, and in six of ten pictures, since the camera stands nearer on a tall glass. When he strikes a wing may pass it for a moment.
         /// </summary>

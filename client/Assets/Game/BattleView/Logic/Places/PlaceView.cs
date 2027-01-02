@@ -34,14 +34,18 @@ namespace Game.BattleView
             _ => (1458, 775),
         };
 
-        public static float HorizonOf(FieldLayout field) => field.BandTop - BehindTheLastRow;
+        public static float HorizonOf(FieldLayout field) => field.BandTop - BehindTheLastRow - (Math.Min(MoreGround, Math.Max(0, field.FieldHeight - AsPainted) * .5f));
+
+        /// <summary>On a glass with more room than the pictures were painted for, half of that room is ground and half is sky: the heroes stand apart there, and nobody in the air.</summary>
+        private const float AsPainted = 1085, MoreGround = 240;
 
         /// <summary>The picture itself: in the middle, never narrower than the glass.</summary>
         public static Box PictureOf(PlaceLayer layer, FieldLayout field)
         {
             var (wide, high) = SizeOf(layer);
-            var scale = Math.Max(1, (field.Width + Edge) / wide);
             var horizon = HorizonOf(field);
+            var scale = Math.Max(1, (field.Width + Edge) / wide);
+            if (layer == PlaceLayer.Ground) scale = Math.Max(scale, (field.FieldHeight + Below - horizon) / high); // to the foot of the field
             var above = layer switch { PlaceLayer.Far => FarHorizon, PlaceLayer.Middle => high - MiddleFoot, _ => 0 };
             return new Box((field.Width - (wide * scale)) / 2, horizon - (above * scale), wide * scale, high * scale);
         }
