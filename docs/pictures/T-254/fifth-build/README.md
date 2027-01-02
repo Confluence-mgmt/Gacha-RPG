@@ -73,8 +73,8 @@ The crystals for the summon are a gift of the test server, and so is rank 20 aft
 
 | | Before | Now |
 |---|---|---|
-| Black field at the beginning of a battle | 90 times in 60 fights (probe) | **Never in the probe, never in 12 beginnings here:** 6 at 1x, 6 at 2x, in 10 of them flicks from 0.1 s on |
-| Grey box at the last blow | in 1-4 | **Gone** in 1-4 (252.7) and in 1-5 (809) |
+| Black field at the beginning of a battle | 90 times in 60 fights (probe) | **Never in the probe, never in 10 beginnings after another battle here:** 4 at 1x, 6 at 2x, in 8 of them flicks from 0.1 s on |
+| Grey box at the last blow | in 1-4 | **Gone** in 1-4 (252.7) and in 1-5 (807) |
 | Two heroes share more than half a body ([probe](overlap-probe.cs.txt), 30 fights for each of two teams) | 52 % and 56 % of the time | **0 %.** More than a quarter: 69 % and 75 %, now 1 % |
 | How much of the place one sees on Auto, on average | 1-4: 55 %, then 40 %. 1-5: 71 %, then 47 % (third, fourth build) | **1-4: 60 %. 1-5 at 2x: 84 %** |
 | Less than half of it is seen | 1-4: 43 %, then 56 %. 1-5: 43 %, then 57 % of the time | **1-4: 42 %. 1-5 at 2x: 30 %** |
