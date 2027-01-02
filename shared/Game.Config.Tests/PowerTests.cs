@@ -130,29 +130,6 @@ public class PowerTests
         Assert.Equal(24, Count(Kit("skills", "u04_arts", s => s["breakValue"] = 3000, Kit("skills", "u04_skill", s => (s["breakValue"], s["cooldownMs"]) = (1800, 12_000))), "u04").Break);
     }
 
-    /// <summary>In a state another row is on the button, and a bonus that asks for the state is there as long as it. Here the skill lights it, for free.</summary>
-    [Fact]
-    public void TheStateCounts()
-    {
-        // For ten rounds of the skill, so nearly always. For 20 s: a light while it burns changes nothing, so only every second skill lights it. For half a round.
-        foreach (var (ms, damage) in new[] { (130_000, 81), (20_000, 77), (6_500, 71) })
-        {
-            var files = Many(Lit(15_000_000), "u01_skill", $$"""{ "kind": "stance", "durationMs": {{ms}} }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 2000, "stage": 1 }""");
-            Assert.Equal(damage, Count(files).Damage);
-            AsFought(files, "u01");
-        }
-        // The second stage: without a state there is nothing to lift, so the first skill lights it and only the next one lifts it.
-        var second = Many(Sample.Before, "u01_skill", """{ "kind": "stance_up" }""", "u01_skill", """{ "kind": "stance", "durationMs": 130000 }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 10000, "stage": 2 }""");
-        Assert.InRange(Count(second).Damage, 80, 85);
-        AsFought(second, "u01");
-        // A kit that points at nothing is refused with a word, and does not stop the check.
-        foreach (var key in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
-            Assert.Contains(Check(Kit("units", "u01", u => u[key] = "u01_gone")), p => p is { File: "units", Id: "u01" } && p.Reason.Contains("u01_gone", StringComparison.Ordinal));
-        Assert.Contains(Check(Sample.Only(Sample.Before, "combat", r => r["rules"]!["damage"]!["criticalChanceMinBp"] = 10_001)), p => p.File == "combat");
-        // Nothing ever lights it, so neither the row nor the bonus is ever there.
-        Assert.Equal(63, Count(With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 2000 }""", """, "stage": 1""", Lit(15_000_000))).Damage);
-    }
-
     /// <summary>Done when 3: hero, column and number, whichever limit it is.</summary>
     [Fact]
     public void OverTheLimit()
@@ -442,30 +419,6 @@ public class PowerTests
     [Fact]
     public void CountedAsFought() => Assert.All(ConfigLoader.Load(Sample.Shipped).Tables.UnitTable.All, unit => AsFought(Sample.Shipped, unit.Id));
 
-    /// <summary>T-185, done when 2 and 5: what meets on one hero counts as the fight has it (R39), each case against the sim.</summary>
-    [Theory]
-    [InlineData(101, "u01_p1", """{ "kind": "super_critical" }""")]
-    [InlineData(86, "u01_p1", """{ "kind": "atk_up", "amountBp": 10000 }""")]
-    // Two that are always there: the later one, though it is smaller. The other way round the larger one.
-    [InlineData(63, "u01_p3", """{ "kind": "critical_up", "amountBp": 8000 }""", "u01_p3", """{ "kind": "critical_up", "amountBp": 1500 }""")]
-    [InlineData(79, "u01_p3", """{ "kind": "critical_up", "amountBp": 1500 }""", "u01_p3", """{ "kind": "critical_up", "amountBp": 8000 }""")]
-    // Two with a time: the newest, though it is weaker. The skill comes about 7 s after super_arts and takes its 60 s away.
-    [InlineData(67, "u01_skill", """{ "kind": "critical_up", "amountBp": 6000, "durationMs": 10000 }""")]
-    [InlineData(79, "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 20000 }""", "u01_super", """{ "kind": "damage_up", "amountBp": 5000, "durationMs": 60000 }""")]
-    // Two at the same moment, from one ability: the later line.
-    [InlineData(67, "u01_skill", """{ "kind": "damage_up", "amountBp": 4000, "durationMs": 13000 }""", "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 13000 }""")]
-    // Half of the uses, but each lasts for three.
-    [InlineData(84, "u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 40000, "chance": 5000 }""")]
-    // The skill sooner: by itself, and by super_arts.
-    [InlineData(75, "u01_skill", """{ "kind": "cooldown_cut", "cooldownMs": 6000 }""")]
-    [InlineData(64, "u01_super", """{ "kind": "cooldown_cut", "cooldownMs": 6000 }""")]
-    public void WhatStacks(int damage, params string[] pairs)
-    {
-        var files = Many(Sample.Before, pairs);
-        Assert.Equal(damage, Count(files).Damage);
-        AsFought(files, "u01");
-    }
-
     /// <summary>u01 with more effects, each on a row of his.</summary>
     /// <param name="pairs">The row of skills.json, then the effect. In it: "chance", "stage" and "onlyIf" of the line that brings it.</param>
     private static ConfigFiles Many(ConfigFiles files, params string[] pairs)
@@ -482,24 +435,6 @@ public class PowerTests
         }
         return files;
     }
-
-    /// <summary>From the review of PR 239: short bonuses reach only the hits that come in their time, and what comes once in a fight is not always there.</summary>
-    [Theory]
-    // For 5 of every 13 s: the skill that brings them is mostly the only great blow in that time.
-    [InlineData("u01_skill", """{ "kind": "atk_up", "amountBp": 20000, "durationMs": 5000 }""")]
-    [InlineData("u01_super", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 45000 }""")]
-    // On the basic attack: gone before the next great blow, or not.
-    [InlineData("u01_basic", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 1000 }""")]
-    [InlineData("u01_basic", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 4000 }""")]
-    // Its first use only, and only after a critical hit of the same use.
-    [InlineData("u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 13000, "onlyIf": { "is": "first_use" } }""")]
-    [InlineData("u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 13000, "onlyIf": { "is": "critical" } }""")]
-    // A small one with an end, on a passive, does not take the place of a great one without an end.
-    [InlineData("u01_p3", """{ "kind": "atk_up", "amountBp": 10000 }""", "u01_p3", """{ "kind": "atk_up", "amountBp": 1, "durationMs": 100 }""")]
-    // The basic attack takes time off the skill, and a skill never comes before the one before it is over.
-    [InlineData("u01_basic", """{ "kind": "cooldown_cut", "cooldownMs": 12000 }""")]
-    [InlineData("u01_skill", """{ "kind": "cooldown_cut", "cooldownMs": 13000 }""")]
-    public void OnAClock(params string[] pairs) => AsFought(Many(Sample.Before, pairs), "u01");
 
     /// <summary>Kaeda as docs/tickets/first-ten.md wants her, as far as it is about her own damage: true_arts lights her for 180 s and does nothing else.</summary>
     /// <param name="price">What the state is worth in place of the numbers there, so that lighting it pays: attack in basis points.</param>
@@ -525,21 +460,6 @@ public class PowerTests
             "u01_p1", """{ "kind": "element_damage_up", "element": "fire", "amountBp": 1000 }""",
             "u01_p2", $$"""{ "kind": "atk_up", "amountBp": {{price}}, "stage": 1 }""",
             "u01_p3", """{ "kind": "arts_damage_up", "amountBp": 3500, "stage": 2 }""");
-    }
-
-    /// <summary>
-    /// From the review of PR 239: the 200 gauge for the light bring no damage, and the state ends. Played by auto she does less than without it, so the count is that
-    /// of a player who leaves it. Where the state is worth it, it counts for the time in which it is there.
-    /// </summary>
-    [Fact]
-    public void TheStateHasItsPrice()
-    {
-        AsFought(Kaeda(), "u01");
-        AsFought(Kaeda(30_000), "u01");
-        Assert.Contains("  counted without his state: lighting it costs more damage than it brings", Print(Kaeda()).Lines);
-        Assert.DoesNotContain(Print(Kaeda(30_000)).Lines, line => line.Contains("without his state", StringComparison.Ordinal));
-        Assert.True(PowerFight.Of(Kaeda(), "u01", neverLit: false, alone: true) < PowerFight.Of(Kaeda(), "u01", neverLit: true, alone: true));
-        Assert.True(PowerFight.Of(Kaeda(30_000), "u01", neverLit: false, alone: true) > PowerFight.Of(Kaeda(30_000), "u01", neverLit: true, alone: true));
     }
 
     /// <summary>T-185, done when 3: the columns by hand were written for one kit. Another one needs another look.</summary>
@@ -716,5 +636,97 @@ public class PowerTests
         Assert.Null(old.Power);
         Assert.Empty(old.Tables.HeroPowerTable.All);
         Assert.Contains(Check(Sample.Before.With("power", null)), p => p.File == "power" && p.Reason.Contains("missing", StringComparison.Ordinal));
+    }
+
+    /// <summary>A class of its own, because xUnit plays the tests of one class one after the other: together they kept one processor busy for a minute and a half while the others had nothing to do.</summary>
+    public sealed class OnTheClock
+    {
+        /// <summary>From the review of PR 239: short bonuses reach only the hits that come in their time, and what comes once in a fight is not always there.</summary>
+        [Theory]
+        // For 5 of every 13 s: the skill that brings them is mostly the only great blow in that time.
+        [InlineData("u01_skill", """{ "kind": "atk_up", "amountBp": 20000, "durationMs": 5000 }""")]
+        [InlineData("u01_super", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 45000 }""")]
+        // On the basic attack: gone before the next great blow, or not.
+        [InlineData("u01_basic", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 1000 }""")]
+        [InlineData("u01_basic", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 4000 }""")]
+        // Its first use only, and only after a critical hit of the same use.
+        [InlineData("u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 13000, "onlyIf": { "is": "first_use" } }""")]
+        [InlineData("u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 13000, "onlyIf": { "is": "critical" } }""")]
+        // A small one with an end, on a passive, does not take the place of a great one without an end.
+        [InlineData("u01_p3", """{ "kind": "atk_up", "amountBp": 10000 }""", "u01_p3", """{ "kind": "atk_up", "amountBp": 1, "durationMs": 100 }""")]
+        // The basic attack takes time off the skill, and a skill never comes before the one before it is over.
+        [InlineData("u01_basic", """{ "kind": "cooldown_cut", "cooldownMs": 12000 }""")]
+        [InlineData("u01_skill", """{ "kind": "cooldown_cut", "cooldownMs": 13000 }""")]
+        public void OnAClock(params string[] pairs) => AsFought(Many(Sample.Before, pairs), "u01");
+    }
+
+    /// <summary>A class of its own, as OnTheClock.</summary>
+    public sealed class OfWhatStacks
+    {
+        /// <summary>T-185, done when 2 and 5: what meets on one hero counts as the fight has it (R39), each case against the sim.</summary>
+        [Theory]
+        [InlineData(101, "u01_p1", """{ "kind": "super_critical" }""")]
+        [InlineData(86, "u01_p1", """{ "kind": "atk_up", "amountBp": 10000 }""")]
+        // Two that are always there: the later one, though it is smaller. The other way round the larger one.
+        [InlineData(63, "u01_p3", """{ "kind": "critical_up", "amountBp": 8000 }""", "u01_p3", """{ "kind": "critical_up", "amountBp": 1500 }""")]
+        [InlineData(79, "u01_p3", """{ "kind": "critical_up", "amountBp": 1500 }""", "u01_p3", """{ "kind": "critical_up", "amountBp": 8000 }""")]
+        // Two with a time: the newest, though it is weaker. The skill comes about 7 s after super_arts and takes its 60 s away.
+        [InlineData(67, "u01_skill", """{ "kind": "critical_up", "amountBp": 6000, "durationMs": 10000 }""")]
+        [InlineData(79, "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 20000 }""", "u01_super", """{ "kind": "damage_up", "amountBp": 5000, "durationMs": 60000 }""")]
+        // Two at the same moment, from one ability: the later line.
+        [InlineData(67, "u01_skill", """{ "kind": "damage_up", "amountBp": 4000, "durationMs": 13000 }""", "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 13000 }""")]
+        // Half of the uses, but each lasts for three.
+        [InlineData(84, "u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 40000, "chance": 5000 }""")]
+        // The skill sooner: by itself, and by super_arts.
+        [InlineData(75, "u01_skill", """{ "kind": "cooldown_cut", "cooldownMs": 6000 }""")]
+        [InlineData(64, "u01_super", """{ "kind": "cooldown_cut", "cooldownMs": 6000 }""")]
+        public void WhatStacks(int damage, params string[] pairs)
+        {
+            var files = Many(Sample.Before, pairs);
+            Assert.Equal(damage, Count(files).Damage);
+            AsFought(files, "u01");
+        }
+    }
+
+    /// <summary>A class of its own, as OnTheClock.</summary>
+    public sealed class OfTheState
+    {
+        /// <summary>In a state another row is on the button, and a bonus that asks for the state is there as long as it. Here the skill lights it, for free.</summary>
+        [Fact]
+        public void TheStateCounts()
+        {
+            // For ten rounds of the skill, so nearly always. For 20 s: a light while it burns changes nothing, so only every second skill lights it. For half a round.
+            foreach (var (ms, damage) in new[] { (130_000, 81), (20_000, 77), (6_500, 71) })
+            {
+                var files = Many(Lit(15_000_000), "u01_skill", $$"""{ "kind": "stance", "durationMs": {{ms}} }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 2000, "stage": 1 }""");
+                Assert.Equal(damage, Count(files).Damage);
+                AsFought(files, "u01");
+            }
+            // The second stage: without a state there is nothing to lift, so the first skill lights it and only the next one lifts it.
+            var second = Many(Sample.Before, "u01_skill", """{ "kind": "stance_up" }""", "u01_skill", """{ "kind": "stance", "durationMs": 130000 }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 10000, "stage": 2 }""");
+            Assert.InRange(Count(second).Damage, 80, 85);
+            AsFought(second, "u01");
+            // A kit that points at nothing is refused with a word, and does not stop the check.
+            foreach (var key in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
+                Assert.Contains(Check(Kit("units", "u01", u => u[key] = "u01_gone")), p => p is { File: "units", Id: "u01" } && p.Reason.Contains("u01_gone", StringComparison.Ordinal));
+            Assert.Contains(Check(Sample.Only(Sample.Before, "combat", r => r["rules"]!["damage"]!["criticalChanceMinBp"] = 10_001)), p => p.File == "combat");
+            // Nothing ever lights it, so neither the row nor the bonus is ever there.
+            Assert.Equal(63, Count(With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 2000 }""", """, "stage": 1""", Lit(15_000_000))).Damage);
+        }
+
+        /// <summary>
+        /// From the review of PR 239: the 200 gauge for the light bring no damage, and the state ends. Played by auto she does less than without it, so the count is that
+        /// of a player who leaves it. Where the state is worth it, it counts for the time in which it is there.
+        /// </summary>
+        [Fact]
+        public void TheStateHasItsPrice()
+        {
+            AsFought(Kaeda(), "u01");
+            AsFought(Kaeda(30_000), "u01");
+            Assert.Contains("  counted without his state: lighting it costs more damage than it brings", Print(Kaeda()).Lines);
+            Assert.DoesNotContain(Print(Kaeda(30_000)).Lines, line => line.Contains("without his state", StringComparison.Ordinal));
+            Assert.True(PowerFight.Of(Kaeda(), "u01", neverLit: false, alone: true) < PowerFight.Of(Kaeda(), "u01", neverLit: true, alone: true));
+            Assert.True(PowerFight.Of(Kaeda(30_000), "u01", neverLit: false, alone: true) > PowerFight.Of(Kaeda(30_000), "u01", neverLit: true, alone: true));
+        }
     }
 }
