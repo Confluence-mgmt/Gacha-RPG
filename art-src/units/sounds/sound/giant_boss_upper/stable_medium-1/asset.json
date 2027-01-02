@@ -1,0 +1,45 @@
+{
+  "schema": "asset.v1",
+  "unit": "sounds",
+  "kind": "sound",
+  "cue": "giant_boss_upper",
+  "file": {
+    "name": "generated.wav",
+    "sha256": "2c56cc973800a9d453a535bb7fb295595cf44ceeee0ed44503b966302101cdd7",
+    "bytes": 21786882,
+    "channels": 2,
+    "rate": 44100,
+    "bits": 16,
+    "seconds": 123.43
+  },
+  "provider": "fal.ai",
+  "model": "fal-ai/stable-audio-3/medium/text-to-audio",
+  "maker": "Stable Audio 3 Medium",
+  "sent": {
+    "prompt": "Upper layer for an orchestral boss battle, instrumental, 175 BPM, C minor: wordless low and high choir in short stabs, french horns holding long notes, taiko and war drums doubling the beat. Dense and dark from the first second to the last, the same strength all the way, no melody in front.",
+    "output_format": "wav",
+    "enable_prompt_expansion": false,
+    "duration": 123.43
+  },
+  "bought_on": "2027-01-02T03:42:42Z",
+  "licence": [
+    {
+      "page": "https://stability.ai/terms-of-use",
+      "of": "Effective: July 31, 2025",
+      "says": "we assign to you all of our right, title, and interest (if any) in the Outputs"
+    },
+    {
+      "page": "https://stability.ai/community-license-agreement",
+      "of": "Last Updated: July 5, 2024",
+      "says": "You own any outputs generated from the Models or Derivative Works to the extent permitted by applicable law."
+    }
+  ],
+  "reservation": "74b4d40bbd7947ce866c75ff0da5525a",
+  "cost": {
+    "usd": 0.0376,
+    "state": "list_price"
+  },
+  "trial": "T-277",
+  "about": "Made by a model, for the trial of T-277. Not in the app",
+  "seed": 207831490
+}

@@ -10,7 +10,7 @@
         { "page": "https://mirelo.ai/terms", "of": "Last updated: 2026-12-25", "says": "To the extent any intellectual property rights arise in the Output, such rights shall vest exclusively in you." },
         { "page": "https://mirelo.ai/terms", "of": "Last updated: 2026-12-25", "says": "You are permitted to use the Output outside of the Services in accordance with the rights granted to you in these Terms." }
       ],
-      "sold_game": "Yes. The result is ours. Only their own Free Plan is for non-commercial use; we pay, through fal.ai, which marks this model for commercial use",
+      "sold_game": "Yes, for the trial only: the result is ours, and fal.ai marks this model for commercial use. But their terms give commercial use to those with a paid plan at Mirelo itself, and we pay fal.ai. No use in the game before a clear sentence from Mirelo or fal.ai",
       "public_file": "Yes. The result is ours, and no sentence forbids to give the file on. Each file keeps a mark that nobody hears; cutting and mixing in ordinary use is allowed (7.5), taking the mark out on purpose is not. Nobody may train a model with it"
     },
     "stable_small": {

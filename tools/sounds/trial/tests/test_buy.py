@@ -123,6 +123,23 @@ class Buying(Case):
         self.no("is ordered from", self.trial().order, "hit_steel", "lyria")
 
 
+class NotYetInTheGame(unittest.TestCase):
+    def test_a_maker_for_the_trial_only_is_named_so_wherever_somebody_would_take_him(self):
+        """A limit that stands in one place only is read by nobody who looks at another."""
+        makers = {m["maker"].split()[0] for m in buy.LIST["models"].values() if m["sold_game"].startswith("Yes, for the trial only")}
+        self.assertIn("Mirelo", makers)
+        gaps = json.loads((PROJECT / "tools/sounds/gaps.json").read_text(encoding="utf-8"))["gaps"]
+        for maker in makers:
+            limit = f"No use in the game before a clear sentence from {maker} or fal.ai"
+            named = [g for g in gaps if maker in g["model"]]
+            self.assertTrue(named)
+            for gap in named: self.assertIn(limit, gap.get("limit", ""), gap["file"])
+            self.assertIn(limit, (PROJECT / "tools/sounds/README.md").read_text(encoding="utf-8"))
+            rows = [row for row in (PROJECT / "docs/BORROWED.md").read_text(encoding="utf-8").splitlines() if row.startswith("|") and maker in row]
+            self.assertTrue(rows)
+            for row in rows: self.assertIn(limit, row)
+
+
 class Money(Case):
     def refuses(self, text, cue="hit_steel", model="mirelo", seller=None):
         seller = seller or Seller()

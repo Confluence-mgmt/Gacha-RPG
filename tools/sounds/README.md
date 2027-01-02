@@ -20,4 +20,4 @@ writes over it. `BlowFileTests`, `SoundTests` and `FightMixTests` measure it. Li
 
 **A new source** needs four places: `sources.json`, a row in `docs/BORROWED.md`, its lines in `client/Assets/Game/MenuPages/Resources/Licences/sounds.txt` (the page Licences of the app), and the fingerprint of that text in `LicencePageTests`. The test names what is missing.
 
-**Paid sounds**: `trial/` buys one try at a time for T-277, see its README. Nothing of it is in the app.
+**Paid sounds**: `trial/` buys one try at a time for T-277, see its README. Nothing of it is in the app. `heard.py` measures what was bought, `trial_film.py` makes the listening film (`docs/pictures/T-277`). **Sounds of Mirelo. No use in the game before a clear sentence from Mirelo or fal.ai** that what is bought through fal.ai may be sold.
