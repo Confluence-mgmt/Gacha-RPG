@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Game.Config;
 using Game.Sim;
 using Game.Sim.FromConfig;
@@ -40,6 +42,31 @@ public sealed class Pace(GameConfig config, Party party, int level, Search? sear
         var tries = new Try[fights];
         Parallel.For(0, fights, i => tries[i] = Play(setup, plans, (ulong)(firstSeed + i)));
         return tries;
+    }
+
+    private readonly ConditionalWeakTable<BattleSetup, ConcurrentDictionary<Four, Try[]>> _played = [];
+
+    /// <summary>
+    /// The first fights of these plans, each played once: the same seed ends the same way every time. A search asks for 8 fights of every plan, for 32 of the best ones and for the same 32 of
+    /// the last two, and looks again after the others have chosen.
+    /// </summary>
+    private ArraySegment<Try> Searched(BattleSetup setup, IReadOnlyList<Plan> plans, int fights)
+    {
+        var played = _played.GetOrCreateValue(setup);
+        var four = new Four([.. plans]);
+        var known = played.GetValueOrDefault(four, []);
+        if (known.Length < fights) played[four] = known = [.. known, .. Play(setup, plans, fights - known.Length, FirstSeed + known.Length)];
+        return new(known, 0, fights);
+    }
+
+    /// <summary>The plans of a team, as a key.</summary>
+    private readonly struct Four(Plan[] plans) : IEquatable<Four>
+    {
+        private readonly Plan[] _plans = plans;
+
+        public bool Equals(Four other) => _plans.AsSpan().SequenceEqual(other._plans);
+        public override bool Equals(object? obj) => obj is Four other && Equals(other);
+        public override int GetHashCode() => _plans.Aggregate(0, HashCode.Combine);
     }
 
     /// <summary>The fights that count, with all that the table shows.</summary>
@@ -97,7 +124,7 @@ public sealed class Pace(GameConfig config, Party party, int level, Search? sear
         return Sorted([.. good, .. good.SelectMany(plan => plan.With(unit, bosses.Any(boss => boss.BarMax > 0))).Distinct().Except(good)], _search.More)[0];
 
         // OrderBy keeps the order of equals, so the simple one stays in front.
-        List<Plan> Sorted(IEnumerable<Plan> some, int fights) => [.. some.OrderBy(plan => Cost(Play(setup, [.. plans.Select((old, i) => i == place ? plan : old)], fights)))];
+        List<Plan> Sorted(IEnumerable<Plan> some, int fights) => [.. some.OrderBy(plan => Cost(Searched(setup, [.. plans.Select((old, i) => i == place ? plan : old)], fights)))];
     }
 
     /// <summary>One finds his plan, and then the others look whether another button has become better beside him.</summary>

@@ -219,6 +219,16 @@ class ProofTests(unittest.TestCase):
             self.run_of(self.head, **fault)
             self.assertRegex(self.proof.state(REPO, self.head), "^" + word)
 
+    def test_who_was_cut_off_is_named(self):
+        """Lost all the same: whoever waits gets no verdict, but a word about why."""
+        self.runs = []
+        run = self.run_of(self.head, jobs={"part config": "cancelled", "part art": "cancelled", "part rules": "cancelled", "check": "failure"}, conclusion="cancelled")
+        for job in self.jobs[run["id"]]:
+            end = {"part config": "10:33:13", "part art": "10:32:57", "part tools": "10:40:00"}.get(job["name"])
+            job.update({"started_at": "2027-01-02T10:17:58Z", "completed_at": f"2027-01-02T{end}Z"} if end else {"started_at": None, "completed_at": None})
+        self.assertEqual(["part config"], self.proof.cut(REPO, self.head), "not one that was stopped sooner, never began, or ended well after long")
+        self.assertEqual("lost", self.proof.state(REPO, self.head))
+
     def test_it_does_not_ask_for_ever(self):
         self.runs = [self.daily]
         for i in range(50): self.write(**{"PROGRESS.md": str(i)}); self.commit("notes")
