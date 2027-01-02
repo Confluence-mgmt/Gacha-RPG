@@ -51,7 +51,7 @@ namespace Game.Impact
         private static readonly (float X, float Up) Alone = (345, 20);
 
         /// <summary>On a lower field the wing is lower too: else a raised staff passes the upper edge.</summary>
-        private const float HighEnough = 1230;
+        private const float HighEnough = 1285;
 
         /// <summary>Nobody has struck with an Arts for so long: then all of them come back to their places.</summary>
         private const float ComeBack = .35f, RoomToPass = 150;
@@ -86,6 +86,8 @@ namespace Game.Impact
         /// <summary>So much of their own color goes from those who do not lead, while an Arts is on.</summary>
         public const float Shaded = .3f;
         private const float Shades = .15f;
+
+        private const float PushedBack = 20;
 
         // So much of a boss's width is painted, and so fast somebody is moved a second.
         private const float Painted = .9f, Glides = 900, StepsBack = 2600, GlidesOfThem = 700, Walks = 40;
@@ -195,9 +197,9 @@ namespace Game.Impact
             {
                 var figure = figures[i];
                 if (!figure.IsEnemy || !figure.IsGiant || !figure.Unit.Present) continue;
-                // One whom the fight has pushed back to his edge is drawn where all of them stand: the wings of a herald were cut off for two seconds and more (T-264).
+                // One whom the fight has pushed back to his edge is drawn no farther than this from where all of them stand: the wings of a herald were cut off for two seconds and more (T-264).
                 float x = Bare(figure, layout).X, middle = (layout.Width / 2) + SheetCamera.GiantFromTheMiddle;
-                figure.StageX = x - figure.RunUp < middle ? middle - (x - figure.RunUp) : Math.Min(0, middle - x);
+                figure.StageX = Math.Max(middle - PushedBack - (x - figure.RunUp), Math.Min(0, middle - x));
             }
             // The enemies first: a hero who waits makes room for them.
             for (var i = 0; i < _seats.Length; i++)

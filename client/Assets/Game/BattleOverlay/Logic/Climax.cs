@@ -35,14 +35,6 @@ namespace Game.BattleOverlay
             return does.NextHit > hit ? (float?)null : action.Hits[hit].AtTick - (fight.State.Tick - does.StartTick);
         }
 
-        /// <summary>In so many ticks his first blow falls, if he were to begin in the next one. Null: it strikes nobody.</summary>
-        public static float? First(Fight fight, UnitState unit, ActionSlot slot) =>
-            unit.Config.ActionIn(slot) is { Hits: { Length: > 0 } } action ? 1 + Walk(fight, unit, action) + action.Hits[0].AtTick : (float?)null;
-
-        /// <summary>In so many ticks the last one falls of the Arts that he would begin in the next one. Null: it strikes nobody.</summary>
-        public static float? LastOf(Fight fight, UnitState unit, ActionSlot slot) =>
-            unit.Config.ActionIn(slot) is { Hits: { Length: > 0 } } action ? 1 + Walk(fight, unit, action) + action.Hits[action.Hits.Length - 1].AtTick : (float?)null;
-
         /// <summary>In so many ticks the last blow falls of the Arts that he works on. Null: he does not, or it has fallen.</summary>
         public static float? LastLeft(Fight fight, UnitState unit)
         {
