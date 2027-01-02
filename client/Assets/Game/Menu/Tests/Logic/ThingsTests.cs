@@ -54,7 +54,7 @@ namespace Game.Menu.Tests
         }
 
         /// <summary>
-        /// Ruling R120, by what is IN the files and not by their names: two names of one file are one picture. Only a family may share one, and then each has the color of its own element.
+        /// Ruling R120, by what is IN the files and not by their names: two names of one file are one picture. Not a family either: five kinds of stones in one gray file were five colors only on pages that asked for the color (T-272).
         /// </summary>
         [Test]
         public void NoTwoThingsLookAlike()
@@ -62,9 +62,7 @@ namespace Game.Menu.Tests
             var goods = PaperMenu.Config.Tables.CurrencyTable.All.Select(c => c.Id).Concat(PaperMenu.Config.Tables.MaterialTable.All.Select(m => m.Id)).ToArray();
             CollectionAssert.IsSubsetOf(new[] { "arena_medal", "guild_mark", "market_bell", "enhance_small", "stone_support", "stone_defense", "boost_hp_king", "raid_core" }, goods);
             CollectionAssert.IsEmpty(Alike(goods));
-            static string Family(string id) => id.Substring(0, Math.Max(0, id.IndexOf('_')));
-            var families = goods.GroupBy(id => Inside(Things.Picture(id).Art)).Where(g => g.Count() > 1).ToArray();
-            CollectionAssert.IsEmpty(families.Where(g => g.Select(Family).Distinct().Count() > 1).Select(g => string.Join(" = ", g)), "one picture for two kinds of things");
+            CollectionAssert.IsEmpty(goods.GroupBy(id => Inside(Things.Picture(id).Art)).Where(g => g.Count() > 1).Select(g => string.Join(" = ", g)), "one file, and a page that forgets the color shows one thing");
         }
 
         /// <summary>All signs of the kit, not only those of things: "Now open for you" shows the Arena and Enhance equipment one after the other.</summary>
@@ -108,7 +106,8 @@ namespace Game.Menu.Tests
             foreach (var id in new[] { "eq_new", "eq_worn_new", "eq_", "item_storm_glass", "eq_storm_glass_2" })
                 StringAssert.StartsWith("icon_", Things.Picture(id).Art, id);
             Assert.AreEqual(("icon_gold", (string?)"gold"), Things.Picture("gold"));
-            Assert.AreEqual(("icon_book", (string?)"element_fire"), Things.Picture("xp_fire"));
+            Assert.AreEqual(("icon_book_fire", (string?)"sign"), Things.Picture("xp_fire"));
+            Assert.AreEqual(("shard", "gem_small_dark", "element_dark", "sign"), (Things.Icon("giant_wind_fragment"), Things.Icon("small_dark"), Things.Card("small_dark"), Things.Card("raid_core")));
         }
     }
 }

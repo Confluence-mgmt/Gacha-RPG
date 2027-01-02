@@ -26,6 +26,9 @@ namespace Game.Motion.Tests
         /// <summary>So far aside a number or a name may go when something else stands there.</summary>
         private const float Beside = 215;
 
+        /// <summary>Numbers.FromEdge: no nearer to the edge of the glass is the middle of a number.</summary>
+        private const float NumbersFromEdge = 140;
+
         /// <summary>The sim moves her by up to so much from one picture to the next at 2x, and the light of a blow is laid in the tick, before her new picture is reckoned.</summary>
         private const float OnePicture = 25;
 
@@ -75,7 +78,9 @@ namespace Game.Motion.Tests
                         if (moves) numbers++;
                         var off = n.Group.X + 230 - seen;
                         if (moves && Math.Abs(off) <= Near) right++;
-                        if (Math.Abs(off) > Beside && n.Group.X > -89 && n.Group.X < wide - 371) wrong.Add($"a number {off:0} beside her, {where}");
+                        // As for a name below: she struck 79 from the edge, where no number may stand, and that is no way aside (T-264: the enemies stand apart, so it found another place).
+                        var on = Math.Max(NumbersFromEdge, Math.Min(wide - NumbersFromEdge, seen));
+                        if (Math.Abs(n.Group.X + 230 - on) > Beside && n.Group.X > -89 && n.Group.X < wide - 371) wrong.Add($"a number {off:0} beside her, {where}");
                     }
                     // Names of items over all four: she fights where great hits and faces are, the others have room.
                     foreach (var one in fight.Figures.Where(f => !f.IsEnemy && f.Unit.Alive))
@@ -101,7 +106,7 @@ namespace Game.Motion.Tests
                         // The blow falls in the tick, before the picture is drawn: it lies where she is now, where she was a picture ago, or between.
                         var (from, to) = (Math.Min(was, shot.X) - OnePicture, Math.Max(was, shot.X) + OnePicture);
                         lights++;
-                        if (impact.FocusX is var focus && !(focus > from && focus < to)) wrong.Add($"the light of a blow {focus - shot.X:0} beside her, {where}");
+                        if (impact.StruckX is var focus && !(focus > from && focus < to)) wrong.Add($"the light of a blow {focus - shot.X:0} beside her, {where}");
                     }
                     foreach (var (source, target, fromX, toX) in effects.Places(desk.Field))
                     {

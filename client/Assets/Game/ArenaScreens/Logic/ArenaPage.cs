@@ -123,7 +123,7 @@ namespace Game.ArenaScreens
             if (MenuPlaces.Find(QuestPlaces.Shop) is { } shop)
                 yield return Make.Part("Shop", "second-button", "bottom", 529, 1912, 513, 112, e =>
                 {
-                    (e.Icon, e.Text) = ("star", words.Text(TextIds.Shop, ("count", Written.Number(Desk.Player.Count(ArenaPlaces.Medal)))));
+                    (e.Icon, e.Text) = (Things.Icon(ArenaPlaces.Medal), words.Text(TextIds.Shop, ("count", Written.Number(Desk.Player.Count(ArenaPlaces.Medal)))));
                     Desk.Sign(e, shop);
                 });
         }

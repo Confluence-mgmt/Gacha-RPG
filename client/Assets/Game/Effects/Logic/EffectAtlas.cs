@@ -88,7 +88,7 @@ namespace Game.Effects
                     {
                         // From -1 to 1, y upward. The rim stays empty, so that no neighbour shines in.
                         float x = ((column + .5f) / size * 2) - 1, y = ((row + .5f) / size * 2) - 1;
-                        var rim = Math.Min(1, (1 - Math.Max(Math.Abs(x), Math.Abs(y))) * size / 12);
+                        var rim = Math.Min(1, (1 - Math.Max(Math.Abs(x), Math.Abs(y))) / .1875f); // over a tenth of it: a shape that reaches its frame must not end in a line there (T-264)
                         var (there, hot) = shape(x, y);
                         var at = (((bottom + row) * Width) + left + column) * 2;
                         bytes[at] = Byte(there * rim);

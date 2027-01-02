@@ -16,8 +16,12 @@ namespace Game.Impact
         public const int Pieces = FirstSpark + MostSparks + 2;
         internal const int Shards = 12;
 
-        private const int FirstFloor = 1, MostFloors = 4, FirstBurst = FirstFloor + MostFloors, MostBursts = 6, FirstSpark = FirstBurst + MostBursts, MostSparks = 96;
-        private const int ScreenAt = FirstSpark + MostSparks, EdgeAt = ScreenAt + 1;
+        /// <summary>The dark is the first one, and the light of whoever works on an Arts lies on it.</summary>
+        internal const int CasterAt = 1;
+
+        private const int FirstFloor = 2, MostFloors = 4, FirstBurst = FirstFloor + MostFloors, MostBursts = 6, FirstSpark = FirstBurst + MostBursts, MostSparks = 96;
+        internal const int ScreenAt = FirstSpark + MostSparks;
+        private const int EdgeAt = ScreenAt + 1;
         private const float TickMs = 1000f / SimInfo.TicksPerSecond, PushTicks = 7, ShardSeconds = .5f;
         private const string Light = "sign";
 
@@ -32,6 +36,7 @@ namespace Game.Impact
         private double _time, _shakeAt = double.NegativeInfinity, _screenAt = double.NegativeInfinity, _shardsAt = double.NegativeInfinity;
         private StrikeRules _shake = new StrikeRules(), _screen = new StrikeRules();
         private Dice _dice = new Dice(0x2545F491);
+        private (float X, float Y, string Tint) _shines = (0, 0, Light);
         private float _turnX = 1, _turnY = -.6f;
         private int _shakeStep;
 
@@ -73,6 +78,7 @@ namespace Game.Impact
             var place = _fight.PlaceSeen(layout, figure);
             var middle = place.FeetY - (place.Height / 2);
             (FocusX, FocusY) = (place.X, middle);
+            if (shines) _shines = (place.X, middle, element == Element.Neutral ? "gold" : TintOf(element)); // light without a color is a grey veil
             if (row.PushSize > 0) (_push[target], _pushedAt[target]) = ((figure.IsEnemy ? -row.PushSize : row.PushSize) * (figure.IsGiant ? GiantPush : 1), time + (row.FreezeMs / TickMs));
             if (flashes && row.FlashSize > 0) Next(_bursts, ref _nextBurst) = new Lit { X = place.X, Y = middle, Size = row.FlashSize, At = now, Lasts = row.FlashMs / 1000f, Turn = _dice.Between(0, 40), Tint = Light };
             if (floor && row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
@@ -95,7 +101,7 @@ namespace Game.Impact
                     Y = place.FeetY - (place.Height * _dice.Between(.1f, .5f)),
                     At = now,
                     Way = (float)Math.PI / 2,
-                    Tint = i % 2 == 0 ? Light : tint,
+                    Tint = i % 3 == 1 ? Light : tint,
                     Far = place.Height * _dice.Between(.6f, .9f),
                     Long = _dice.Between(90, 170),
                     Lasts = AnswerSeconds * _dice.Between(.7f, 1),
@@ -111,6 +117,9 @@ namespace Game.Impact
 
         /// <summary>A giant is three times as tall as the others: the same step back would not be seen on him.</summary>
         private const float GiantPush = 2;
+
+        /// <summary>So far the light of a heavy blow reaches, in widths of the glass.</summary>
+        private const float Shines = .7f;
 
         private const float AnswerSeconds = .3f;
         private const int AnswerLines = 7;
@@ -190,10 +199,11 @@ namespace Game.Impact
                 Put(ref piece, ImpactPicture.Spark, spark.X + ((float)Math.Cos(spark.Way) * gone), spark.Y - ((float)Math.Sin(spark.Way) * gone),
                     spark.Long * (1 - (.6f * age)), 14 * (1 - (.5f * age)), spark.Way * 180 / (float)Math.PI, 1 - (age * age), spark.Tint);
             }
+            Quiet(field);
             var left = calmFlash < 1 ? 0 : 1 - Age(now, _screenAt, Math.Max(1, _screen.FlashMs) / 1000f);
-            float wide = layout.Width + (2 * FieldLayout.GoesOnBeside), high = layout.FieldHeight + FieldLayout.GoesOnAbove;
-            Put(ref field[ScreenAt], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight - FieldLayout.GoesOnAbove) / 2, wide, high, 0, _screen.ScreenBp / 10_000f * left, Light);
-            Put(ref field[EdgeAt], ImpactPicture.Edge, layout.Width / 2, layout.FieldHeight / 2, layout.Width, layout.FieldHeight, 0, _screen.EdgeBp / 10_000f * left, Light);
+            // Light belongs to the blow, in its color: a white sheet over the whole field took the colors out of everything (T-264).
+            Put(ref field[ScreenAt], ImpactPicture.Glow, _shines.X, _shines.Y, layout.Width * Shines, layout.Width * Shines, 0, _screen.ScreenBp / 10_000f * left, _shines.Tint);
+            Put(ref field[EdgeAt], ImpactPicture.Edge, layout.Width / 2, layout.FieldHeight / 2, layout.Width * EdgeLarge, layout.FieldHeight * EdgeLarge, 0, _screen.EdgeBp / 10_000f * EdgeMost * left, _shines.Tint);
             for (var i = 0; i < Shards; i++)
             {
                 ref var piece = ref over[shards + i];
@@ -213,6 +223,7 @@ namespace Game.Impact
             for (var i = 0; i < MostSparks; i++) (_sparks[i].X, _sparks[i].Y) = to.From(from, _sparks[i].X, _sparks[i].Y);
             for (var i = 0; i < Shards; i++) (_shards[i].X, _shards[i].Y) = to.From(from, _shards[i].X, _shards[i].Y);
             (FocusX, FocusY) = to.From(from, FocusX, FocusY);
+            (_shines.X, _shines.Y) = to.From(from, _shines.X, _shines.Y);
         }
 
         internal const int FirstTarget = FirstFloor, LastTarget = FirstSpark - 1, FirstFlash = ScreenAt, LastFlash = EdgeAt;
@@ -225,6 +236,24 @@ namespace Game.Impact
         {
             field[ScreenAt].Alpha = field[EdgeAt].Alpha = 0;
             _screenAt = double.NegativeInfinity;
+        }
+
+        /// <summary>The light round the rim reaches past the glass on every side: the camera shakes and comes near, and no strip stays free (T-264).</summary>
+        internal const float EdgeLarge = 1.16f, EdgeMost = .7f;
+
+        /// <summary>So much of what flies and shines after a hit is away, 0 to 1: a large picture comes before it. At 1 it is over for good.</summary>
+        public float Hush { private get; set; }
+
+        private void Quiet(Piece[] field)
+        {
+            if (!(Hush > 0)) return;
+            // What answers a finger is of now, and not of before: a flick during the cut-in of another one is seen at once.
+            for (var i = FirstTarget; i < ScreenAt; i++)
+                if (!(i < FirstBurst ? _floors[i - FirstFloor].IsReal : i >= FirstSpark && _sparks[i - FirstSpark].IsReal)) field[i].Alpha *= 1 - Hush;
+            if (Hush < 1) return;
+            NoStars();
+            for (var i = 0; i < MostFloors; i++) if (!_floors[i].IsReal) _floors[i] = default;
+            for (var i = 0; i < MostSparks; i++) if (!_sparks[i].IsReal) _sparks[i] = default;
         }
 
         /// <summary>The light on whoever was hit goes at once.</summary>

@@ -192,6 +192,8 @@ namespace Game.Motion.Tests
                     if (picture % 100 == 10) fight.Press(new BattleInput(0, 0, fight.Figures[0].Unit.Slot, Scene.Tapped[picture / 100 % 4].Tap));
                     fight.Pass(1f / 60);
                     var shot = bodies.Of(0)!.Value;
+                    // What hangs on her, her bar, her name and her numbers, is where she is seen and not in her own row.
+                    Assert.AreEqual(shot.Ground, fight.PlaceSeen(layout, fight.Figures[0]).FeetY, 1.5f, $"slot {slot}, picture {picture}: what hangs on her");
                     if ((show.Of(0)?.Target ?? -1) != aimed) (aimed, since) = (show.Of(0)?.Target ?? -1, picture);
                     // Beside him already, and not on his line yet: there she would stand on his shield.
                     if (show.Of(0) is { Target: >= 0, IsFinished: false } comes && comes.Sheet.Ability != null && comes.Seconds < comes.Sheet.Tail - .03 && fight.Figures[comes.Target] is { Kind: not null } before && shot.Y > shot.Ground - 20)
