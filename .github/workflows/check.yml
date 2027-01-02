@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false # so that one run shows everything that is red
       matrix:
-        part: [rules, config, tools, balance, art, client-1, client-2, client-3, client-4, client-5, client-6, client-7, client-8, client-9, server-1, server-2, server-3, server-4, server-5, server-6, server-7, server-8]
+        part: [rules, config, tools, balance, art, client-1, client-2, client-3, client-4, client-5, client-6, client-7, client-8, client-9, client-10, server-1, server-2, server-3, server-4, server-5, server-6, server-7, server-8]
     name: part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
