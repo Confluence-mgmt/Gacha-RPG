@@ -19,7 +19,7 @@ namespace Game.Impact.Tests
         private const int Teams = 48, InOne = 12;
 
         /// <summary>Two heaviest blows are two for the eye. Two in one tick are one.</summary>
-        private const double Apart = .25;
+        private const double Apart = .31;
 
         /// <summary>In seconds, and the ticks of the mean: decided for the plain and the third level, and of the second one as long as it was before T-264.</summary>
         private static (double Seconds, int Ticks) Most(ActionSlot level, int speed) => (level, speed) switch
@@ -37,13 +37,14 @@ namespace Game.Impact.Tests
         {
             var dice = new Random(264);
             var teams = Enumerable.Range(0, Teams).Select(_ => Ten.OrderBy(x => dice.Next()).Take(4).ToArray()).ToArray();
-            var (most, longest, who, ticks, nameless) = (Most(level, speed), 0.0, "", 0, 0);
+            var (most, longest, who, ticks, nameless, near, gaps) = (Most(level, speed), 0.0, "", 0, 0, 0, 0);
             for (var n = part * InOne; n < (part + 1) * InOne; n++)
             {
                 var chain = Play(level, speed, n, teams[n]);
                 var what = $"{string.Join(",", teams[n])}, team {n}";
                 if (chain.Seconds > longest) (longest, who) = (chain.Seconds, what);
                 ticks += chain.Ticks;
+                (near, gaps) = (near + chain.Gaps.Count(g => g < (speed == 1 ? 12 : 16)), gaps + chain.Gaps.Count);
                 nameless += chain.Shown.Count(s => s == 0);
                 for (var i = 0; i < 4; i++) Assert.That(chain.Blows[i], Is.EqualTo(chain.HitsOf[i]), $"{what}: blows of {teams[n][i]}");
                 Assert.That(chain.Shown.Max(), Is.LessThanOrEqualTo(1), $"{what}: how often a cut-in comes");
@@ -54,6 +55,8 @@ namespace Game.Impact.Tests
             }
             TestContext.Out.WriteLine($"LENGTH {level} {speed}x: {longest:0.00} s at most, {who}; {ticks / (float)InOne:0} ticks; {nameless} of {InOne * 4} without a cut-in");
             Assert.That(longest, Is.LessThanOrEqualTo(most.Seconds), who);
+            // The sim alone, without what a hit holds: a third of a second at 1x and half of it more at 2x. Now and then one is nearer, for how long somebody walks is only reckoned in advance.
+            Assert.That(near, Is.LessThanOrEqualTo(gaps / 8), $"of {gaps} heaviest blows that fall nearer to the one before");
             Assert.That(ticks / (float)InOne, Is.LessThanOrEqualTo(most.Ticks), "ticks, and in each of them the enemy strikes");
             // In the light of the seconds before there is now and then no room for one: then he has his name alone.
             Assert.That(nameless, Is.LessThanOrEqualTo(1));
@@ -62,6 +65,7 @@ namespace Game.Impact.Tests
         private sealed class Chain
         {
             public double Seconds, Heaviest = double.PositiveInfinity;
+            public readonly List<int> Gaps = new();
             public int Ticks, Plain;
             public float Faster;
             public string OfAnother = "";
@@ -88,6 +92,7 @@ namespace Game.Impact.Tests
                     chain.Blows[e.Source]++;
                     (chain.Seconds, chain.Ticks) = (stage.Now - start, (int)(stage.Fight.State.Tick - tick));
                     if (Climax.HitOf(action) != e.HitIndex) continue;
+                    if (heavy >= 0) chain.Gaps.Add((int)(stage.Fight.State.Tick - heavyTick));
                     if (heavy >= 0 && heavyTick != stage.Fight.State.Tick) chain.Heaviest = Math.Min(chain.Heaviest, stage.Now - heavy);
                     (heavy, heavyTick) = (stage.Now, stage.Fight.State.Tick);
                     struck.Add(e.Source);
