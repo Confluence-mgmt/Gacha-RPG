@@ -440,7 +440,7 @@ namespace Game.BattleOverlay.Tests
             Assert.IsFalse(GaugeFrame.Pieces.Any(p => Desk.Look.Slice(p) > 0), "a sheet knows no slices");
         }
 
-        /// <summary>Whatever the config lets somebody wear has a picture. A worn or polished one is the same thing.</summary>
+        /// <summary>Whatever the config lets somebody wear has a picture of its own: an old one, a polished one and the best are three things (ruling R120).</summary>
         [Test]
         public void EveryItemHasItsPicture()
         {
@@ -452,7 +452,7 @@ namespace Game.BattleOverlay.Tests
                 Assert.IsTrue(File.Exists(FileOf(picture)) && File.Exists(FileOf(picture + "_cut")), item.Id + " needs " + picture);
                 pictures.Add(picture);
             }
-            Assert.AreEqual(Fights.Config.Tables.EquipmentTable.All.Count(e => !e.Id.Contains("worn_") && !e.Id.Contains("polished_")), pictures.Count, "each thing its own");
+            Assert.AreEqual(Fights.Config.Tables.EquipmentTable.All.Count, pictures.Count, "each thing its own");
         }
 
         /// <summary>Whoever looks for the small pieces right after the start finds none, in Unity too: OverlaySceneTests waits for this moment.</summary>

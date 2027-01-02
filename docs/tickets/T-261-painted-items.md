@@ -113,6 +113,29 @@ Before and after at 144 and 48: `docs/pictures/T-261/3-sheet-1-before-and-after.
 
 **Left to see:** somebody who sees red and green alike has the badge alone, and flame and drop are close in form. Yellow crown on yellow stones is the weakest pair. Sign and cross still look a little laid on. The seal on the choir sheet has a made-up mark in it that looks like a letter when enlarged.
 
-**Old, plain and polished** get pictures of their own in a pull request of its own, after the paintings: it is made out of them, and it changes the names the fight, the menus and some ten tests share.
+**Old, plain and polished (a pull request of its own, no money):** 17 things had 7 pictures, now each has its own. `into_app.py` makes them out of the same paintings, and of vial and horn:
+
+| | How it looks |
+|---|---|
+| Old, 3 stars | The color has faded, rust or dirt in clouds, scratches. No light |
+| Polished, 4 stars | Silver where the best is gold, a glint, a faint silver light. The storm is blue, the medicine rose |
+| Best, 5 stars (mirror and hammer too) | Gold, in a golden light |
+
+`docs/pictures/T-261/5-old-polished-best.jpg`: old, polished, best from top to bottom, at 240, 96 and 48.
+
+| Judges and measure at 48 | What was done |
+|---|---|
+| Polished and best differ by the light alone, "seen alone I could not say" | Silver against gold |
+| Vial and storm glass still a risk alone | What is in the glass has another color |
+| Both spears have a steel head, the likeliest mix-up | The best has a golden head |
+| Old and polished spear 6.8 apart, horn 11.0, the limit is 12 | The old head is rusty all over, and the polished ones got the faint silver light. Now the closest pair of the three is 12.2, polished and best spear |
+| The gold light inside the strap of the horn: "looks like leftover background" | No light in a closed hole |
+| The dull globe and vial look switched off, not old | Cracks in the glass; "pasted on" at first, now fainter where the glass is dark |
+
+The last judge put all five groups into the right order. Seen **alone** at 48, rose and red vial are still the likeliest mix-up (35 %), then the spears and the old and best horn (20 %). Not judged again: the fainter cracks.
+
+**Memory:** twenty more pictures took 3.10 of the 3.00 MB that the fight may (`CardTests`). The limit stays: the ones for the buttons are 408 instead of 448 wide, on a button of 224.
+
+The app asks for the picture by the whole id (`Things.Plainly`, `FightWords.PictureOf`) and no longer strips "worn" and "polished". `Preview~/cards.mjs` no longer draws items: it would have written over the painted ones. A test reads the state out of the light around each picture, and finds old and polished swapped in the script.
 
 Before and after, at 300, 96 and 48: `docs/pictures/T-261/4-before-and-after.jpg`. The start: `docs/pictures/T-261/1-now.jpg` (at 140, 96 and 48, horn and vial first), `2-guides.jpg` (by `art-src/items/guide.py`, free).
