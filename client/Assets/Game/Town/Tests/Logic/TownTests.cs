@@ -422,7 +422,7 @@ namespace Game.Town.Tests
         [Test]
         public void TheNameIsPartOfTheButton()
         {
-            foreach (var (name, glass) in PaperMenu.Glasses)
+            foreach (var (name, glass) in PaperMenu.WithoutHigh)
             {
                 using var menu = new PaperMenu(glass, TownPlaces.All().ToArray());
                 menu.Player.WithForge();

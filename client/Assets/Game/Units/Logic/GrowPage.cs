@@ -17,6 +17,8 @@ namespace Game.Units
     /// </summary>
     public abstract class GrowPage : MenuPage
     {
+        public override bool HasScene => true;
+
         /// <summary>
         /// After the answer, in milliseconds: the material flies to the figure, which lights up once; then the word, and while it stands there the bar runs through the levels and every number counts up to what it
         /// is now, with the gain beside it. All of it in less than 2.5 s (the recording takes 9), and a tap ends it. What the figure says stays a little longer and holds nobody up.

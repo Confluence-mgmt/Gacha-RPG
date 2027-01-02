@@ -23,7 +23,7 @@ namespace Game.Equip.Tests
         };
 
         private static MenuPlace[] Places() => UnitPlaces.All().Concat(EquipPlaces.All())
-            .Concat(new[] { "Shop", "Summon", "Menu", "Items" }.Select(t => new MenuPlace(t, _ => { }))).ToArray();
+            .Concat(new[] { "Shop", "Summon", "Menu", "Items", "Missions" }.Select(t => new MenuPlace(t, _ => { }))).ToArray();
 
         [Test]
         public void TheColumnsStandAsInTheTable()

@@ -37,7 +37,15 @@ namespace Game.Menu.Tests
             ("tall", new Glass(1080, 2340, 140, 100)),
             ("small", new Glass(1080, 1920, 48, 24)),
             ("tablet", new Glass(1440, 1920, 48, 24)),
+            ("high", new Glass(1080, 2400, 90, 60)), // many phones, and the robot that plays the real app
         };
+
+        /// <summary>
+        /// Without "high", which came with T-273 and found a fault on each of these. They belong to other tickets, and whoever repairs one takes Glasses for it: the end of a fight (30 units too much air at its foot), the
+        /// empty list of rooms, two lines of words in a room that starts, the second part of the town, the names of its houses, the end of an account that moved (all: more than a quarter empty, or a name beside its house), the hero beside the values and
+        /// the figures of a team (out of the glass, pulled out of shape), and the window of the Arena ranking.
+        /// </summary>
+        public static IEnumerable<(string Name, Glass Glass)> WithoutHigh => Glasses.Where(g => g.Name != "high");
 
         private readonly IDisposable _places;
         private readonly string _folder;

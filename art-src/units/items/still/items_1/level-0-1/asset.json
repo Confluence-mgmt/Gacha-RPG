@@ -1,0 +1,80 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "items",
+  "name": "items_1",
+  "trial": "items",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "4edfe87f12d09b2852a6f7cf4b9fbdcee48025db7bfe8cde8f4ab1724b485252",
+    "bytes": 4592319
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "fa4ec75ceeebc113851b0e75c6ff1d5131c37a55b39db155e0cdecd0c40a243d"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/edit-image",
+  "prompt": "A sheet of twelve separate painted things for a fantasy role playing game, in three rows of four, equally large, none touches another. The first picture is only the plan: keep each thing, its place, its size and its direction, but none of its flat color, its thick simple line or its plain surface. Paint each one anew. The second picture is the measure for the hand: the same brush, the same dark contour, the same rich color, deep violet shadows and glossy light from above left, real material that one could touch. Take no thing from it. First row: a spear with a broad steel head, a leather binding and two red feathers on a worn wooden shaft; a ball of thick glass on a brass foot, with a violet storm and one bright bolt inside it; a leather pouch tied with a gold cord, with glittering gold dust spilling from its seam; a broken piece of plain gray rock with sharp edges and fine cracks. Second row: a square gold seal standing on its corner, with a small steel shield in its middle and two red silk bands below it; a gold hand mirror with one red stone at its rim, its silver glass broken into large pieces; a heavy steel hammer with two gold bands, a red stone and a wrapped wooden grip; three stacked bars of dark polished steel. Third row: a plump smooth gray seed with one small gray leaf at its top; a plain gray whetstone, a flat block with worn edges and nothing on it; a thick coil of light hemp rope with clear twisted strands; one cut gray crystal. No letters, no numbers, no text, no boxes, no people. The background and every opening are one perfectly flat pure bright green (#00FF00), without shadow, gradient or reflection, and no green light falls on the things.",
+  "date": "2027-01-02T03:55:23Z",
+  "terms": {
+    "read_on": "2027-01-02",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/edit-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-02/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-02/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/edit-image",
+        "copy": "artifacts/art/terms/2027-01-02/model-aa4727214d92.json",
+        "sha256": "aa4727214d927cff83e677ca5df90a61cb55c46e0e7b03d61817b3afcc8cb761"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "4:3"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/items/still/plan_items_1/plan_items_1.png",
+      "sha256": "6d64943c94344c123053ff297ff6deeed3e6a3832a5ac7019e244945231647da"
+    },
+    {
+      "path": "art-src/units/menu/still/signs_3/level-0-1/generated.png",
+      "sha256": "b8055dbab10887ae6b6558c52e90d2c6e67a3e4fe01b5bf0ea6612828d7a6b37"
+    }
+  ],
+  "request_id": "01a2d489-b7f2-73c2-a9fa-c1d0f18e7fd9",
+  "reservation": "32d4b621d399415fb5715a7e5d37e407",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

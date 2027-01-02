@@ -1,0 +1,43 @@
+{
+  "schema": "asset.v1",
+  "unit": "sounds",
+  "kind": "sound",
+  "cue": "giant_boss_upper",
+  "file": {
+    "name": "generated.wav",
+    "sha256": "0213a0494443f75d355e232d437fa9407d4681cd66b92585d988418d326098b6",
+    "bytes": 23930998,
+    "channels": 2,
+    "rate": 48000,
+    "bits": 16,
+    "seconds": 124.6
+  },
+  "provider": "fal.ai",
+  "model": "google/lyria-4",
+  "maker": "Lyria 4",
+  "sent": {
+    "prompt": "Compose a 124-second instrumental upper layer for an orchestral boss battle at 175 BPM in C minor, 4/4. Wordless low and high choir in short stabs, french horns holding long notes, taiko and war drums doubling the beat. Full strength from the first bar to the last: no intro, no ending, no fade, so that it can loop. No melody in front, no bells, no cymbal swells, no spoken or sung words.",
+    "output_format": "wav"
+  },
+  "bought_on": "2027-01-02T03:40:04Z",
+  "licence": [
+    {
+      "page": "https://cloud.google.com/terms/service-terms",
+      "of": "(Last modified December 20, 2026)",
+      "says": "Google does not assert any ownership rights in any new intellectual property created in the Generated Output."
+    },
+    {
+      "page": "https://ai.google.dev/gemini-api/terms",
+      "of": "Effective March 23, 2026",
+      "says": "Google won't claim ownership over that content."
+    }
+  ],
+  "reservation": "d442788df3194317bc2a76b3e71ece16",
+  "cost": {
+    "usd": 0.1,
+    "state": "list_price"
+  },
+  "trial": "T-277",
+  "about": "Made by a model, for the trial of T-277. Not in the app",
+  "seed": null
+}

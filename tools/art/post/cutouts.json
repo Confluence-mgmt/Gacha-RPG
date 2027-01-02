@@ -1206,14 +1206,35 @@
   "Art/Banners/Resources/Looks/Plain/Pictures/card_siege.png": {
    "sha256": "b8028f3352d8709f8abe6a454dc76bc2bc0beb283ffac0d33448358609d64558"
   },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_cloud.png": {
+   "sha256": "2b6f70e6a2b57308d96d1455ec35fd6e0d32968d4c181c7a7bff0e29ec811183",
+   "edge": 0.022,
+   "rings": 0.027,
+   "halo": 0.0
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_equip.png": {
+   "sha256": "246edb9ff4721411b867f66f63dffac513f8d7c19787449c29e27f3dc9a4f2ad"
+  },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_fade.png": {
    "sha256": "24cead05a6bc9378f361b5cff81599a3fdffe2f1d0a7e3f6c131bdc75548620d",
    "edge": 0.885,
    "rings": 0.0,
    "halo": 0.0
   },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_people.png": {
+   "sha256": "19b48beb63e3b706caa876dcbf315927407d26723b7e0565565dd25c3f058124"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_quests.png": {
+   "sha256": "cee720fc3d382fa4c968d3f24f061912a6dbf49cf98dbccdfbdcadddbbb41d42"
+  },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_quiet.png": {
    "sha256": "5c6ab3914cf448ae30abb3f5c40736af6d5123fd830381f1632d773e33f7197a"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_shop.png": {
+   "sha256": "2d581c85bbbb5088241c002fc10d75dc0b69ddf10a5436d5316fc1302f620a62"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_units.png": {
+   "sha256": "be269f13056989e128114af2ae486005fd04f084a02a03e04a24757b5943d13c"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/home_console.png": {
    "sha256": "05353ee32e006bfb0e7601e23d4ae1464edf43823f235162f97e07d4a42f3dd9",

@@ -43,6 +43,13 @@ class Items(World):
         self.assertEqual(set(every), set(rules["along"]))
         for path, sha in rules["along"].items(): self.assertEqual(json.loads((PROJECT / path).with_name("asset.json").read_text())["file"]["sha256"], sha)
 
+    def test_what_stands_as_passed_was_bought(self):
+        """In our real project: the fingerprint is in the ledger, as a sheet that came."""
+        rows = [json.loads(line) for line in (PROJECT / "art-src/units/items/ledger.jsonl").read_text().splitlines()]; place = {r["id"]: r["jobDir"] for r in rows if "jobDir" in r}
+        came = {(place[r["id"]].split("/")[1].removesuffix("_second"), r["sha256"]) for r in rows if r.get("status") == "done" and r.get("sha256")}
+        for sheet, sha in json.loads((JOBS / "north_star.json").read_text())["items"]["passed"].items():
+            if sha: self.assertIn((sheet, sha), came)
+
     def test_each_way_goes_through(self):
         about = self.run_job(self.thing())[1]; self.assertEqual(about["ledger_status"], "done")
         self.assertEqual(self.run_job(self.thing("one_seal"))[1]["ledger_status"], "done")

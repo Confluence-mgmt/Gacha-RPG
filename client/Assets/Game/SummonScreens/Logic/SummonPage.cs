@@ -29,6 +29,7 @@ namespace Game.SummonScreens
         public SummonPage(PullMemory memory) => _memory = memory;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
+        public override float MostStretch => 1; // it uses the room itself
         public override string? Ground => BrightGround;
         public override Track? Music => Track.Summon;
 
