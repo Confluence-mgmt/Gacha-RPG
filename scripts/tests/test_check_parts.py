@@ -109,7 +109,8 @@ class CheckParts(unittest.TestCase):
         for step, own in self.cut.items():
             named = [self.filters(step, part).split("|") for part in own[:-1]]
             every = [one for part in named for one in part]
-            self.assertEqual(len(every), len(set(every)), "a folder is in two parts")
+            twice = [f"{one.split('~')[1]} in {' and '.join(part for part, mine in zip(own, named) if one in mine)}" for one in sorted(set(every)) if every.count(one) > 1]
+            self.assertFalse(twice, f"named twice: {'; '.join(twice)}. Two branches that each move a class bring this, and git joins them without a word. Take it out of one part")
             self.assertTrue(all(re.fullmatch(r"FullyQualifiedName~[\w.]+\.", one) for one in every), every)
             self.assertEqual(sorted(one.replace("~", "!~") for one in every), sorted(self.filters(step, own[-1]).split("&")))
             self.assertEqual("", self.filters(step, "all"))
@@ -126,7 +127,7 @@ class CheckParts(unittest.TestCase):
             new |= {name[:-1] + "More." for name in projects[step]} | {re.sub(r"(\w+)\.$", r"More\1.", name) for name in projects[step]}
             filters = {part: self.filters(step, part) for part in own}
             for name in sorted(projects[step] | new):
-                self.assertEqual(1, sum(picks(only, name + "Method") for only in filters.values()), f"{name} runs in none of the parts, or in two")
+                self.assertEqual(1, len(found := [part for part, only in filters.items() if picks(only, name + "Method")]), f"{name} runs in {' and '.join(found) or 'no part'}")
             for only in filters.values():
                 self.assertTrue(any(picks(only, name) for name in projects[step]), "a part without a test: " + only)
             for name in re.findall(r"[^!]~([\w.]+)", "|".join(filters.values())):

@@ -9,7 +9,7 @@ first= second= third= sixth= seventh= eighth= ninth= tenth= eleventh= pictures= 
 # See the list of the slowest classes at the end of a run. Move a class when a part takes too long.
 # HandOverListTests, LargeTextTests, PlacesTests and ShapeTests share the pages that they walk through: keep them in one part. A class that nobody names runs in client-4.
 # Never a whole "Game.Client.Tests.": NUnit holds a filter against the name of the .dll too, so it would mean every test.
-for class in LicenceTests PublicLogTests UnityTestsScriptTests; do # they wait for programs
+for class in LicenceTests PublicLogTests StageFlashTests UnityTestsScriptTests; do # they wait for programs, and the flashes are computed meanwhile
   first+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
 for class in EffectsTests ImpactTests LightLimitsTests ScreenshotTests; do # they play whole fights
@@ -33,7 +33,7 @@ done
 for folder in ArenaScreens Audio Equip FirstSession FramePlayer MoneyShop Motion PlayerNameScreen RaidScreens Results Resume RoomScreens SummonScreens; do
   ninth+="|FullyQualifiedName~Game.$folder.Tests." rest+="&FullyQualifiedName!~Game.$folder.Tests."
 done
-for class in Client.Tests.StageFlashTests Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.SwipeTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
+for class in Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.SkyTests Impact.Tests.SwipeTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
   tenth+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
 done
 for class in CastingTests ChainLengthTests CutInTests LastBattleTests StagingTests TallGlassTests; do # whole fights, side by side: two thirds of what client-4 took when it was cut off at its 15 minutes, 2 January 2027 (T-264)
