@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-02T08:58Z | Next ticket number
+Heartbeat: 2027-01-02T09:21Z | T-280 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the state, the order of work, the reasons and the traps (29 December).
-- 233 of 265 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
+- 234 of 266 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests. What is approved goes into main first. Art: R115, R116; the frame is R89.
 - Cap for one run: 60 merged tickets or 300 turns
 
@@ -30,7 +30,7 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 | T-262 a look of her own for Veska | 446 and 447 merged: three looks painted, .18 dollars. The person has the picture and chooses; nothing goes into the app before | builder gVR7Z6FKAjMAi2uBk |
 | T-276 the summon page, and the check | 441 merged: part client-10. Step two: the slow tests quicker, then config; goal every part under 8 minutes | builder khxY5ohN8unKfU4EU |
 | T-279 tall phones | merged (440). Left: two paths of the mail count without a test (kiRa) | nobody |
-| T-280 quiet pages | 444 refused once: forge and missions pictures cut on tall phones | builder i4LYkg6YRkL26ujSb, review konH5 |
+| T-280 quiet pages | merged (444). Left: the page with one guild found is a third empty | nobody |
 | T-277 trial of paid sounds | merged (432). The film is with the person; no answer yet. Before a sound goes in: a clear written sentence on the rights (BORROWED.md) | nobody |
 | T-282 surfaces that shine | "bolder" chosen on 2 January against the reference, with depth, more colors, element colors, larger medals; three pages again, then all | builder j6FBox3xHMFWQEFbV |
 | T-145 (344), T-231 (346), T-232 (354) | finished, no review yet, do not merge before the slice passes | nobody |
