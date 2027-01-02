@@ -3,7 +3,7 @@
  "main": "(https://github\\.com/|git@github\\.com:|ssh://git@github\\.com/)Confluence-mgmt/Gacha-RPG(\\.git)?",
  "main_why": "The project whose main says yes, at github.com and nowhere else. A cloud session reaches it through its proxy settings, the address stays the same. GitHub's API is asked for the same commit.",
  "own_way": ["still"],
- "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty from R97 to R116, which opens \"still\" for sheets of pixel drawings alone: sheets.py holds what stands under \"sheets\", showcases.py the two pictures under \"showcases\" (T-263), items.py the twenty things under \"items\" (T-261), and looks.py the three looks under \"looks\" (T-262). A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
+ "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty from R97 to R116, which opens \"still\" for sheets of pixel drawings alone: sheets.py holds what stands under \"sheets\", showcases.py the two pictures under \"showcases\" (T-263), items.py the twenty things under \"items\" (T-261), looks.py the three looks under \"looks\" (T-262), and places.py the six layers under \"places\" (T-285). A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
  "sheets": {
   "ruling": "R116",
   "about": "What is bought by docs/MOTION.md and not by the north star. A unit that is in no purse buys nothing here. All units of a purse share its sum. Counted is what went through this door, not the older stills of the same unit.",
@@ -50,6 +50,21 @@
    "first": {"model": "blackforestlabs/flux-3.1/text-to-image", "size": "2K", "shape": "4:3", "tries": 3},
    "second": {"model": "bytedance/seedream/v5.5/text-to-image", "size": "2K", "shape": "auto", "tries": 3}
   }
+ },
+ "places": {
+  "ruling": "R125",
+  "about": "T-285. The one opening for places of fights by the kind \"still\": the six layers of chapter 1 in words.json, out of this sum. places.py holds it and makes every prompt out of that file; no picture goes along. New words: a new fingerprint here, reviewed. Chapters 2 and 3 are a change of their own, after two blind judges.",
+  "unit": "places",
+  "usd": 1,
+  "closed": null,
+  "words": {"file": "art-src/places/words.json", "sha256": "612dd68c7aec624f156226b32026032fbb90e1682372a07f09d8964a3c7cfc20"},
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "size": "2K",
+  "shapes": {"sky_1": "3:4", "floor_1": "5:4", "*": "4:3"},
+  "tries": 3,
+  "first": ["sky_1", "floor_1", "camp"],
+  "passed": null,
+  "passed_why": "The fingerprint of the camp that stood behind a real fight with our heroes and the new enemies, each told apart from it at once. Without it the three other places are refused."
  },
  "items": {
   "ruling": "R123",
@@ -117,7 +132,7 @@
    "art-src/units/items/still/plan_whetstone/plan_whetstone.png": "8214eb644468cbf60ca17eab00cdeee42ad03ca6525dc24a3c1285e748d413be"
   }
  },
- "things": ["menu", "effects", "items"],
+ "things": ["menu", "effects", "items", "places"],
  "units_why": "Whether a picture shows a figure is told by its unit, not by a word in the job. Whatever matches figures needs brief, mannequin and yes; a thing is looked at for people afterwards (README).",
  "steps": {
   "arts": {"called": "Arts", "showcase": true},

@@ -8,11 +8,11 @@
 
 **Borrows:** The three layers, sizes and the cutting tool of T-214 (`client/Assets/Art/Places/Paint~/places.py`), the painted places of the pages before a fight
 
-**Owns:** `client/Assets/Art/Places/`, `client/Assets/Game/BattleView/Logic/Places.cs`, `client/Assets/Game/BattleView/Tests/Logic/PlacesTests.cs`, `art-src/places/`, `docs/pictures/T-285/`
+**Owns:** `client/Assets/Art/Places/`, `client/Assets/Game/BattleView/Logic/Places.cs`, `client/Assets/Game/BattleView/Tests/Logic/PlacesTests.cs`, `art-src/places/`, `docs/pictures/T-285/`, the part "places" of `tools/art/jobs/north_star.json`, `tools/art/jobs/artjobs/places.py`, `tools/art/jobs/tests/test_places.py`
 
 **Stays out of:** `config/stages.json`, `client/Assets/Game/Impact/`, `client/Assets/Game/BattleView/Logic/LightGate.cs`
 
-**Blocked by:** T-264
+**Blocked by:** T-262, T-264
 
 **Done when:**
 1. A list first: which places the story and the pages promise, how many we need at least, which a repaint of ours can give. Chapter 1 first: about four places for ten stages; then chapters 2 and 3
@@ -22,8 +22,9 @@
 5. No border, no repeated piece, no writing, no person in the picture (R120)
 6. Two blind judges: a finished game, 7 or more, and not the same place twice
 7. Memory and loading within today's limits: one place loaded at a time
+8. The tool buys exactly the layers listed, within its sum and its tries, and refuses everything beside them -> `test_places.py`
 
-**Must-hold:** 2, 3, 5
+**Must-hold:** 2, 3, 5, 8. No purchase before the words and the door are on main
 
 **Notes:** Found by the robot in the seventh build: two places for the whole game, day and dusk. Only chapter 1 is bought first; the rest after it has passed the judges.
 
@@ -71,3 +72,5 @@ From the names and sentences of the stages (`strings`), the scenes (`story.en.js
 **To buy for chapter 1: six pictures**, at 2K with the painter of today's places (.06 each): one night sky with smoke and the glow of the fire for all four, four middle layers, one floor of trodden earth for the camp. That is .36; with two tries for each .72, of the 1 dollar of R125. Chapters 2 and 3 need about seven each (.42), for no floor of ours fits them.
 
 **The dark enemies.** Black hounds and dark red shields would vanish in a black city. So the fire stays at the sides and high up, and behind the fighters lies a calm band of lighter, smoky gray violet, with the floor a step lighter than they are.
+
+**The floor on a tall glass.** There the ground begins higher (repair of T-264), so the floor of the camp is painted with its far edge near the top, small even shapes and no lines into the depth: it can be stretched and moved without showing it. The sky carries an even band of haze around its horizon, so the middle layer may slide up or down before it.

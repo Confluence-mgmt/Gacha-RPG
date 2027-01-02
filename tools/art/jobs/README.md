@@ -1,7 +1,7 @@
 # Art jobs: one painted picture, by the north star
 
 **Bought are three things only:** a painted picture, as a job of the kind `paint`, by `docs/ART_NORTH_STAR.md`; and a sheet of pixel drawings or a shape of an element, as a job of the
-kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and the twenty items of T-261 ("Twenty painted items" below, ruling R123); and three looks of Veska to choose from ("Three looks" below, ruling R124). Until both were bought also two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121, closed). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
+kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and the twenty items of T-261 ("Twenty painted items" below, ruling R123); and three looks of Veska to choose from ("Three looks" below, ruling R124); and six layers for the places of chapter 1 ("Six layers" below, ruling R125). Until both were bought also two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121, closed). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
 alone, until a ruling opens it in `north_star.json` (`own_way`).
 
 A job file describes one picture or one action of one unit. The tool checks it, asks a seller (fal.ai or PixelLab) for one file,
@@ -235,6 +235,18 @@ R124, the one opening for proposals: the three looks of Veska in `art-src/looks/
 | The same with `_second` | Seedream 5.5 from words alone, 2K, three tries each |
 
 **The tool cannot tell** whether somebody looked before the next one is bought.
+
+## Six layers for the places of chapter 1 (T-285)
+
+R125, the one opening for places of fights: the six layers in `art-src/places/words.json`, unit `places`. `art-src/places/job.py <name> <job.json>` writes each job; a job has nothing to choose, and no picture goes along.
+
+| Held by the tool (`artjobs/places.py`, numbers in `north_star.json`, "places") | |
+|---|---|
+| **Sum** | 1 dollar for all. Everything that was ever sent for `places` counts, whatever it is called |
+| `sky_1`, `floor_1`, `camp` | Flux 3.1 from words alone, 2K, three tries each. They are the first place |
+| `gate`, `street`, `stairs` | The same, refused until the camp has its fingerprint under `passed`, on main |
+
+**The tool cannot tell** whether the first place stood behind a real fight, whether two blind judges saw it, and whether somebody looked before the next one is bought. The review asks for that. Chapters 2 and 3 are a change of their own.
 
 ## Twenty painted items (T-261)
 

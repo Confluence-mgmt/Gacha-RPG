@@ -1,0 +1,39 @@
+{
+ "about": "T-285, chapter 1: six layers for the places of the fights. By hand. Fixed by its fingerprint in tools/art/jobs/north_star.json, \"places\": new words need a review. The hand is that of the two places we have (field_a_far2, field_a_mid2, field_a_ground). No game, no artist, no character is named, and no picture goes along.",
+ "hand": "Background layer for a side view battle in a fantasy game on a phone. Polished anime background art, crisp confident brushwork, rich color, strong light and deep shadow.",
+ "world": "A great walled city of soot black stone on the night it is taken, midnight, lit by its own fire: burning orange, soot black, a little gold, smoke of gray violet.",
+ "layers": {
+  "sky_1": {
+   "for": "the far layer of all four",
+   "text": "Only sky and distance, no ground in front. A night sky over a burning city: high columns of smoke, gray violet and soft, drift slowly to the left; between them deep blue black and a few stars. Low on the horizon, in the middle of the picture height, a wide even glow of orange fire with the small dark outline of far roofs and towers before it. Around the horizon the smoke is pale, calm and even, without hard shapes: a light band over the whole width. The lower half is only smooth gray violet haze.",
+   "cut": ""
+  },
+  "floor_1": {
+   "for": "the ground layer of the camp; the other three stand on field_a_ground in other light",
+   "text": "Only the ground of a siege camp, seen from the side and a little from above, wide and empty: trodden gray brown earth, ash and flat worn stones, a few shallow cart tracks that run from left to right, little broken straw. Even and calm, small shapes everywhere of the same size from the far edge to the near edge, no large stone, no lines that run into the depth. Soft orange light from behind, the near edge a little darker.",
+   "cut": "The ground fills the lower six sevenths of the picture, its far edge is one straight horizontal line across the whole width, above it only one perfectly flat pure bright green (#00FF00)."
+  },
+  "camp": {
+   "for": "stages 1 to 3",
+   "text": "The edge of a siege camp at the foot of a city wall, seen from the side. At the far left big canvas tents, patched and sooty, with a wooden siege tower behind them; at the far right a heavy catapult and a stack of long ladders that lean on a broken piece of wall. A small camp fire at each end. Between them, over the whole middle, the low dark line of the city wall far away, with small flames behind its battlements.",
+   "cut": "open"
+  },
+  "gate": {
+   "for": "stages 4 and 5",
+   "text": "A gigantic city gate that has been broken, seen from straight ahead. At the far left and at the far right stands one half of it: a mighty square tower of black stone that goes out of the picture at the top, with the torn iron bound half of a wooden gate still hanging on it, its edges burning. Fallen blocks and splintered beams at the feet of the towers. Between them, over the whole middle, only low rubble.",
+   "cut": "open"
+  },
+  "street": {
+   "for": "stages 6 to 8",
+   "text": "A street of a burning old city that widens into a market, seen from the side. At the far left a tall narrow house of black timber and plaster with an open door and fire in its upper windows; at the far right two market stalls with scorched striped awnings, sacks and baskets, and behind them a barricade of carts, doors and one big mill wheel. Between them, over the whole middle, only low roofs far away with small flames.",
+   "cut": "open"
+  },
+  "stairs": {
+   "for": "stages 9 and 10",
+   "text": "The foot of the wide stairs of a citadel, seen from straight ahead. At the far left and at the far right a massive square column of black stone with plain gold bands that goes out of the picture at the top, a long crimson cloth hanging on each, and an iron bowl of fire before it. Between them, over the whole width of the middle, a few broad low steps of dark stone that end at one third of the picture height.",
+   "cut": "open"
+  }
+ },
+ "open": "The large things stand only in the outer quarter at each side. The middle half is low and open, for the fighters stand before it. Everything stands on one straight horizontal line at the lower edge. The sky and every gap are cut out: they are one perfectly flat pure bright green (#00FF00).",
+ "end": "No people, no animals, no statues, no banners with signs, no letters, no writing, no logo, no frame, no border."
+}
