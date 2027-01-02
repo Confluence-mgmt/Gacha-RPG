@@ -76,4 +76,4 @@ With test gifts (5,000 crystals, not bought) I summoned eleven times in The Open
 
 ## Not done
 
-Lost taps on Home: my row of 20 taps on "Continue" is worth nothing, because the card "Now open for you" lay over it for 18 of them. The three that reached Home all worked. To be done again in the next build, which has 448.
+Lost taps on Home: my row of 20 taps on "Continue" is worth nothing, because the card "Now open for you" lay over it for 17 of them, and one met another page. The two that reached Home worked, and one more after them. To be done again in the next build, which has 448.
