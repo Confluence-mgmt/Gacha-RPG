@@ -12,7 +12,7 @@
 
 **Stays out of:** `RoomScreens/`, `TownPage`, `TeamStrip`, `PersonalDataPage`, `UnitPage`, `ResultPage` (T-279), rules, server
 
-**Blocked by:** T-245, T-273
+**Blocked by:** T-245, T-273, T-279
 
 **Done when:**
 1. The button that pays is dull as long as it does not hear: in the show, and for half a second after each tap of a quick series. What is dull never pays, and what is gold pays at the first tap; on a slow line it stays gold until the answer is there, and a second tap in between pays nothing more -> `GrowScreenTests.TheButtonShowsThatItRests`, `GrowScreenTests.TheButtonIsGoldAgainByItself`, `GrowScreenTests.ASeriesOfTapsPaysOnce`
