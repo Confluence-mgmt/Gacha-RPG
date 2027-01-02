@@ -1,8 +1,11 @@
 # The seventh build, 2 January 2027: fifteen minutes from a fresh install
 
-Build `a6c67350` (robot run 53294181442), 1080x2400. Times are of the whole play. The rest of the double taps follows.
+Build `a6c67350` (robot run 53294181442), 1080x2400. Times are of the whole play. The robot reports GREEN: 24 min 44 s of play with sound, no fault in the log.
 
-**Nowhere stuck in 15 min 40 s.** Home after 6 min 9 s, then 1-4 to 1-9 with Auto at 1x, with the story read, a weapon enhanced and the missions claimed. All fights won. No exception in the app's log. Gold and crystals agree with the pages each time. [The walk as a list](walk.md).
+**Nowhere stuck in 15 min 40 s.** Home after 6 min 9 s, then 1-4 to 1-9 with Auto at 1x, with the story read, a weapon enhanced and the missions claimed. All fights won. No exception in the app's log. Gold and crystals agree with the pages each time. 
+
+- Films with sound: [first tap to Home](film-1-first-tap-to-home.mp4), [Home to 1-9](film-2-home-to-1-9.mp4), [the giant: two defeats and the victory](film-3-the-giant-defeat-and-victory.mp4).
+- [The walk as a list](walk.md): every tap, with page, what came and how long until the next one. [All taps](taps.txt), [the robot's report](report.txt).
 
 **The pale flash is gone.** A search through the whole film finds none; the same search found all six in the build before.
 
@@ -15,6 +18,12 @@ Build `a6c67350` (robot run 53294181442), 1080x2400. Times are of the whole play
 3. Small: the card "Enhance equipment: You have what the first one costs" leads to a page with two weapons in a sky and no word about what to do ([picture](03-enhance-page-without-a-word.jpg)). "Choose what you want to enhance" would be enough.
 
 Known and already in repair, seen again: one empty picture after a cut-in at 1x, three times (45.4, 437.2, 476.0). After the other cut-ins that my search pointed at, all were there at once; I looked at each of them.
+
+4. Small: in "Now open for you" the giant bosses have a pair of boots for their sign.
+
+## From the defeat to the victory
+
+Very good, and nothing to change ([pictures](05-the-way-from-defeat-to-victory.jpg)). By hand and without Auto the giant of 1-10 beat me twice at level 5 to 6. The page of the defeat says that there are books left and leads to them. One button shares them among the team, 5 to 11. "Continue" then says "Win books: The Practice Yard I", after that "Your books help first", 11 to 15, and only then 1-10 again. With Auto the giant falls in 1:07. From the second defeat to the victory: three minutes of play, and never a question what to do.
 
 ## Better than in the build before
 
@@ -38,3 +47,5 @@ Known and already in repair, seen again: one empty picture after a cut-in at 1x,
 The cause is in `Hands.Wish`: "The newest one counts: whoever taps again has changed his mind." That was right when an Arts went out at once. Now Arts wait for each other (`IsItsTurn`), after their painting, for up to some seconds. Whoever swipes all and goes on tapping cards, as one does in this kind of game, erases those that wait. The card does not even shake, for old and new wish have the same place. A way out: a tap for a skill never erases an Arts that has been called; the Arts goes first.
 
 The same fight at 2x, Auto off: **15 of 15 came**, each within 0.5 to 1.8 s, though the same taps went on. At 2x the wait is short, so a tap rarely falls into it. No pale flash and no empty picture after a cut-in in this fight.
+
+**Not done:** double taps on Gifts with a longer gap, on Summon and on Shop. My row did not close the gifts and ended there.

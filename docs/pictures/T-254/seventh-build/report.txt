@@ -1,0 +1,44 @@
+GREEN  1080x2400  walk8, with a mouse
+
+1483.7 s of the game in 5951 s, drawn by llvmpipe (LLVM 20.1.2, 256 bits)
+1483.73 s of pictures, 1483.73 s of sound
+clap at 0.00 s: the sound comes +5 ms after the picture
+clap at 1483.13 s: the sound comes -3 ms after the picture
+the game itself is heard in 1482.5 of 1482.5 s
+Film: film.mp4
+Pictures: pictures/, each tap: taps.txt, the app's log: app.log
+
+Faults in the log: 0
+
+What the kit tells of the pages: 31
+  Boot / AgeQuestion / start: no finger reaches "shade" of start: it is outside or under something
+  Battle / lesson / card: lesson  format  Dark/All: a scrim covers the whole canvas
+  Battle / lesson: lesson  format  Dark/Left: a scrim covers the whole canvas
+  Battle / lesson: no finger reaches "Dark/Left" of lesson: it is outside or under something
+  Battle / lesson: no finger reaches "Dark/Below" of lesson: it is outside or under something
+  Home / SessionPage / ScenePopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / ScenePopUp / corner / frame: SessionPage  format  nothing is left to check: no text, box or mark
+  Home / SessionPage / corner / frame: frame  format  elements is empty
+  Home / SessionPage / ForEverPopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / ChancesPopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / RevealPopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / MessagePopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / frame: frame  format  elements is empty
+  Home / HomePage / rewards / LoginPopUp / frame: rewards  format  nothing is left to check: no text, box or mark
+  Home / PreparePage / ScenePopUp / frame / plate: no finger reaches "Tabs/Home" of frame: it is outside or under something
+  Home / PreparePage / ScenePopUp / frame / plate: no finger reaches "Tabs/Units" of frame: it is outside or under something
+  Home / PreparePage / ScenePopUp / frame / plate: no finger reaches "Tabs/Equip" of frame: it is outside or under something
+  Home / PreparePage / ScenePopUp / frame / plate: no finger reaches "Tabs/Shop" of frame: it is outside or under something
+  Home / PreparePage / ScenePopUp / frame / plate: no finger reaches "Tabs/Summon" of frame: it is outside or under something
+  Home / PreparePage / ScenePopUp / frame / plate: no finger reaches "Tabs/Menu" of frame: it is outside or under something
+  Home / PreparePage / BreathPopUp / frame / plate: BreathPopUp  format  nothing is left to check: no text, box or mark after the scrim
+  Home / PreparePage / BreathPopUp / frame / plate: no finger reaches "Back" of PreparePage: it is outside or under something
+  Home / ResultPage / RankUpPopUp / frame: no finger reaches "Shade" of RankUpPopUp: it is outside or under something
+  Home / MissionsPage / rewards / frame / plate: rewards  format  nothing is left to check: no text, box or mark
+  Home / HomePage / GiftsPopUp / frame: no finger reaches "Shade" of GiftsPopUp: it is outside or under something
+  Home / EnhancePage / ShareBooksPopUp / frame / plate: no finger reaches "Tabs/Home" of frame: it is outside or under something
+  Home / EnhancePage / ShareBooksPopUp / frame / plate: no finger reaches "Tabs/Units" of frame: it is outside or under something
+  Home / EnhancePage / ShareBooksPopUp / frame / plate: no finger reaches "Tabs/Equip" of frame: it is outside or under something
+  Home / EnhancePage / ShareBooksPopUp / frame / plate: no finger reaches "Tabs/Shop" of frame: it is outside or under something
+  Home / EnhancePage / ShareBooksPopUp / frame / plate: no finger reaches "Tabs/Summon" of frame: it is outside or under something
+  Home / EnhancePage / ShareBooksPopUp / frame / plate: no finger reaches "Tabs/Menu" of frame: it is outside or under something
