@@ -1,0 +1,43 @@
+#if !UNITY_5_3_OR_NEWER // whole fights, which need nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
+using System;
+using System.Linq;
+using Game.BattleOverlay;
+using Game.Sim;
+using NUnit.Framework;
+
+namespace Game.Impact.Tests
+{
+    /// <summary>Four abilities asked for at once: how long the player waits until the last one has struck (T-264).</summary>
+    [Parallelizable(ParallelScope.Children)]
+    public sealed class ChainLengthTests
+    {
+        [Test]
+        public void FourAtOnce([Values(1, 2)] int speed, [Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values("", "u08,u15,u02,u14", "u03,u07,u08,u14")] string party)
+        {
+            var stage = new ArtsStage(place, 2, party: party.Length == 0 ? null : party.Split(','));
+            while (stage.Fight.Clock.Speed != speed) stage.Fight.Clock.NextSpeed();
+            for (var k = 0; k < 20; k++) stage.Next();
+            for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
+            var (blows, shared, last) = (new int[4], 0, 0.0);
+            stage.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < stage.Fight.Events.Count; i++)
+                    if (stage.Fight.Events[i] is { Type: BattleEventType.Hit, Source: < 4 } e && stage.Fight.Figures[e.Source].Unit.Config.ActionIn(ActionSlot.Arts)!.Id == e.ActionId)
+                    {
+                        blows[e.Source]++;
+                        last = stage.Now;
+                    }
+            };
+            var start = stage.Now;
+            for (var i = 0; i < 4; i++) stage.Flick(i);
+            for (var k = 0; k < 60 * 20; k++)
+            {
+                stage.Next();
+                var strike = stage.Fight.Figures.Take(4).Count(f => f.Unit.Action is { Phase: ActionPhase.Performing, Slot: ActionSlot.Arts } a && a.NextHit > 0 && Climax.LastLeft(stage.Fight, f.Unit) != null);
+                if (strike > 1) shared++;
+            }
+            TestContext.Out.WriteLine($"LENGTH {speed}x {place} {party}: {last - start:0.00} s until the last blow, {shared * ArtsStage.Picture:0.00} s in which two strike at once, blows {string.Join(" ", blows)}");
+        }
+    }
+}
+#endif

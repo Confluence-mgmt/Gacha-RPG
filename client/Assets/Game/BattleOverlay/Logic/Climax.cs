@@ -7,7 +7,7 @@ namespace Game.BattleOverlay
     /// <summary>When the heaviest blow of an Arts falls. It is the moment that the eye waits for, and two of them in one moment are none (T-258).</summary>
     public static class Climax
     {
-        /// <summary>In ticks, three tenths of a second and one more: so far apart two of them fall.</summary>
+        /// <summary>In ticks, three tenths of a second and one more: so long after the last blow of one Arts the first of the next one falls (T-264).</summary>
         public const int Apart = 10;
 
         /// <summary>Its hit with the most power, and of equals the last. -1: it strikes nobody.</summary>
@@ -33,6 +33,24 @@ namespace Game.BattleOverlay
             if (does.Phase == ActionPhase.None || does.Slot < ActionSlot.Arts || does.Slot > ActionSlot.SuperArts || unit.RunningAction is not { } action || HitOf(action) is not (>= 0 and var hit)) return null;
             if (does.Phase == ActionPhase.Approaching) return Walk(fight, unit, action) + action.Hits[hit].AtTick;
             return does.NextHit > hit ? (float?)null : action.Hits[hit].AtTick - (fight.State.Tick - does.StartTick);
+        }
+
+        /// <summary>In so many ticks his first blow falls, if he were to begin in the next one. Null: it strikes nobody.</summary>
+        public static float? First(Fight fight, UnitState unit, ActionSlot slot) =>
+            unit.Config.ActionIn(slot) is { Hits: { Length: > 0 } } action ? 1 + Walk(fight, unit, action) + action.Hits[0].AtTick : (float?)null;
+
+        /// <summary>In so many ticks the last one falls of the Arts that he would begin in the next one. Null: it strikes nobody.</summary>
+        public static float? LastOf(Fight fight, UnitState unit, ActionSlot slot) =>
+            unit.Config.ActionIn(slot) is { Hits: { Length: > 0 } } action ? 1 + Walk(fight, unit, action) + action.Hits[action.Hits.Length - 1].AtTick : (float?)null;
+
+        /// <summary>In so many ticks the last blow falls of the Arts that he works on. Null: he does not, or it has fallen.</summary>
+        public static float? LastLeft(Fight fight, UnitState unit)
+        {
+            var does = unit.Action;
+            if (does.Phase == ActionPhase.None || does.Slot < ActionSlot.Arts || does.Slot > ActionSlot.SuperArts || unit.RunningAction is not { } action || action.Hits.Length == 0) return null;
+            var last = action.Hits[action.Hits.Length - 1].AtTick;
+            if (does.Phase == ActionPhase.Approaching) return Walk(fight, unit, action) + last;
+            return does.NextHit >= action.Hits.Length ? (float?)null : last - (fight.State.Tick - does.StartTick);
         }
 
         /// <summary>How long he walks until he is near enough, as the sim will have him walk. The enemy may come towards him or go: it is an estimate.</summary>
