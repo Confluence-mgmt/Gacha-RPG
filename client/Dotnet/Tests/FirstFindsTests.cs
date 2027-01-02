@@ -45,7 +45,7 @@ namespace Game.Client.Tests
                     Assert.IsTrue(menu.Tap("Close"));
                     menu.Pass(1000);
                 }
-                Assert.IsTrue(menu.Tap("Missions"));
+                Assert.IsTrue(menu.Tap(menu.Has("Starter") ? "Starter" : "Missions"), m.Id); // the first steps have a page of their own
                 menu.Pass(1000);
                 Assert.IsTrue(menu.Tap("Go/" + m.Id), m.Id + " has no GO");
                 menu.Pass(1000);

@@ -329,6 +329,9 @@ namespace Game.SummonScreens
 
         // ---- the stage
 
+        /// <summary>There is a page with the abilities of a hero.</summary>
+        private bool Plays => _pages.Any(p => p is MovesPage);
+
         private IEnumerable<Element> Stage()
         {
             var way = _walks is { } since ? Desk.Look.Ease("arrive").At(since / Desk.Look.Time("open")) : 1;
@@ -349,7 +352,7 @@ namespace Game.SummonScreens
             yield return Make.Part(slot + "Ground", "art", "tall", aside - (Wide - 1080) / 2, Top, Wide, Bottom - Top, e =>
             {
                 e.Art = moves != null ? "stage_floor" : "stage_poster";
-                if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, 1310 - Top }); // it ends over the four buttons, on a small phone too. They take the page along themselves
+                if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, (Plays ? 1310 : Bottom) - Top }); // it ends over the four buttons, on a small phone too. They take the page along themselves
             });
 
             // The words stand at the very foot of the poster, so that all the rest is for the portal: it is the heart of this page.
@@ -386,13 +389,13 @@ namespace Game.SummonScreens
                 yield return Make.Part(slot + "All/" + i, one != null && there ? "second-button" : "art", "bottom", x + (slot == Old || one != null ? aside : 0), Bottom - 126, 260, 126, e =>
                 {
                     // The glass lays out once where a finger can go down, when the page is built: so on every page of the stage it is where the buttons of his page will stand. The page that goes takes no taps.
-                    if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { x, Bottom - 126, 260, 126 });
+                    if (slot == New && Plays) (e.Swipe, e.HitNumbers) = (Swipe, new[] { x, Bottom - 126, 260, 126 });
                     if (one == null || !there)
                     {
                         e.Art = "clear";
                         return;
                     }
-                    e.Tint = isNow ? "physical" : "button";
+                    (e.Tint, e.State) = (isNow ? "physical" : "button", isNow ? State.Selected : State.Normal);
                     (e.Text, e.Text2) = (Kind(one), words.HasName("skill." + one.Skill) ? words.Name("skill." + one.Skill) : null);
                 });
             }

@@ -210,9 +210,14 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
     [Fact]
     public Task WhatOneHasIsUsed() => RobotDays.GrownAsync(postgres, output, (world, phone, _) =>
     {
-        phone.FromHome("Missions");
-        while (phone.Own.FirstOrDefault(e => e.Id.StartsWith("Claim/")) is { } claim) phone.Tap(claim.Id);
-        output.WriteLine("missions: " + phone.Where);
+        phone.GoHome();
+        phone.Pass(1.5f);
+        foreach (var page in new[] { "Starter", "Missions" }.Where(phone.Has).ToArray())
+        {
+            phone.FromHome(page);
+            while (phone.Own.FirstOrDefault(e => e.Id.StartsWith("Claim/")) is { } claim) phone.Tap(claim.Id);
+            output.WriteLine(page + ": " + phone.Where);
+        }
 
         foreach (var banner in new[] { "ba_limited_01", "ba_standard_01", "ba_equipment_01" })
         {

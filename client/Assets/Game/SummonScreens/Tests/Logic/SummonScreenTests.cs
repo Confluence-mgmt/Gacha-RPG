@@ -306,7 +306,7 @@ namespace Game.SummonScreens.Tests
                     var (seen, felt) = (at[i], one.Finger("Stage/All/" + i));
                     Assert.IsTrue(felt.X <= seen.X + 1 && felt.Right >= seen.Right - 1 && felt.Y <= seen.Y + 1 && felt.Bottom >= seen.Bottom - 1, $"{name}: seen at {seen}, and a finger is felt at {felt}");
                     Assert.IsTrue(one.Tap("Stage/All/" + i), name);
-                    Assert.AreEqual("physical", one.Part("Stage/All/" + i).Tint, name);
+                    Assert.AreEqual(("physical", State.Selected), (one.Part("Stage/All/" + i).Tint!, one.Part("Stage/All/" + i).State), name);
                 }
                 one.Tap("Previous");
                 one.Pass(1000);
