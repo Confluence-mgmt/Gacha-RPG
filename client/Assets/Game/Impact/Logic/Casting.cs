@@ -50,7 +50,6 @@ namespace Game.Impact
         private const float FromTheRight = 110, NearTogether = .72f, HerRow = 80, NearFrom = 1.15f, NearTo = 1.35f, HigherAtMost = 75, GlidesDown = 200;
 
         /// <summary>On a lower field the places are lower too: else a raised staff passes the upper edge.</summary>
-        private const float HighEnough = 1285;
 
         /// <summary>So much of the glass is the party's and the room for the one who strikes.</summary>
         private const float OfTheParty = 600;
@@ -304,8 +303,15 @@ namespace Game.Impact
             else if (seat.Goes == 0) (seat.FrontX, seat.FrontY) = (seat.X, seat.Y);
             // Home he goes back first and then up: straight up he would pass before the chest of the one he struck.
             var up = figure.Unit.Index == Lead ? figure.Goes : figure.Goes * (2 - figure.Goes);
-            (figure.StageX, figure.StageY) = (seat.X + ((seat.FrontX - seat.X) * figure.Goes) - bare.X, seat.Y + ((seat.FrontY - seat.Y) * up) - bare.FeetY);
+            (figure.StageX, figure.StageY) = (seat.X + ((seat.FrontX - seat.X) * figure.Goes) - bare.X, Math.Max(Farthest(layout), seat.Y + ((seat.FrontY - seat.Y) * up)) - bare.FeetY); // home he runs too far, but never up the wall
         }
+
+        /// <summary>From here the places are counted upwards.</summary>
+        private float Line(FieldLayout layout) => Math.Min(layout.BandBottom - _higher, _low);
+
+        /// <summary>No feet are higher on the glass: there the ground ends, and behind it are walls and sky.</summary>
+        private static float Farthest(FieldLayout layout) => PlaceView.HorizonOf(layout) + AFoot;
+        private const float AFoot = 12;
 
         private static float Within(float way, float most) => Math.Min(most, Math.Max(-most, way));
 
@@ -376,7 +382,7 @@ namespace Game.Impact
             return Shown(place);
 
             (float, float) Shown((float X, float Up) place) =>
-                (Math.Min(layout.Width, _right) - Math.Max(RoomBehind(figure), FromTheRight + ((place.X - FromTheRight) * Together(layout))), Math.Min(layout.BandBottom - _higher, _low) - (place.Up * Math.Min(1, layout.FieldHeight / HighEnough)));
+                (Math.Min(layout.Width, _right) - Math.Max(RoomBehind(figure), FromTheRight + ((place.X - FromTheRight) * Together(layout))), Line(layout) - (place.Up * Math.Min(Math.Min(1, layout.FieldHeight / PlaceView.HighEnough), Math.Max(0, Line(layout) - Farthest(layout)) / PlaceView.Highest)));
         }
 
         /// <summary>
@@ -453,7 +459,7 @@ namespace Game.Impact
             var edge = foe.IsGiant ? Math.Max((BodyShow.Edge * his.Width / 2) + FromTheEdge, ((his.Width * Painted) + (bare.Width * Beyond)) / 2) : Drawn(foe).Right + (bare.Width * Stands) + ABlow;
             me.KeepsOff = foe.IsGiant ? 30 : Math.Max(0, edge - 40 - (BodyShow.Edge * his.Width / 2));
             var most = Math.Min(layout.Width, _right) - FromTheRight - (InTheMiddle * Together(layout)) - (bare.Width * RoomForOne);
-            return (Math.Min(Math.Max(most, _left + bare.Width), his.X + edge), Math.Min(_low, his.FeetY + BeforeHisFeet));
+            return (Math.Min(Math.Max(most, _left + bare.Width), his.X + edge), Math.Max(Farthest(layout), Math.Min(_low, his.FeetY + BeforeHisFeet)));
         }
 
         /// <summary>

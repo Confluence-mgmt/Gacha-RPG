@@ -105,7 +105,7 @@ namespace Game.BattleView.Tests
                 }
                 Assert.LessOrEqual(far.Y, -560);
                 Assert.GreaterOrEqual(ground.Bottom, field.FieldHeight + 90 - .01f);
-                Assert.AreEqual(field.BandTop - 70, ground.Y, .01f, "feet of the last row stand on the ground, not at its edge");
+                Assert.LessOrEqual(ground.Y, field.BandTop - 70, "feet of the last row stand on the ground, not at its edge");
                 foreach (var layer in new[] { PlaceLayer.Far, PlaceLayer.Middle, PlaceLayer.Ground })
                 {
                     var one = PlaceView.PictureOf(layer, field);
@@ -324,7 +324,7 @@ namespace Game.BattleView.Tests
             {
                 var field = new FieldLayout(wide, high, bottom, 18_000, 4_000);
                 Box far = PlaceView.PictureOf(PlaceLayer.Far, field), middle = PlaceView.PictureOf(PlaceLayer.Middle, field), ground = PlaceView.PictureOf(PlaceLayer.Ground, field);
-                var horizon = field.BandTop - 70;
+                var horizon = PlaceView.HorizonOf(field);
                 Assert.AreEqual(horizon, far.Y + (787 * far.Width / 1180), .5f);
                 Assert.AreEqual(horizon, middle.Bottom - (40 * middle.Width / 1080), .5f);
                 Assert.AreEqual(horizon, ground.Y, .5f);

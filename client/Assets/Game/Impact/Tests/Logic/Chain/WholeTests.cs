@@ -70,6 +70,7 @@ namespace Game.Impact.Tests
             Need();
             var count = new Count { AsksAll = true };
             int at = 0, won = 0;
+            var above = float.NegativeInfinity;
             for (var bits = 0; bits < 1 << Ten.Length; bits++)
             {
                 var team = Ten.Where((_, i) => (bits >> i & 1) != 0).ToArray();
@@ -86,9 +87,11 @@ namespace Game.Impact.Tests
                 {
                     stage.Next();
                     if (k >= 60 && k % 15 == 0) count.Look(stage, glass, $"{string.Join(" ", team)} {k / 60f:0.0} s after", false);
+                    above = Math.Max(above, stage.Fight.Figures.Where(f => f.Unit.Alive).Max(f => Above(stage, f)));
                 }
             }
             count.Say();
+            Assert.That(above, Is.LessThanOrEqualTo(-AFootOfGround), "everyone on the ground");
             Assert.That(won, Is.EqualTo(30));
             Assert.That(count.Most, Is.LessThanOrEqualTo(AQuarter), count.Who);
             Assert.That(count.Face, Is.LessThanOrEqualTo(AFace), count.WhoseFace);
@@ -165,7 +168,7 @@ namespace Game.Impact.Tests
 
         /// <summary>The rocks and walls behind the field end where the ground begins. Whoever has his feet above that floats before them.</summary>
         [Test]
-        public void NobodyStandsInTheAir([Values("s1_1", "s1_4", "s1_10", ArtsStage.Giant, "raid_hollow_mountain_5")] string place, [Values(1560f, 1920f, 2400f)] float height, [Values(true, false)] bool isHers)
+        public void NobodyStandsInTheAir([Values("s1_1", "s1_4", "s1_10", ArtsStage.Giant, "raid_hollow_mountain_5")] string place, [Values(1560f, 1871f, 1920f, 2340f, 2400f)] float height, [Values(true, false)] bool isHers)
         {
             Need();
             var stage = new ArtsStage(place, 7, party: isHers ? new[] { "u01", "u02", "u07", "u14" } : new[] { "u15", "u14", "u03", "u08" }, height: height);
@@ -175,17 +178,19 @@ namespace Game.Impact.Tests
                 if (k == 200) for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
                 if (k > 200 && k % 15 == 0 && k <= 260) stage.Flick((k - 215) / 15);
                 stage.Next();
-                for (var i = 0; i < 4; i++)
+                for (var i = 0; i < stage.Fight.Figures.Count; i++)
                 {
-                    if (stage.Show.Casting.Lead == i) continue;
+                    if (!stage.Fight.Figures[i].Unit.Present) continue;
                     looks++;
-                    var above = PlaceView.HorizonOf(stage.Layout) - stage.Fight.PlaceSeen(stage.Layout, stage.Fight.Figures[i]).FeetY;
+                    var above = Above(stage, stage.Fight.Figures[i]);
                     if (above > most) (most, who) = (above, $"{stage.Fight.Figures[i].Id} {i} at {stage.Now:0.0} s");
                 }
             }
             TestContext.Out.WriteLine($"AIR {most:0} {place} {height} {(isHers ? "hers" : "")} {who}, {looks} looks");
             Assert.That(most, Is.LessThanOrEqualTo(-AFootOfGround), who);
         }
+
+        private static float Above(ArtsStage stage, Figure figure) => PlaceView.HorizonOf(stage.Layout) - stage.Fight.PlaceSeen(stage.Layout, figure).FeetY;
 
         /// <summary>So much ground is seen behind the feet of the last one.</summary>
         private const float AFootOfGround = 10;

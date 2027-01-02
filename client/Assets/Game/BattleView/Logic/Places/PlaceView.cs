@@ -34,10 +34,10 @@ namespace Game.BattleView
             _ => (1458, 775),
         };
 
-        public static float HorizonOf(FieldLayout field) => field.BandTop - BehindTheLastRow - (Math.Min(MoreGround, Math.Max(0, field.FieldHeight - AsPainted) * .5f));
+        public static float HorizonOf(FieldLayout field) => Math.Min(field.BandTop - BehindTheLastRow, field.BandBottom - (Highest * Math.Min(1, field.FieldHeight / HighEnough)) - Further);
 
-        /// <summary>On a glass with more room than the pictures were painted for, half of that room is ground and half is sky: the heroes stand apart there, and nobody in the air.</summary>
-        private const float AsPainted = 1085, MoreGround = 240;
+        /// <summary>On a glass with more room the heroes stand further apart than the rows of the sim (Impact, Casting), and the ground begins behind the last of them there too: nobody has his feet before the sky. 90 would do for that; with 180 they keep their places also when the camera is near, and less of a tall glass is sky.</summary>
+        public const float Highest = 590, HighEnough = 1285, Further = 180;
 
         /// <summary>The picture itself: in the middle, never narrower than the glass.</summary>
         public static Box PictureOf(PlaceLayer layer, FieldLayout field)
