@@ -14,7 +14,7 @@ namespace Game.Menu
     {
         /// <summary>
         /// Each thing has a sign of its own on every page, in the shop too: no two things share a picture, not even under two names of one file (ThingsTests, ruling R120). Those that are not among
-        /// the painted ones of the kit come out of UiKit/Paint~/things.py. Books, stones and fragments have one file for each element, in its color and with its badge: whoever draws the sign cannot forget that (T-272). What this app does not know yet has the sign of its kind.
+        /// the painted ones of the kit come out of UiKit/Paint~/things.py, and since T-261 most of them out of painted sheets (art-src/items/app.py). Books, stones and fragments have one file for each element, in its color and with its badge: whoever draws the sign cannot forget that (T-272). What this app does not know yet has the sign of its kind.
         /// </summary>
         public static string Icon(string id) => id switch
         {

@@ -90,8 +90,24 @@ Sheet 1 passes when the first judge puts the new things into one group with horn
 
 Before and after at 144 and 48: `docs/pictures/T-261/3-sheet-1-before-and-after.png`. Left to see: the seed has corners in its outline, the mirror can be read as a magnifying glass, the bolt in the storm glass lies a little on top.
 
+**Sheet 2, bought 2 January 2027, first try, .06 dollars: passed.** Fingerprint `e5ae31b6c051...`. First judge: all 22 with horn and vial in one single group, no leftover ground. Spent for all twenty: **.12 of 1 dollar**.
+
+**In the app:** `art-src/items/app.py` makes 54 pictures out of both sheets. No model: colors, badges, the crown of our own badge (`icon_masters`), a cross cut out of the painted whetstone, shade where one thing lies on another.
+
+| Five fresh judges on the colored ones, at 48 and at 192 | What was done |
+|---|---|
+| Two stones and the giant's fragment of one color: "a real risk in a game" | The fragment stays gray rock, its cracks glow in the color |
+| Two stones and three on a stand: "I could really mix these up" | The heartstone wears the crown, as the great seeds do |
+| Blue and violet rock: "at a quick glance" | The glow has full color and is no longer nearly white |
+| One stone and two: "seen alone I would not be sure" | The shard is a splinter, clearly smaller |
+| The last one, all stones | "I would not really mix up any pair in a game with normal sight" |
+
+`InTheApp` in `test_painted_items.py` holds: the files are those of the script, all twenty are in, and no two of 67 things are closer than 12 of 255 at 48. Without Git LFS it is skipped, and `ThingsTests` holds that no two share a file.
+
+**600 pixels** (an item in a summon): a little soft, and so is the vial. That is the file of the app, 240 wide, not the painting: at 480 it is sharp. No single repair is needed for it. A larger file would cost memory and is a decision of its own.
+
+**Left to see:** somebody who sees red and green alike has the badge alone, and flame and drop are close in form. Yellow crown on yellow stones is the weakest pair. Sign and cross still look a little laid on. The seal on the choir sheet has a made-up mark in it that looks like a letter when enlarged.
+
 **Old, plain and polished** get pictures of their own in a pull request of its own, after the paintings: it is made out of them, and it changes the names the fight, the menus and some ten tests share.
 
-**Tests to come with the pictures:** each pair in the app at 48, each thing one file.
-
-Pictures: `docs/pictures/T-261/1-now.jpg` (at 140, 96 and 48, horn and vial first), `2-guides.jpg` (by `art-src/items/guide.py`, free).
+Before and after, at 300, 96 and 48: `docs/pictures/T-261/4-before-and-after.jpg`. The start: `docs/pictures/T-261/1-now.jpg` (at 140, 96 and 48, horn and vial first), `2-guides.jpg` (by `art-src/items/guide.py`, free).

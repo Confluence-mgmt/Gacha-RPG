@@ -1,4 +1,5 @@
 """The plans for the painted items (T-261): our own signs of today on the flat green ground, as large and in the places in which the painter shall give them back. Nothing is bought here.
+Today these signs are the painted ones, so it makes other plans now: those that were sent lie in art-src/units/items/still/plan_*, and the signs they show in git before T-261 was merged.
 usage: guide.py <folder>        needs pillow and the pictures of Git LFS. It writes plan_<sheet>, plan_<sheet>_second (square, for the painter who gives only squares) and plan_<thing>, and prints the list"""
 import json, sys
 from pathlib import Path

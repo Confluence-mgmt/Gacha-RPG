@@ -52,13 +52,18 @@ class Painted(unittest.TestCase):
         pic = np.asarray(Image.open(file).convert("RGB")).astype("f8"); whole, each = cut.sheet(pic, "blade staff bow shield potion tome lantern horn ring boots heart armour".split())
         self.assertEqual([], cut.faults(cut.measured(whole, pic))); self.assertEqual([], cut.too_alike(each)); self.assertEqual(12, len(each))
 
+    def test_a_hole_in_shadow_is_a_hole(self):
+        """The holes of the tinker button show dark ground (sheet 2): no cloth that faded. Dark green cloth, which has some red and blue in it, would still be seen."""
+        pic = self.pic.copy(); pic[260:340, 710:790] = (10, 53, 2); self.assertEqual([], cut.faults(cut.measured(cut.sheet(pic, THINGS)[0], pic)))
+        pic[860:940, 710:790] = (40, 90, 42); self.assertIn("faded", {k for k, v in cut.measured(cut.sheet(pic, THINGS)[0], pic).items() if v > cut.MOST[k]})
+
     def test_gold_dust_over_the_ground(self):
         """Grains smaller than the brush: each is gold with green in it. Cut like all else they were olive, and the smallest were dirt (sheet 1, 2 January 2027)."""
         dice = np.random.RandomState(3); m = np.zeros(self.pic.shape[:2], "u1")
         for _ in range(500): x, y = dice.normal((1700, 1100), (90, 25)); cv2.circle(m, (int(x), int(y)), int(dice.randint(1, 4)), 255, -1, cv2.LINE_AA)
         m = (cv2.GaussianBlur(m, (0, 0), 1.2) / 255.)[..., None]; pic = self.pic * (1 - m) + np.array((225, 170, 50.)) * m; whole, each = cut.sheet(pic, THINGS); self.assertNotIn("olive", self.said(whole))
         olive = whole.copy(); edge = (olive[..., 3] > 24) & (olive[..., 3] < 240) & (olive[..., 0] > olive[..., 2].astype(int) + 20); olive[edge, 1] = olive[edge, 0]
-        self.assertIn("olive", self.said(olive)); n, _, stats, _ = cv2.connectedComponentsWithStats((each["gold"][..., 3] > 60).astype("u1"), connectivity=8); self.assertGreaterEqual(stats[1:, 4].min(), cut.CRUMB)
+        self.assertIn("olive", self.said(olive)); n, _, stats, _ = cv2.connectedComponentsWithStats((each["gold"][..., 3] > 60).astype("u1"), connectivity=8); self.assertGreaterEqual(stats[1:, 4].min(), 60)
 
     def test_one_that_the_border_cuts(self):
         pic = self.pic.copy(); pic[200:400, :60] = (110, 60, 210); self.assertGreater(cut.measured(cut.sheet(pic, THINGS)[0], pic)["edge"], 100)
@@ -90,6 +95,30 @@ class Painted(unittest.TestCase):
         for p in (self.pic, pic):
             whole, each = cut.sheet(p, [*THINGS[:-1], "button"]); look = cut.enlarged(p, whole, each)[150:550, 1550:1950]; red.append(int((look == (255, 0, 0)).all(-1).sum()))
         self.assertLess(red[0], 300); self.assertGreater(red[1], 5000)
+
+
+
+class InTheApp(unittest.TestCase):
+    """What the app shows is what app.py makes out of the painted sheets, and nobody mixes two things up in the smallest place. Only where Git LFS has brought the pictures."""
+    @classmethod
+    def setUpClass(cls):
+        import app
+        cls.app = app; files = [*app.SIGNS.glob("icon_*.png"), *app.ITEMS.glob("item_*.png"), *app.SIGNS.glob("element_*.png"), *(ROOT / f"art-src/units/items/still/{s}/{t}/generated.png" for s, t in app.SHEETS.items())]
+        if any(f.read_bytes()[:4] != b"\x89PNG" for f in files): raise unittest.SkipTest("not fetched: git lfs pull")
+        cls.made = app.made()
+
+    def test_they_are_the_ones_that_the_script_makes(self):
+        self.assertEqual(54, len(self.made)); said = [t for s in __import__("json").loads((ROOT / "art-src/items/words.json").read_text())["things"].values() for t in s]
+        self.assertEqual(set(said), {*self.app.WORN, *self.app.PLAIN, *self.app.STONES, "seed", "whetstone"}, "all twenty are in the app")
+        for file, pic in self.made.items(): self.assertLessEqual(np.abs(np.asarray(pic).astype(int) - np.asarray(Image.open(file).convert("RGBA")).astype(int)).max(), 2, f"{file.name}: run art-src/items/app.py")
+
+    def test_no_two_things_are_alike_at_48(self):
+        """All that a player holds, as large as the card shows it: a smaller thing stays smaller. The closest are the great seeds and a book of fire beside one of light."""
+        held = "gold crystal lantern star medal_arena mark_guild coin_war lantern_black book books heart book_fire book_water book_earth book_light book_dark".split()
+        files = [*(f for f in self.made if "_cut" not in f.name), *(self.app.SIGNS / f"icon_{n}.png" for n in held), *(self.app.ITEMS / f"item_{n}.png" for n in ("tuning_fork", "mending_chime"))]
+        def seen(file): img = Image.open(file).convert("RGBA").resize((48, 48), Image.LANCZOS); page = Image.new("RGB", (48, 48), cut.CARD); page.paste(img, (0, 0), img); return np.asarray(page).astype("f4")
+        at = {f.stem: seen(f) for f in files}; names = sorted(at); self.assertEqual(67, len(names))
+        self.assertEqual([], [(round(float(np.abs(at[a] - at[b]).mean()), 1), a, b) for i, a in enumerate(names) for b in names[i + 1:] if np.abs(at[a] - at[b]).mean() < cut.APART])
 
 
 if __name__ == "__main__": unittest.main()
