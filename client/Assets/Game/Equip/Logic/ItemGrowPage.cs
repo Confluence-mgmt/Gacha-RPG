@@ -276,7 +276,7 @@ namespace Game.Equip
                 // More copies than places: the last one says how many there are beside it.
                 if (i == Places - 1 && _chosen.Count > Places) return new GrowPlace { Icon = "equip", Tint = ItemCards.Word(now.Item.Type), Text = "+ " + (_chosen.Count - Places + 1) };
                 var copy = now.Copies.First(c => c.Item.Item.Id.ToString() == id).Item.Item;
-                return new GrowPlace { Icon = UnitPage.ItemIcon(now.Item.Type), Tint = ItemCards.Word(now.Item.Type), Text = words.Text(Units.TextIds.Level, ("level", copy.Level)) };
+                return new GrowPlace { Card = ItemCards.Small(Desk, copy) };
             }).ToArray();
             return sheet;
         }
