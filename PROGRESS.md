@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-02T10:58Z | 454, 448, 451, 453 merged as one group; notes
+Heartbeat: 2027-01-02T11:59Z | 457 merged; notes
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 | Work | Pull request | State |
 |---|---|---|
 | T-254 a robot plays the real app, film and sound | waits for a build with 431 in it; then the first fifteen minutes must be clean | builder ghTfmweVCHNvvoqCY |
-| T-264 an Arts looks finished | first part merged (431). Pale flash at the start of a fight: 457, in review konH5nsuMPmCFn9zS. Unity run and robot must prove it. Second part: overlaps of more teams, hounds and bosses at the edge, name bar, effects by size, dim paintings | local worker, new branch, reviewer gdyomScuFvn8moM99 |
+| T-264 an Arts looks finished | first part merged (431). 457 merged (pale flash at the start of a fight). Name bar before the painting at 2x, empty picture after a cut-in: gVR7Z6FKAjMAi2uBk. Unity run and robot must prove it. Second part: overlaps of more teams, hounds and bosses at the edge, name bar, effects by size, dim paintings | local worker, new branch, reviewer gdyomScuFvn8moM99 |
 | Purchases: crash tests | merged (450). Three missing tests follow (telling after a crash, two servers at once, notes of direct pulls) | builder kQihoUxCe3rutLL3w |
 | Account deletion hung twice in 225 full checks (GetDeletionWarning) | 453 merged: calls of the app end in time, a hanging test names its request. Left: a test for every call, live connections without a limit, the cause | kQihoUxCe3rutLL3w |
 | T-274, T-278, T-261 | merged (436, 428, 437, 445: old, polished and best have pictures of their own). Left of T-261: fragments of earth and light join the element test when those giants come | nobody |
