@@ -1206,17 +1206,14 @@
   "Art/Banners/Resources/Looks/Plain/Pictures/card_siege.png": {
    "sha256": "b8028f3352d8709f8abe6a454dc76bc2bc0beb283ffac0d33448358609d64558"
   },
-  "Art/Banners/Resources/Looks/Plain/Pictures/ground_calm.png": {
-   "sha256": "4df8292a2188fe0ac80b20801495ebdab7fcb6ea24bd40dd22c540a25884b2b6"
-  },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_cloud.png": {
-   "sha256": "078705bb23093a6e5d8c72a4ff1b5bb86e4b5bb9e2fb19789fcbedffbb7b7178",
+   "sha256": "2b6f70e6a2b57308d96d1455ec35fd6e0d32968d4c181c7a7bff0e29ec811183",
    "edge": 0.022,
    "rings": 0.027,
    "halo": 0.0
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_equip.png": {
-   "sha256": "08b940e31e558966bcdb6ffeaad1d8ddf7406cc8213780ff9cdecc4749246e8f"
+   "sha256": "246edb9ff4721411b867f66f63dffac513f8d7c19787449c29e27f3dc9a4f2ad"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_fade.png": {
    "sha256": "24cead05a6bc9378f361b5cff81599a3fdffe2f1d0a7e3f6c131bdc75548620d",
@@ -1224,23 +1221,23 @@
    "rings": 0.0,
    "halo": 0.0
   },
-  "Art/Banners/Resources/Looks/Plain/Pictures/ground_fight.png": {
-   "sha256": "da9d32aa51fc745a8f5c3e053dc8f2f2bc656734d0eb136e540b54fe70b60e33"
-  },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_people.png": {
-   "sha256": "04a0db618348050bc0ce4403476905285c16f109770c76e685b7e73ac0f452f3"
+   "sha256": "19b48beb63e3b706caa876dcbf315927407d26723b7e0565565dd25c3f058124"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_quests.png": {
-   "sha256": "0af0c6bc348b9814c829305381da78fe4c9f76f09fb5da139809ceb78a970adb"
+   "sha256": "cee720fc3d382fa4c968d3f24f061912a6dbf49cf98dbccdfbdcadddbbb41d42"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_quiet.png": {
+   "sha256": "5c6ab3914cf448ae30abb3f5c40736af6d5123fd830381f1632d773e33f7197a"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_shop.png": {
-   "sha256": "6e5ae1a0979f42cdf4c996eac410ef6ff866dd15a94d7f577f5a475c358e37d9"
+   "sha256": "2d581c85bbbb5088241c002fc10d75dc0b69ddf10a5436d5316fc1302f620a62"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_summon.png": {
-   "sha256": "7f0ab161fc2b8c4bf05656a24fc061b664bacb35cde836a904c206bcda190e5a"
+   "sha256": "d1f1ff27a52527ede9ed3ebaaa09b110d5c34e8ff3658e9d57f2af3dc74d788c"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_units.png": {
-   "sha256": "9455675a221af47f79942b9a50bde0fa8bb32a523f4a27d21bf4968e4b8ea90a"
+   "sha256": "be269f13056989e128114af2ae486005fd04f084a02a03e04a24757b5943d13c"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/home_console.png": {
    "sha256": "05353ee32e006bfb0e7601e23d4ae1464edf43823f235162f97e07d4a42f3dd9",
@@ -1289,30 +1286,6 @@
    "edge": 0.005,
    "rings": 0.008,
    "halo": 0.0
-  },
-  "Art/Banners/Resources/Looks/Plain/Pictures/window_calm.png": {
-   "sha256": "2797e348a230fd93a806bfcd9dbaaafadf4eb4d17352916d168018775fda3aff"
-  },
-  "Art/Banners/Resources/Looks/Plain/Pictures/window_equip.png": {
-   "sha256": "c9e014d048a370edd221aff9fea0f2781965731fbde772e02d47b96805a3f190"
-  },
-  "Art/Banners/Resources/Looks/Plain/Pictures/window_fight.png": {
-   "sha256": "8557e7bd83cad41fb22700b07130be9a1b5220c82c2ea0965fb23abdad9a9370"
-  },
-  "Art/Banners/Resources/Looks/Plain/Pictures/window_people.png": {
-   "sha256": "88e034b25eb53c6e1c7e8602c9732938db9bc534b424502509916be6ea000ef7"
-  },
-  "Art/Banners/Resources/Looks/Plain/Pictures/window_quests.png": {
-   "sha256": "8c4585302e8296b4e13991036253787d9ab8488948bdb99e84a56f3065d5a319"
-  },
-  "Art/Banners/Resources/Looks/Plain/Pictures/window_shop.png": {
-   "sha256": "074e2c569ec67e88ecf2fdb5e0a2e063ca1c07d287600e51ff2e4c4e6c2b7cdd"
-  },
-  "Art/Banners/Resources/Looks/Plain/Pictures/window_summon.png": {
-   "sha256": "0d118e9257fa88921e6e75db8691d185d38af8238b77f63b9d78dd93676494fc"
-  },
-  "Art/Banners/Resources/Looks/Plain/Pictures/window_units.png": {
-   "sha256": "40cc83de6a0ba057dd47113ff63f8db4f229a6041094df69884f816ba5da608b"
   },
   "Art/Heroes/Resources/Looks/Plain/Pictures/bust_nobody.png": {
    "sha256": "007b788a0de9cc06ae0e6d82a3dbfa68438f09663b2542325044178ab25f5b9a"

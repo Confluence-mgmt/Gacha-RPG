@@ -76,7 +76,6 @@ namespace Game.Menu
                 // A banner could be only a picture. The arrow of a row says that it leads somewhere.
                 parts.Add(Make.Part(Lead + "/Go", "art", Placing.List, lead.Rect.Right - 82, lead.Rect.MiddleY - 28, 56, 56, e => (e.Art, e.Tint) = ("icon_next", lead.Tint == "off" ? "off" : "ready")));
             }
-            foreach (var e in parts.Where(e => Parts.IsWindow(e))) e.Art ??= BannerArt.WindowOf(HueOf(page));
             Soften(desk, page, parts);
             if (page.HasBack) parts.Add(Make.Part(Back, "second-button", "over", 16, 1909, 212, 112, e => (e.Text, e.Form) = (desk.Words.Text(TextIds.Back), "back")));
             if (page.Main != null) parts.Add(Make.Part(Main, "main-button", "over", 300, 1892, 480, 132, e =>
@@ -88,14 +87,14 @@ namespace Game.Menu
         }
 
         /// <summary>
-        /// What a short list can lead to, and what one sees of it: the picture, and what stands cut out before it. The house of the Alchemist is the one on the islands, before the sky of the units.
+        /// What a short list can lead to, and what one sees of it: the picture, and what stands cut out before it. The house of the Alchemist is the one on the islands, before the sky of the shops.
         /// And what must be open for it: a place may let everybody look (the ranking of the raid), and a banner still leads nobody to what he cannot do yet.
         /// </summary>
         public static readonly IReadOnlyDictionary<string, (string Art, string? Before, Unlock Needs)> Leads = new Dictionary<string, (string, string?, Unlock)>
         {
             ["Raid"] = (BannerArt.Raid, null, Unlock.WeeklyRaid),
             ["Missions"] = (BannerArt.Missions, null, Unlock.DailyMissions),
-            ["Alchemist"] = (BannerArt.GroundOf("hue_units"), "town_alchemist", Unlock.Shop),
+            ["Alchemist"] = (BannerArt.GroundOf("hue_shop"), "town_alchemist", Unlock.Shop),
             ["Join"] = (BannerArt.Join, null, Unlock.Coop),
         };
 
@@ -189,9 +188,7 @@ namespace Game.Menu
         private static bool HasStillPlate(MenuPage page) => page.Title != null && page.Foot != MenuFoot.Quests && page.Way == Way.Page;
 
         /// <summary>The painted ground of the part of the app that a page belongs to.</summary>
-        public static string GroundOf(MenuPage page) => BannerArt.GroundOf(HueOf(page));
-
-        private static string? HueOf(MenuPage page) => page.On?.Look.HueOf(page.GetType().Name);
+        public static string GroundOf(MenuPage page) => BannerArt.GroundOf(page.On?.Look.HueOf(page.GetType().Name));
 
         private static Element TitlePlate(MenuPage page) => Make.Part(Title, "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2, e.Tint) = (page.Title, page.TitleCount, page.On?.Look.HueOf(page.GetType().Name) is { Length: > 0 } hue ? hue : null));
 
@@ -199,7 +196,6 @@ namespace Game.Menu
         internal static ScreenLayout PopUp(MenuDesk desk, MenuPopUp popUp)
         {
             var parts = popUp.Parts().Prepend(Make.Part("Shade", "scrim", "fill", 0, 0, 1080, 2340)).ToList();
-            foreach (var e in parts.Where(e => Parts.IsWindow(e))) e.Art ??= BannerArt.WindowOf(HueOf(desk.Page ?? popUp));
             popUp.FrameCloses = popUp.HasClose && parts.All(e => e.Id != Close);
             Soften(desk, popUp, parts);
             if (popUp.FrameCloses) parts.Add(Make.Part(Close, "second-button", "bottom", 330, 1893, 420, 112, e => e.Text = desk.Words.Text(TextIds.Close)));

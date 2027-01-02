@@ -19,6 +19,8 @@ namespace Game.News
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
 
+        public override string? Ground => BannerArt.Quiet;
+
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;

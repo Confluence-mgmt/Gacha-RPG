@@ -195,11 +195,7 @@ namespace Game.UiKit
         private static void Panel(Pen p)
         {
             // A large one is the frame of its page, one in it or beside it is plain.
-            if (IsWindow(p.E))
-            {
-                p.Plate("window", "");
-                if (p.E.Art != null) p.Picture("/Ground", p.Box.Grown(-WindowRim), p.E.Art, "", "art", true); // what is seen in it where nothing stands
-            }
+            if (p.E.Rect.Width >= 900 && p.E.Rect.Height >= 640 && p.E.At != Placing.List) p.Plate("window", "");
             else p.Plate("panel", p.Hue);
             var top = 20f;
             if (p.E.Text != null)
@@ -210,12 +206,6 @@ namespace Game.UiKit
             }
             if (p.E.Text2 != null) p.Word("/Words", p.Box.Part(28, top, p.Box.Width - 56, p.Box.Height - top - 20), p.E.Text2, "body", "left", lines: true);
         }
-
-        /// <summary>A large box is the frame of its page: words and rows lie in it.</summary>
-        public static bool IsWindow(Element e) => e.Part == "panel" && e.Rect.Width >= 900 && e.Rect.Height >= 640 && e.At != Placing.List;
-
-        /// <summary>So thick is the painted rim of such a box.</summary>
-        private const float WindowRim = 12;
 
         private static void PopUp(Pen p)
         {

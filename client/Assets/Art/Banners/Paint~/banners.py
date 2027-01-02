@@ -108,41 +108,37 @@ def heroes(where):
         i = premul(i, (462, 420)); x = np.linspace(0, 1, 462)[None]; y = np.linspace(0, 1, 420)[:, None]; soft = np.clip(x / .24, 0, 1) * np.clip((1 - x) / .10, 0, 1) * np.clip(y / .05, 0, 1)
         a = np.asarray(i).copy(); a[..., 3] = (a[..., 3] * (soft * soft * (3 - 2 * soft))).astype('u1'); Image.fromarray(a).save(OUT + f'banner_{u}.png')
 
-# The ground behind what is to be read, one for each part of the app (T-273): a painting of ours, a little out of focus, in the color of that part (hue_* in look.json).
-# Its light lies in a narrow band: never near black, and never so bright that white words need more than it gives (4.5 to 1). GroundTests measures both.
-#   picture, the part of it (left, top, right, bottom), color, where it is cut, how much of the color, how bright
+# The ground behind what is to be read, one for each part of the app (T-273): a place one knows again, in its own colors, at dusk and a little out of focus. Blind judges refused the other ways:
+# pressed into one color it looks like a print, and as sharp and as bright as it was painted it fights with what lies on it. What they liked best was our sky of violet clouds.
+#   picture, the part of it (left, top, right, bottom), where it is cut, how much red, green and blue of it is left, how bright
 GROUNDS = dict(
-    quests=('field_b_far', (0, 0, 1, 1), '#3A6CE8', (.5, .5), .45, 89),
-    units=('home_heroes', (0, 0, 1, 1), '#1688A8', (.5, .5), .42, 79),
-    equip=('scene_quests', (.20, .10, .80, .68), '#4A8C48', (.45, .5), .22, 80),
-    shop=('field_a_far2', (0, 0, 1, 1), '#A84890', (.2, .5), .36, 83),
-    summon=('scene_exploring', (0, 0, 1, 1), '#8B5CE6', (.78, .5), .34, 78),
-    fight=('scene_arena', (0, 0, 1, 1), '#806C5A', (.02, .5), .86, 73),
-    people=('scene_town', (0, 0, 1, 1), '#2CA08C', (.5, .5), .34, 78),
-    calm=('field_a_ground', (0, .42, 1, 1), '#6078B0', (.5, .5), .45, 78))
+    quests=('field_a_far2', (0, 0, 1, 1), (.5, .5), (.80, .80, 1.22), 75),
+    units=('home_heroes', (0, 0, 1, 1), (.5, .5), (.95, .95, 1.1), 73),
+    equip=('field_b_far', (0, 0, 1, 1), (.5, .5), (.86, .92, 1.20), 73),
+    shop=('field_a_far', (0, 0, 1, 1), (.5, .5), (1, .92, 1.02), 73),
+    summon=('scene_exploring', (0, 0, 1, 1), (.16, .5), (1, 1, 1), 71),
+    people=('scene_town', (0, 0, 1, 1), (.5, .5), (.95, 1, 1.05), 71))
 
-def eye(p):
-    """The light of a color as the eye reckons it (WCAG 2.2)."""
-    q = np.clip(p, 0, 255) / 255; return np.where(q <= .04045, q / 12.92, ((q + .055) / 1.055) ** 2.4) @ np.array([.2126, .7152, .0722])
+def ground(n, soft=2, spread=22):
+    src, box, at, left, mean = GROUNDS[n]; i = raw(src); w, h = i.size; grey = np.array([.3, .59, .11])
+    i = cover(i.crop(tuple(round(v * k) for v, k in zip(box, (w, h, w, h)))), 720, 1560, *at); a = np.asarray(i).astype('f8') / 255
+    if n == 'people': # under the village its painting is empty: there it stands over our sea of clouds, in its own night
+        sea = np.asarray(cover(raw('field_a_far2'), 720, 1560, .8, .5)).astype('f8') / 255; sea = (sea @ grey)[..., None] * np.array([.30, .62, .58]); to = np.clip((np.linspace(0, 1, 1560) - .50) / .10, 0, 1)[:, None, None]; a = a * (1 - to) + sea * to
+    a = cv2.GaussianBlur(a * left + .02, (0, 0), soft); l = a @ grey; y, x = np.mgrid[-1:1:1560j, -1:1:720j]
+    edge = 1.1 - .34 * np.clip(np.hypot(x * .8, y * .9) - .25, 0, 1); f = (l - l.mean()) / l.std(); v = np.maximum(mean + spread * 1.6 * np.tanh(f / 1.6), 14) * edge # the brightest places calmer, the order of light and dark as it was
+    p = a * (v / np.maximum(l * 255, 5))[..., None] * 255; p = p * .9 + .1 * (p @ grey)[..., None]
+    Image.fromarray(np.clip(p, 0, 255).round().astype('u1')).save(OUT + f'ground_{n}.png'); print('ground_' + n, round((p @ grey).mean()), round((p @ grey).std()))
 
-def ground(n, top=.150):
-    src, box, hue, at, much, mean = GROUNDS[n]; i = raw(src); w, h = i.size; grey = np.array([.3, .59, .11])
-    i = cover(i.crop(tuple(round(v * k) for v, k in zip(box, (w, h, w, h)))), 720, 1560, *at).filter(ImageFilter.GaussianBlur(1.6)); a = np.asarray(i).astype('f8'); l = a @ grey
-    f = l - cv2.GaussianBlur(l, (0, 0), 220); v = mean + 40 * np.tanh(f / max(f.std(), 1) / 1.5) # its light and shade, without its bright and its dark half
-    v = v * (1.08 - .16 * np.linspace(0, 1, 1560)[:, None]); c = np.array([int(hue[j:j + 2], 16) for j in (1, 3, 5)], 'f8'); c /= c @ grey
-    m = much * c + (1 - much) * np.clip(a / np.maximum(l, 12)[..., None], .3, 2.2); p = v[..., None] * m / (m @ grey)[..., None]
-    for _ in range(6): p = p * np.minimum(1, (top / np.maximum(eye(p), 1e-4)) ** .45)[..., None]
-    Image.fromarray(np.clip(p, 0, 255).round().astype('u1')).save(OUT + f'ground_{n}.png'); print('ground_' + n)
-    # the inside of a large window: the painted stone that it always had, lit, with a breath of that color. No painting shows through it, or the window looks hollow, and no flat color, or it looks unpainted (four blind judges)
-    w = np.asarray(cover(raw('field_a_ground').crop((500, 1380, 780, 1824)), 480, 760).convert('L').filter(ImageFilter.GaussianBlur(1.5))).astype('f8'); w = w - cv2.GaussianBlur(w, (0, 0), 40)
-    t = (62 + 11 * np.tanh(w / max(w.std(), 1) / 1.6)) * (1.10 - .2 * np.linspace(0, 1, 760)[:, None]); warm = np.array([1.05, .99, .93]); m = .78 * warm / (warm @ grey) + .22 * c
-    Image.fromarray(np.clip(t[..., None] * m / (m @ grey), 0, 255).round().astype('u1')).resize((320, 506), Image.LANCZOS).save(OUT + f'window_{n}.png')
+def quiet():
+    """The same sky by night, for the news: its own pictures shine on it."""
+    i = cover(raw('field_a_far2'), 720, 1560, .5, .5).filter(ImageFilter.GaussianBlur(3)); a = np.asarray(i).astype('f4') * (.34, .32, .50)
+    y = np.linspace(0, 1, 1560)[:, None, None]; Image.fromarray(np.clip(a * (1.1 - .5 * y), 0, 255).astype('u1')).save(OUT + 'ground_quiet.png')
 
 def cloud():
-    """A cloud of the sky behind the quests, which goes over it: soft, and a little lighter than what lies under it."""
+    """A cloud of the sky behind the quests, which goes over it: soft, and a little lighter than what lies under it, in the violet it was painted in."""
     i = trim(key(raw('cloud_bank'))); i = premul(i, (864, round(864 * i.height / i.width))); a = np.asarray(i).astype('f8'); there = a[..., 3] / 255; soft = lambda v: cv2.GaussianBlur(v, (0, 0), 2)
     l = soft(a[..., :3] @ np.array([.3, .59, .11]) * there) / np.maximum(soft(there), 1e-3) # only what is there counts, so its edge is not darker
-    light_ = np.clip(l / max(l.max(), 1), 0, 1); o = np.zeros(a.shape); o[..., :3] = np.array([112, 140, 204]); o[..., 3] = 255 * cv2.GaussianBlur(there, (0, 0), 9) * there * (.25 + .55 * light_)
+    light_ = np.clip(l / max(l.max(), 1), 0, 1); o = np.zeros(a.shape); o[..., :3] = np.clip(np.array([96, 84, 150]) + 110 * light_[..., None], 0, 255); o[..., 3] = 255 * cv2.GaussianBlur(there, (0, 0), 9) * there * (.25 + .55 * light_)
     Image.fromarray(np.clip(o, 0, 255).round().astype('u1')).save(OUT + 'ground_cloud.png')
 
 def fade():
@@ -151,7 +147,7 @@ def fade():
     Image.fromarray(o).save(OUT + 'ground_fade.png')
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['grounds']: [ground(n) for n in GROUNDS]; cloud(); sys.exit()
+    if sys.argv[1:] == ['grounds']: [ground(n) for n in GROUNDS]; quiet(); cloud(); sys.exit()
     if sys.argv[1:] != ['heroes']: all_()
-    if len(sys.argv) < 2: [ground(n) for n in GROUNDS]; cloud(); fade()
+    if len(sys.argv) < 2: [ground(n) for n in GROUNDS]; quiet(); cloud(); fade()
     if sys.argv[1:] in ([], ['heroes']): heroes(os.environ.get('HEROES') or os.path.join(OUT, '../../../../../Heroes/Resources/Looks/Plain/Pictures'))

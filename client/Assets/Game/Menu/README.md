@@ -44,7 +44,7 @@ public sealed class ShopPage : MenuPage
 - **Measures**: UiKit/README.md. A list ends above the tabs by itself. End it with `Make.Room` so that its last row clears Back. With a main button it ends above that one: `SocialPage.EndOfList`.
 - **Short lists**: `LeadsTo => "Missions"` puts a banner under rows that fill less than half of their room. The places it can lead to, with their pictures and what must be open for them: `MenuFrame.Leads`. A picture there belongs to nothing else, and no banner leads to a closed place.
 - **Few rows get higher** by themselves, up to `MostStretch` (a third; banners of places more). A page does nothing for it: `Placing` in the kit does it on each glass. `EmptyEnd` is red when more than a quarter of the glass stays empty at the foot.
-- **The ground** comes from the color of the page in `look.json`: `BannerArt.GroundOf`. Large windows (`Parts.IsWindow`) show it inside too. `LightPagesTests` measures the pages and the grounds.
+- **The ground** comes from the color of the page in `look.json`: `BannerArt.GroundOf`. The raid, the news and pages of mere facts keep a dark one. `LightPagesTests` measures the pages and the grounds.
 - **Long lists**, five units a row and more than a screen: `LongList`, with an example in its file. Its cards walk while a finger moves
   the list, so a box of 1,000 has 60 cards. `Pushed` is how far the list was pushed up, `Change(element)` changes one part alone.
 - **`Foot => MenuFoot.Dark`**: the tabs stay but are dull and do not answer, as while a team is equipped.

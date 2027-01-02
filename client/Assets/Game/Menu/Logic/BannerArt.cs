@@ -12,17 +12,17 @@ namespace Game.Menu
     {
         public const string Missions = "banner_missions", Sky = "banner_sky", Join = "banner_join", Town = "banner_town", Arena = "banner_yard", Raid = "banner_giant", Event = "banner_event", Cloud = "ground_cloud";
 
-        /// <summary>The ground behind what is to be read, one for each part of the app, by the names of the colors in look.json without "hue_". The last one is for pages without a color of their own, such as the options.</summary>
-        public static readonly IReadOnlyList<string> Grounds = new[] { "units", "equip", "shop", "summon", "quests", "fight", "people", "calm" };
+        /// <summary>The painted ground behind what is to be read, one for each part of the app, by the names of the colors in look.json without "hue_".</summary>
+        public static readonly IReadOnlyList<string> Grounds = new[] { "units", "equip", "shop", "summon", "quests", "people" };
 
-        /// <summary>The inside of a large window in that part: a plate in its color. A painting in there makes the window look hollow.</summary>
-        public static string WindowOf(string? hue) => "window_" + GroundOf(hue).Substring("ground_".Length);
+        /// <summary>The evening sky by night, for the news: its own pictures shine on it, and both blind judges liked it best there.</summary>
+        public const string Quiet = "ground_quiet";
 
-        /// <param name="hue">Look.HueOf a page.</param>
+        /// <param name="hue">Look.HueOf a page. The raid and the Arena keep the dark stone: their own pictures glow, and five blind judges of five liked them better on black. So do pages of mere facts, such as the options.</param>
         public static string GroundOf(string? hue)
         {
             var name = hue != null && hue.StartsWith("hue_", StringComparison.Ordinal) ? hue.Substring(4) : "";
-            return "ground_" + (Grounds.Contains(name) ? name : "calm");
+            return Grounds.Contains(name) ? "ground_" + name : MenuPage.QuietGround;
         }
 
         /// <summary>Chapters that are painted, and the places in each. A later one shows them again until its own are there, as the map does.</summary>
@@ -57,7 +57,7 @@ namespace Game.Menu
             Enumerable.Range(1, Chapters).SelectMany(c => Enumerable.Range(1, Places).Select(p => OfPlace(c, p)))
                 .Concat(Events.Values.Select(e => "banner_" + e)).Concat(Events.Values.Select(e => "card_" + e)).Append("card_event")
                 .Concat(Elements.Select(e => "banner_shrine_" + e)).Concat(CutOut.Select(u => "banner_" + u))
-                .Concat(new[] { "banner_giant_fire", "banner_giant_iron", "banner_tools", "banner_gold", Missions, Sky, Join, Town, Arena, Raid, Event, Cloud }).Concat(Grounds.Select(g => "ground_" + g)).Concat(Grounds.Select(g => "window_" + g));
+                .Concat(new[] { "banner_giant_fire", "banner_giant_iron", "banner_tools", "banner_gold", Missions, Sky, Join, Town, Arena, Raid, Event, Cloud, Quiet }).Concat(Grounds.Select(g => "ground_" + g));
 
         /// <summary>From 1, both.</summary>
         public static string OfPlace(int chapter, int place) => "banner_c" + ((Math.Max(1, chapter) - 1) % Chapters + 1) + "_" + ((Math.Max(1, place) - 1) % Places + 1);

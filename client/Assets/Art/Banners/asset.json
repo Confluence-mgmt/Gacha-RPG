@@ -18,13 +18,13 @@
       "from": "art-src/units/menu/still/cloud_bank/level-0-1/generated.png",
       "sha256": "827de07a4953fbfd4005e0730994b396e578903bfcb6463963617fda98bb03d6"
     },
+    "field_a_far": {
+      "from": "art-src/units/menu/still/field_a_far/level-0-1/generated.png",
+      "sha256": "aaafd3a6bd1e9f76af19856cf53a9708cf2d5b67eeb257bac22fd2b328e45955"
+    },
     "field_a_far2": {
       "from": "art-src/units/menu/still/field_a_far2/level-0-1/generated.png",
       "sha256": "6864d9a17f9307a0423acd7c4da4de559c0bf3b59aa151dc59e5340d307e8032"
-    },
-    "field_a_ground": {
-      "from": "art-src/units/menu/still/field_a_ground/level-0-1/generated.png",
-      "sha256": "3dc5f7d1ac94615d6d1d42e7f0ab3f912127cac85765a00cd2473d48e4d2e888"
     },
     "field_a_mid2": {
       "from": "art-src/units/menu/still/field_a_mid2/level-0-1/generated.png",
@@ -158,5 +158,5 @@
       "town_shrine": "2b967cd8f223a93659e6063d6c787aa435e0c3729ecdc40bfbd038bfe5660655"
     }
   },
-  "grounds": "T-273, 2027-01-01: ground_quests, _units, _equip, _shop, _summon, _fight, _people, _calm and ground_cloud by Paint~/banners.py grounds, each out of one painting named in GROUNDS there. They take the place of ground_quiet"
+  "grounds": "T-273, 2027-01-02: ground_quests, _units, _equip, _shop, _summon, _people and ground_cloud by Paint~/banners.py grounds, each out of one painting named in GROUNDS there. ground_quiet stays for the news"
 }

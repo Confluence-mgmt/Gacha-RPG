@@ -23,17 +23,24 @@ namespace Game.Client.Tests
     {
         private const int Dark = 40;
 
-        /// <summary>At most so much of a page is darker than 40 of 255, and its mean is at least so bright.</summary>
-        private const float MostDark = .45f, LeastLight = 58;
+        /// <summary>
+        /// At most so much of a page is darker than 40 of 255, its mean is at least so bright, its light spreads so far round that, and so many of its points show something (Detail). Near black they had 33 to 41,
+        /// and 19 to 32 of 100 points. The numbers are those of the pages that eleven blind judges led to, and a little under them: grounds of 90 to 100, as sharp as they were painted, were tried and
+        /// lost against the near black ones on 11 of 14 pages, and grounds without contrast looked like a print.
+        /// </summary>
+        private const float MostDark = .45f, LeastLight = 52, LeastSpread = 26, LeastDetail = .33f;
 
-        /// <summary>By the feature whose tests build them. A page with other numbers has a reason: Gifts is a window over Home, which lies round it under a dark sheet, most of all on a tablet (a bright sheet round it was tried, and two blind judges refused it as broken), the boss of the raid looks out of the night, and a chapter is filled by five paintings of it that are dark at the left, where their names lie.</summary>
+        /// <summary>
+        /// By the feature whose tests build them. Words are not counted: with them a page is about 5 lighter and has more detail. Three have numbers of their own. Raid and Gifts keep the dark: five blind
+        /// judges of five liked them better on black, where the boss glows and a window closes off what is behind it (T-273). The eye wins over the number there; these only hold what they have. And a chapter is filled by five banners, each dark at the left, where its name lies.
+        /// </summary>
         private static readonly (string Feature, string Page, float Mean, float Dark)[] Pages =
         {
-            ("Home", "Items", LeastLight, MostDark), ("Home", "Missions", LeastLight, MostDark), ("Home", "Gifts", 38, .63f),
+            ("Home", "Items", LeastLight, MostDark), ("Home", "Missions", LeastLight, MostDark), ("Home", "Gifts", 30, .80f),
             ("Quests", "Quests-exploring", LeastLight, MostDark), ("Quests", "Quests-giants", LeastLight, MostDark), ("Quests", "Quests-list", LeastLight, MostDark), ("Quests", "Quests-list-hard", LeastLight, MostDark),
-            ("Quests", "Quests-event", LeastLight, MostDark), ("Quests", "Quests-energy", LeastLight, MostDark), ("Quests", "Quests-chapter", LeastLight, .47f), ("Quests", "Quests-map", LeastLight, MostDark),
+            ("Quests", "Quests-event", LeastLight, MostDark), ("Quests", "Quests-energy", LeastLight, MostDark), ("Quests", "Quests-chapter", LeastLight, .46f), ("Quests", "Quests-map", LeastLight, MostDark),
             ("ShopScreens", "Shop", LeastLight, MostDark), ("MenuPages", "Menu-Menu", LeastLight, MostDark), ("MenuPages", "Menu-Friends", LeastLight, MostDark),
-            ("RaidScreens", "Raid-page", 55, MostDark),
+            ("RaidScreens", "Raid-page", 40, .62f),
             ("Units", "Units-list", LeastLight, MostDark), ("Equip", "Equip-list", LeastLight, MostDark), ("Town", "Town-Forge", LeastLight, MostDark),
         };
 
@@ -53,25 +60,29 @@ namespace Game.Client.Tests
                     Assert.IsTrue(seen.TryGetValue(name + " " + glass, out var page), name + " " + glass + " is written down by no test of " + feature);
                     var light = Painted(page!.Pieces, page.Look, page.Glass);
                     var (is_, black) = (light.Average(), light.Count(v => v < Dark) / (float)light.Length);
-                    TestContext.Out.WriteLine($"{name} {glass}: mean {is_:0.0}, {black:P1} darker than {Dark}");
+                    TestContext.Out.WriteLine($"{name} {glass}: mean {is_:0.0}, {black:P1} darker than {Dark}, spread {Spread(light):0}, detail {Detail(light, (int)(page.Glass.Width / Step)):P0}");
+                    var (spread, detail) = (Spread(light), Detail(light, (int)(page.Glass.Width / Step)));
+                    if (mean >= LeastLight && (spread < LeastSpread || detail < LeastDetail)) dark.Add($"{name} {glass} is flat: spread {spread:0} of at least {LeastSpread}, detail {detail:P0} of at least {LeastDetail:P0}");
                     if (is_ < mean || black > most) dark.Add($"{name} {glass}: mean {is_:0.0} of at least {mean}, {black:P1} nearly black of at most {most:P0}");
                 }
             CollectionAssert.IsEmpty(dark);
         }
 
-        /// <summary>The ground of each part of the app, by itself: light enough, hardly anywhere near black (some is what gives it depth: without any, two blind judges called it milky), and never so bright that white words on it need more than it gives (4.5 to 1, WCAG 2.2, 1.4.3).</summary>
+        /// <summary>
+        /// The ground of each part of the app, by itself: a place one knows again at dusk, neither near black nor pressed flat nor louder than what lies on it. Words on a page have a plate or an
+        /// outline of their own (ReadableWords), so it need not give them 4.5 to 1.
+        /// </summary>
         [Test]
-        public void EachGroundIsLightAndWordsCanBeRead()
+        public void EachGroundIsAPainting()
         {
             if (!PaintedGlass.IsFetched) Assert.Ignore("needs the pictures: git lfs pull");
             foreach (var name in Menu.BannerArt.Grounds.Select(g => "ground_" + g))
             {
                 var (pixels, wide) = Picture(name);
                 Assert.AreEqual(720, wide, name);
-                var lights = Enumerable.Range(0, pixels.Length / 4).Select(i => (Grey: Grey(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]), Eye: Eye(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]))).ToArray();
-                Assert.That(lights.Average(l => l.Grey), Is.InRange(60f, 95f), name);
-                Assert.That(lights.Count(l => l.Grey < Dark) / (float)lights.Length, Is.LessThan(.12f), name + " has dark corners");
-                Assert.That(1.05 / (lights.Max(l => l.Eye) + .05), Is.GreaterThanOrEqualTo(4.5), name + ": white words on its brightest place");
+                var light = Enumerable.Range(0, pixels.Length / 4).Select(i => Grey(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2])).ToArray();
+                Assert.That(light.Average(), Is.InRange(60f, 80f), name);
+                Assert.That(Spread(light), Is.GreaterThanOrEqualTo(14), name + " is flat");
             }
         }
 
@@ -84,10 +95,20 @@ namespace Game.Client.Tests
 
         private static float Grey(float red, float green, float blue) => .299f * red + .587f * green + .114f * blue;
 
-        private static double Eye(params byte[] color)
+        private static double Spread(float[] light) => light.Average() is var mean ? Math.Sqrt(light.Average(v => (v - mean) * (v - mean))) : 0;
+
+        /// <summary>The share of points where the light changes by more than 8 of 255 from one point to the next: how much there is to see. A flat page has few.</summary>
+        private static float Detail(float[] light, int wide)
         {
-            static double One(byte v) => v / 255d is var s && s <= .04045 ? s / 12.92 : Math.Pow((v / 255d + .055) / 1.055, 2.4);
-            return .2126 * One(color[0]) + .7152 * One(color[1]) + .0722 * One(color[2]);
+            int high = light.Length / wide, seen = 0;
+            for (var y = 1; y < high - 1; y++)
+                for (var x = 1; x < wide - 1; x++)
+                {
+                    float At(int right, int down) => light[(y + down) * wide + x + right];
+                    float across = At(1, -1) + 2 * At(1, 0) + At(1, 1) - At(-1, -1) - 2 * At(-1, 0) - At(-1, 1), along = At(-1, 1) + 2 * At(0, 1) + At(1, 1) - At(-1, -1) - 2 * At(0, -1) - At(1, -1);
+                    if (Math.Sqrt(across * across + along * along) / 4 > 8) seen++;
+                }
+            return seen / (float)light.Length;
         }
 
         /// <summary>One point for so many units of the glass.</summary>
