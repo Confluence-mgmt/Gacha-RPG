@@ -347,7 +347,7 @@ namespace Game.SummonScreens
             yield return Make.Part("Card/" + (i + 1), element == "neutral" ? "item-card" : "unit-card", "field", isHere ? x + (CardSize - size) / 2 : Away, y + (CardSize - size) / 2, size, size, e =>
             {
                 (e.Means, e.Tint) = (card.Id, Reveal.TintOf(card.Tier));
-                if (element == "neutral") (e.Icon, e.Art) = (Things.Icon(card.Id), Things.OwnPicture(card.Id));
+                if (element == "neutral") Things.Show(Desk.Config, e, card.Id);
                 else (e.Icon, e.Art) = (element, Things.Face(card.Id));
                 if (card.IsNew) (e.Flag, e.FlagRole) = (words.Text(TextIds.New), "button"); // the quiet flag was not read among eleven
             });
@@ -381,7 +381,7 @@ namespace Game.SummonScreens
         }
 
         /// <summary>The thing itself, and the sign of its kind only where it has no picture.</summary>
-        private static string ItemOf(string id) => Things.OwnPicture(id) ?? "icon_" + Things.Icon(id);
+        private static string ItemOf(string id) => Things.Picture(id).Art;
 
         private static Element Picture(string id, string art, string at, float middleX, float middleY, float width, float height, string tint = "", Action<Element>? more = null) =>
             Make.Part(id, "art", at, middleX - width / 2, middleY - height / 2, width, height, e =>

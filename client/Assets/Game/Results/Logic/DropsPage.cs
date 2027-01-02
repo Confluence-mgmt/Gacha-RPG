@@ -292,11 +292,12 @@ namespace Game.Results
         internal static Piece[] Pictures(string id, DropThing thing, Box at, Look look)
         {
             var card = Make.Part(id, "item-card", "top", at.X, at.Y, at.Width, at.Height, e => (e.Icon, e.Tint) = (Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Card(thing.Id)));
+            var own = Game.Menu.Things.OwnPicture(thing.Id);
             var high = CountHigh(at);
             var size = Math.Min(at.Width * .78f, at.Height - high - 20);
             var itself = new Box(at.MiddleX - size / 2, at.Y + (at.Height - high - size) / 2 + 2, size, size);
             return UiKit.Parts.Build(card, at, look).Where(p => p.Kind == PieceKind.Picture)
-                .Select(p => p.Id != id + ThingEnd ? p : new Piece(p.Id, p.Kind, itself) { Picture = thing.Kind == DropKind.Equipment ? BattleOverlay.FightWords.PictureOf(thing.Id) : p.Picture, Tint = thing.Kind == DropKind.Equipment ? "" : p.Tint }).ToArray();
+                .Select(p => p.Id != id + ThingEnd ? p : new Piece(p.Id, p.Kind, itself) { Picture = own ?? p.Picture, Tint = own != null ? "" : p.Tint }).ToArray();
         }
 
         private static float CountHigh(Box card) => card.Width < 220 ? 46 : card.Width < 300 ? 56 : 74;
@@ -370,7 +371,7 @@ namespace Game.Results
                 {
                     var (thing, at) = (_beside[i], x + Edge + name + each * (i - from));
                     yield return Make.Part("More/" + i, "art", "bottom", at, BesideAt + 16, 72, 72, e =>
-                        (e.Means, e.Art, e.Tint, e.HitNumbers) = (thing.Id, "icon_" + Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), new[] { at, BesideAt, each - 2, 104 }));
+                        (e.Means, (e.Art, e.Tint), e.HitNumbers) = (thing.Id, Game.Menu.Things.Picture(thing.Id), new[] { at, BesideAt, each - 2, 104 }));
                     yield return Make.Text("More/" + i + "/Count", "bottom", at + 78, BesideAt + 20, each - 80, 64, Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count, 100_000))), "number");
                 }
                 x += wide + Gap;
@@ -394,7 +395,7 @@ namespace Game.Results
             for (var i = 0; i < _counted.Length; i++)
             {
                 var (thing, at) = (_counted[i].Id, IconAt(i));
-                yield return Make.Part("Total/" + thing + "/Icon", "art", "bottom", at.X, at.Y, at.Width, at.Height, e => (e.Art, e.Tint) = ("icon_" + Game.Menu.Things.Icon(thing), Game.Menu.Things.Tint(thing)));
+                yield return Make.Part("Total/" + thing + "/Icon", "art", "bottom", at.X, at.Y, at.Width, at.Height, e => (e.Art, e.Tint) = Game.Menu.Things.Picture(thing));
                 yield return TotalPart(i);
             }
         }

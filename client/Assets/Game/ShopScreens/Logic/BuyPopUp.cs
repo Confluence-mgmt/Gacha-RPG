@@ -31,6 +31,10 @@ namespace Game.ShopScreens
         private const float MostAbout = 220;
         private const int RefusalRows = 2;
 
+        /// <summary>So many things of a price stand beside each other, or their numbers are cut (T-145: the shrine asks for four). And how high they are with what one has of them.</summary>
+        private const int InARow = 2;
+        private const float PayRow = 136;
+
         public BuyPopUp(OpenShops shops, ShopPageInfo shop, ShopLineInfo line) =>
             (_shops, _shop, _mostAtOnce, _closes, _line, _version) = (shops, shop.Shop.Id, shop.MostAtOnce, shop.Shop.ClosesAtMs, line, shops.Version);
 
@@ -59,10 +63,8 @@ namespace Game.ShopScreens
             _about = Math.Max(_about, Math.Min(MostAbout, 12 + 48 * Math.Max(Rows(notes), Math.Max(Rows(Notes(atMost)), Rows(About()) + RefusalRows))));
             _several |= most > 1;
             var about = _about;
-            // A price of several things breaks into lines (T-145): about two things stand in each.
-            var lines = _line.Price.Length < 2 ? 1 : 1 + _line.Price.Length / 2;
-            float pay = lines == 1 ? 64 : 66 * lines, have = 56 * lines;
-            float list = 144 + step * gives.Length, pieces = list + 8 + about, price = pieces + (_several ? 156 : 8), foot = price + pay + have + 28, high = foot + 130 + 48, top = 1120 - high / 2;
+            var payRows = Math.Max(1, (_line.Price.Length + InARow - 1) / InARow);
+            float list = 144 + step * gives.Length, pieces = list + 8 + about, price = pieces + (_several ? 156 : 8), foot = price + 148 + PayRow * (payRows - 1), high = foot + 130 + 48, top = 1120 - high / 2;
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = gives.Length > 0 ? ShopWords.Name(words, gives[0].Item) : null);
             for (var i = 0; i < gives.Length; i++)
             {
@@ -79,8 +81,15 @@ namespace Game.ShopScreens
                 yield return Make.Part("MorePieces", "icon-button", "middle", 590, top + pieces + 8, 124, 124, e => Dull(e, "plus", _count >= most));
                 yield return Make.Part("Most", "second-button", "middle", 734, top + pieces + 8, 176, 124, e => (e.Text, e.Tint) = (words.Text(TextIds.Most), most > 1 ? null : "off"));
             }
-            yield return Make.Text("Price", "middle", 110, top + price, 860, pay, words.Text(TextIds.Pay, ("things", ShopWords.All(words, _line.Price, _count))), "section", "center", lines > 1);
-            yield return Make.Text("Held", "middle", 110, top + price + pay + 4, 860, have, words.Text(TextIds.Held, ("things", string.Join(", ", _line.Price.Select(p => Written.Number(Desk.Player.Count(p.Item)) + " " + ShopWords.Name(words, p.Item))))), "quiet", "center", lines > 1);
+            var pays = _line.Price.Select(p => new ItemCount { Item = p.Item, Count = p.Count * _count }).ToArray();
+            var has = pays.Select(p => new ItemCount { Item = p.Item, Count = Desk.Player.Count(p.Item) }).ToArray();
+            for (var row = 0; row < payRows; row++)
+            {
+                var (more, y) = (row == 0 ? "" : "/More " + row, top + price + PayRow * row);
+                ItemCount[] Here(ItemCount[] all) => all.Skip(row * InARow).Take(InARow).ToArray();
+                foreach (var e in ShopArt.Line(Desk, "Price" + more, "middle", new Box(130, y, 820, 64), TextIds.Costs, "section", Here(pays), _ => false, isNamed: pays.Length == 1)) yield return e;
+                foreach (var e in ShopArt.Line(Desk, "Held" + more, "middle", new Box(130, y + 68, 820, 60), TextIds.Have, "body", Here(has), h => h.Count < pays.First(p => p.Item == h.Item).Count, isNamed: pays.Length == 1)) yield return e;
+            }
             yield return Make.Part("Close", "second-button", "middle", 110, top + foot, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
             yield return Make.Part("Buy", "main-button", "middle", 560, top + foot, 410, 130, e =>
             {

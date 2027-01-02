@@ -59,7 +59,9 @@ namespace Game.FramePlayer
         public static PlayRoom RoomOf(Fight fight, FieldLayout layout, Fighter figure, int target)
         {
             var place = fight.Place(layout, figure);
-            float pixel = place.Scale, ahead = place.Flipped ? layout.Width - place.X : place.X, near = PlayRoom.Usual.Near, deep = PlayRoom.Usual.Deep, tall = PlayRoom.Usual.Tall;
+            // What of the field is seen now: where the camera stands near, that ends before the field does.
+            float left = Math.Max(0, fight.Gate.View.InField(0, 0).X), right = Math.Min(layout.Width, fight.Gate.View.InField(layout.Width, 0).X);
+            float pixel = place.Scale, ahead = place.Flipped ? right - place.X : place.X - left, near = PlayRoom.Usual.Near, deep = PlayRoom.Usual.Deep, tall = PlayRoom.Usual.Tall;
             if (target >= 0 && fight.Figures[target].IsEnemy != figure.IsEnemy)
             {
                 var foe = fight.Place(layout, fight.Figures[target]);
@@ -67,7 +69,7 @@ namespace Game.FramePlayer
                 deep = Edge * foe.Width / pixel;
                 tall = foe.Height / pixel;
             }
-            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall, figure.Goes, figure.Hops, figure.KeepsOff / pixel, figure.IsEnemy ? 0 : figure.Pose switch { Pose.Skill or Pose.Arts or Pose.TrueArts or Pose.SuperArts => WhileHeGathers, Pose.Victory => WhenItIsWon, Pose.Idle => WhileHeWaits, _ => InABlow });
+            return new PlayRoom(near, deep, ahead / pixel, (right - left - ahead) / pixel, place.FeetY / pixel, tall, figure.Goes, figure.Hops, figure.KeepsOff / pixel, figure.IsEnemy ? 0 : figure.Pose switch { Pose.Skill or Pose.Arts or Pose.TrueArts or Pose.SuperArts => WhileHeGathers, Pose.Victory => WhenItIsWon, Pose.Idle => WhileHeWaits, _ => InABlow });
         }
 
         public FigureAction Action { get; private set; } = null!;

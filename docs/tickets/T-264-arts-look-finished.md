@@ -28,3 +28,5 @@
 **Must-hold:** 3, 5
 
 **Notes:** Three blind judges preferred T-258 to the state before, in 5 of 6 pairs, and gave it 4.5 to 5.5 of 10. All three named the same seven things, and they are what the person calls blocky and rough.
+
+**Closed, January 2027:** The black place of build 6d4a0fe5 (an Arts that had struck was carried over the way to the next battle), and the gray paintings of the fifth build: a painting waits for its light now and is whole from its first picture. `VeilTests` holds both.

@@ -111,13 +111,18 @@ namespace Game.Effects
             set
             {
                 _hush = value;
-                if (Painted != null) Painted.Hush = value;
                 if (_hush < 1) return;
                 for (var i = 0; i < _runs.Length; i++) if (_runs[i].At <= _fight.Clock.Time) _runs[i].Lasts = 0;
             }
         }
 
         private float _hush;
+
+        /// <summary>Whoever will have the glass burns already, and the great moment of another one comes before: then the painted fire is so much weaker. It changes by steps too.</summary>
+        public bool BigWaits { get; set; }
+
+        private const float WhileItWaits = .45f;
+        private float _waits;
 
         public const float StepsBack = 6;
         private const float BesideTheBig = .55f;
@@ -319,6 +324,8 @@ namespace Game.Effects
             }
             if (Big >= 0) _bigWas = Big;
             _bigness = Math.Min(1, Math.Max(0, _bigness + ((Big >= 0 ? 1 : -1) * (float)Math.Max(0, time - _bigAt) / StepsBack)));
+            _waits = Math.Min(1, Math.Max(0, _waits + ((BigWaits ? 1 : -1) * (float)Math.Max(0, time - _bigAt) / StepsBack)));
+            if (Painted != null) Painted.Hush = 1 - ((1 - _hush) * (1 - (WhileItWaits * _waits)));
             _bigAt = time;
             for (var i = 0; i < _runs.Length; i++)
             {

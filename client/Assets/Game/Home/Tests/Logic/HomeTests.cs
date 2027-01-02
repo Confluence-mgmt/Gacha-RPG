@@ -309,6 +309,48 @@ namespace Game.Home.Tests
             Assert.AreEqual("60+ waiting", menu.Part("Count").Text);
         }
 
+        /// <summary>All of a later page claimed: it goes back to the newest ones, and those of the pages before are not counted twice (review of 440).</summary>
+        [Test]
+        public void AfterALaterPageIsEmptyItCountsAnew()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            Fills(menu, 55);
+            menu.Start();
+            menu.Tap("Gifts");
+            menu.Pass(400);
+            menu.Tap("Older");
+            menu.Pass(400);
+            Assert.AreEqual("40+ waiting", menu.Part("Count").Text);
+            menu.Tap("All");
+            menu.Pass(2500);
+            Assert.AreEqual(35, menu.Player.Mail.Count);
+            Assert.AreEqual(("Page 1", "Pages: 2+", "20+ waiting"), (menu.Part("Page").Text, menu.Part("Pages").Text, menu.Part("Count").Text));
+            menu.Tap("Older");
+            menu.Pass(400);
+            Assert.AreEqual(("Pages: 2", "35 waiting"), (menu.Part("Pages").Text, menu.Part("Count").Text));
+        }
+
+        /// <summary>While more pages follow, the mark on Home takes the larger of what the box said and what was surely seen. The last page knows it.</summary>
+        [TestCase(90, 90)]
+        [TestCase(30, 30)]
+        [TestCase(0, 21)]
+        public void TheMarkKeepsTheLargerNumberUntilAllIsSeen(int then, int first)
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            Fills(menu, then);
+            menu.Start();
+            Fills(menu, 45);
+            menu.Tap("Gifts");
+            menu.Pass(400);
+            Assert.AreEqual(first, menu.Desk.Player.Box.MailWaiting);
+            menu.Tap("Older");
+            menu.Pass(400);
+            Assert.AreEqual(Math.Max(first, 41), menu.Desk.Player.Box.MailWaiting);
+            menu.Tap("Older");
+            menu.Pass(400);
+            Assert.AreEqual(45, menu.Desk.Player.Box.MailWaiting);
+        }
+
         private static void Fills(PaperMenu menu, int count)
         {
             menu.Player.Mail.Clear();

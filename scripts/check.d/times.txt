@@ -15,24 +15,32 @@
 # 2 January 2027: client-4 took 632 to 916 in eight runs, and client-10 was made out of it. client-4 and client-10 are worked out from the times of their classes in 53247857203, 53247644822 and
 # 53247925545, when client-4 took 826, 830 and 876: a test that runs alone counts whole, those side by side a quarter, and 80 s for the set-up. ChainBeatTests
 # plays its twenty fights side by side since then.
-# NOT YET IN THE ROWS: client-1 took 559, 561 and 546 in the same runs. Its tests wait for programs one after the other, and will do so side by side.
+# 2 January 2027 (T-264): client-11 was made out of client-4, which was cut off at its 15 minutes. Both are worked out the same way, from 53247857203, 53247644822 and 53266554633 (client-4 took 756 there).
+# ChainLengthTests took 850 in the last one and plays 45 of 100 of those pictures since then; the first two had none of it, so its 383 is put to them too.
+# client-1 and client-10, worked out the same way from 53273399690 (a slow machine: client-10 took 733), 53262131746 and 53257735362: UnityTestsScriptTests plays its tests side by side, StageFlashTests
+# went from client-10 to client-1, and LastBattleTests, which runs alone, to client-11.
 # NOT YET IN THE ROWS: art took 554, 486, 631 and 686 and balance 561, 564 and 560 in runs of this day, more than test_check_parts.py allows (540), before T-268 too. Theirs are
 # from 29 December. They have to be cut.
+# 2 January 2027, 10:00: config took 750, 808 and 780 in 53281348279, 53278110672 and 53279773742, and was cut off at its 15 minutes in 53281563022 with no test red. So it is three parts: config has
+# the tests of the config alone, pictures all that needs Git LFS, and client-12 VeilTests. Worked out from the steps of those three; VeilTests by a quarter of its time, and 90 s for the set-up.
 rules 211 241 176
-config 500 264 322
+config 245 278 265
+pictures 366 409 394
 tools 336 427 279
 balance 424 272 421
 art 470 463 326
-client-1 381 372 355
+client-1 354 300 314
 client-2 157 344 157
 client-3 303 423 397
-client-4 391 393 412
+client-4 294 295 440
 client-5 265 251 228
 client-6 368 277 369
 client-7 397 223 212
 client-8 404 283 257
 client-9 426 227 294
-client-10 407 409 430
+client-10 463 215 318
+client-11 273 274 280
+client-12 245 237 232
 server-1 318 310 383
 server-2 282 375 405
 server-3 374 306 331

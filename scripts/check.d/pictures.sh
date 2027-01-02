@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Brings our own pictures that the tests look at (T-268). GitHub's checkout has only the notes of Git LFS in their place, and then a test that needs them
-# is skipped or leaves without a word. Called by the part "config" alone, where all these tests run: 50-client.sh and 69-poses.sh.
+# is skipped or leaves without a word. Called by the part "pictures" alone, where all these tests run: 50-client.sh and 69-poses.sh.
 # Nearly all of it comes from the cache (check.yml): Git LFS gives 10 GiB a month for everything, and all of these are 146 MB.
 # Ends well only when each of them is really here.
 set -euo pipefail

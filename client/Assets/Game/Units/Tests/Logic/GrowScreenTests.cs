@@ -148,7 +148,7 @@ namespace Game.Units.Tests
 
                 var next = menu.Part("Next").Text;
                 menu.Tap("Main");
-                menu.Tap("Main");
+                menu.Hurry("Main");
                 Assert.AreEqual(1, Count(menu, "LevelUp"), "a second tap is no second step");
                 Assert.AreEqual(64, Unit(menu, 104).Level);
                 Assert.AreEqual(32, menu.Player.Wallet["xp_big"]);
@@ -1187,6 +1187,65 @@ namespace Game.Units.Tests
             menu.Tap("Main");
             menu.Pass(300);
             Assert.AreEqual(2, Count(menu, "LimitBreak"));
+        }
+
+        /// <summary>
+        /// T-280: who taps a little faster than every half second never pays, and now he sees why: the button is dull as long as it does not hear, in the show too, and gold again as soon as he lets go of it. It says at
+        /// every moment what a tap would do: the dull one never pays, and the gold one does at the first tap.
+        /// </summary>
+        [Test]
+        public void TheButtonShowsThatItRests([Values("stones", "books")] string with, [Values(120, 300, 450)] int every)
+        {
+            using var menu = Open(with == "books" ? "Units_enhance" : "Units_break", 104, p => (p.Units.Single(u => u.Id == 104).Tier, p.Wallet["break_stone"]) = (4, 7));
+            bool Dull() => menu.Part("Main").Tint == "off";
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            menu.Tap("Main");
+            menu.Pass(1000);
+            Assert.IsFalse(Dull());
+            var call = with == "books" ? "LevelUp" : "LimitBreak";
+            menu.Tap("Main");
+            menu.Pass(100);
+            for (var now = 0; now < 6000; now += every)
+            {
+                Assert.IsTrue(Dull(), "at " + now);
+                menu.Tap("Main");
+                menu.Pass(every);
+            }
+            Assert.AreEqual(1, Count(menu, call));
+            menu.Pass(GrowPage.Deaf - every - 40);
+            Assert.IsTrue(Dull(), "not yet");
+            menu.Pass(120);
+            Assert.IsFalse(Dull(), "he has let go");
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.AreEqual(2, Count(menu, call), "gold pays at the first tap");
+        }
+
+        /// <summary>T-280: whoever only watches sees it dull until the same again can be paid, and then gold for good.</summary>
+        [Test]
+        public void TheButtonIsGoldAgainByItself()
+        {
+            using var menu = Open("Units_break", 104, p => (p.Units.Single(u => u.Id == 104).Tier, p.Wallet["break_stone"]) = (4, 7));
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            menu.Tap("Main");
+            menu.Pass(1000);
+            menu.Tap("Main");
+            var changes = new List<string>();
+            for (var i = 0; i < 80; i++)
+            {
+                menu.Pass(50);
+                var tint = menu.Part("Main").Tint ?? "gold";
+                if (changes.LastOrDefault() != tint) changes.Add(tint);
+            }
+            CollectionAssert.AreEqual(new[] { "off", "gold" }, changes);
+            // A tap on something else belongs to the series too.
+            menu.Desk.Page!.Tapped("Anything");
+            menu.Pass(50);
+            Assert.AreEqual("off", menu.Part("Main").Tint);
         }
 
         /// <summary>T-245: no more is laid ready again than helps. Eight books were used, and then two are enough for the last levels.</summary>

@@ -175,7 +175,7 @@ public sealed class MonthlyCardTests(PostgresFixture postgres)
     public async Task CrashAnywhereLosesNothing()
     {
         await using var shop = await PurchaseServer.OwnAsync(postgres);
-        shop.Google.Before = (what, _) => what == "check" ? Task.CompletedTask : throw new InvalidOperationException("nobody is told here, so that nothing moves by itself");
+        await shop.TellNobodyAsync();
         await ExecuteAsync(shop.Server.Database, "CREATE FUNCTION crash() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); PERFORM pg_sleep(1); RETURN NULL; END $$");
         foreach (var (step, table) in new[]
         {
@@ -204,7 +204,7 @@ public sealed class MonthlyCardTests(PostgresFixture postgres)
                     : $"CREATE TRIGGER crash AFTER INSERT OR UPDATE ON {table} FOR EACH STATEMENT EXECUTE FUNCTION crash()");
                 await Assert.ThrowsAsync<RpcException>(run);
                 await ExecuteAsync(shop.Server.Database, $"DROP TRIGGER crash ON {table}");
-                Assert.Equal(tables, await shop.TablesAsync());
+                await shop.NothingMovedAsync(tables);
             }
 
             for (var again = 0; again < 2; again++)

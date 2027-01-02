@@ -177,7 +177,8 @@ namespace Game.Impact.Tests
                 var random = new System.Random((int)seed);
                 var (stands, called, window) = (0f, new HashSet<int>(), new Queue<float>());
                 stage.Hands.Dropped += column => called.Remove(column);
-                for (var picture = 0; picture < 60 * 18 && !stage.Fight.IsOver; picture++)
+                // After the last swipe, until whoever still waits for the one before him has begun: one after the other (Hands.IsItsTurn), and nobody is lost.
+                for (var picture = 0; picture < 60 * (called.Count == 0 ? 18 : 12 + Longest) && !stage.Fight.IsOver; picture++)
                 {
                     // Nobody has to wait for his gauge: the worst that can be.
                     if (picture < 60 * 12)

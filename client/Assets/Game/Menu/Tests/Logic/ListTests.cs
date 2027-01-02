@@ -105,11 +105,12 @@ namespace Game.Menu.Tests
 
         /// <summary>No banner leads to a place that is still closed or switched off, whichever it is: it is not there, and comes when the place opens.</summary>
         [Test]
-        public void NoBannerLeadsToAClosedPlace([Values("Raid", "Missions", "Alchemist", "Join")] string to, [Values("", "locked", "off")] string why)
+        public void NoBannerLeadsToAClosedPlace([Values("Raid", "Missions", "Alchemist", "Join", "World")] string to, [Values("", "locked", "off")] string why)
         {
-            CollectionAssert.AreEquivalent(new[] { "Raid", "Missions", "Alchemist", "Join" }, MenuFrame.Leads.Keys);
+            CollectionAssert.AreEquivalent(new[] { "Raid", "Missions", "Alchemist", "Join", "World" }, MenuFrame.Leads.Keys);
             using var menu = new PaperMenu(new MenuPlace("Units", () => new Short(2, to)), new MenuPlace(to, () => new Short(1)) { Feature = "Somewhere" }); // without a Needs, as the raid has it
-            menu.Player.Progress.Unlocks.Single(u => u.What == MenuFrame.Leads[to].Needs).Open = why != "locked";
+            if (MenuFrame.Leads[to].Needs == null && why == "locked") return; // the story is never locked
+            if (MenuFrame.Leads[to].Needs != null) menu.Player.Progress.Unlocks.Single(u => u.What == MenuFrame.Leads[to].Needs).Open = why != "locked";
             if (why == "off") menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Somewhere", Text = "Later." });
             menu.Start();
             menu.Tap("Tabs/Units");

@@ -1,4 +1,4 @@
-"""What the app shows of the painted items (T-261), looked at in the real files. So it needs Git LFS and runs in the part "config" of the full check: without the pictures it is skipped, and there that is red."""
+"""What the app shows of the painted items (T-261), looked at in the real files. So it needs Git LFS and runs in the part "pictures" of the full check: without the pictures it is skipped, and there that is red."""
 import json, sys, unittest
 import unittest.mock
 from pathlib import Path
@@ -63,16 +63,18 @@ class InTheApp(unittest.TestCase):
 
     def place(self, name): return (into_app.ITEMS if name.startswith("item_") else into_app.SIGNS) / f"{name}.png"
 
-    def best(self, pic): return max(self.things, key=lambda thing: likeness(pic, self.things[thing]))
+    def best(self, pic, sign=True):
+        """Of a sign only the twenty are asked: vial and horn lie on two whetstones, and really are in the picture."""
+        return max((t for t in self.things if not sign or t not in ("vial", "horn")), key=lambda thing: likeness(pic, self.things[thing]))
 
     def test_each_file_shows_the_thing_that_the_list_names(self):
         """shown.json is made by hand. Every picture that the script writes is in it, and every painted thing."""
-        self.assertEqual({f.stem.removesuffix("_cut") for f in self.made}, set(self.shown)); self.assertEqual(set(self.things), set(self.shown.values())); self.assertEqual(20, len(self.things))
+        self.assertEqual({f.stem.removesuffix("_cut") for f in self.made}, set(self.shown)); self.assertEqual(set(self.things), set(self.shown.values())); self.assertEqual(22, len(self.things), "the twenty of T-261, and vial and horn")
         for name, thing in self.shown.items():
-            with self.subTest(name): self.assertEqual(thing, self.best(opened(self.place(name))))
+            with self.subTest(name): self.assertEqual(thing, self.best(opened(self.place(name)), name.startswith("icon_")))
         for file in self.made:
             if file.stem.endswith("_cut"):
-                with self.subTest(file.stem): self.assertEqual(self.shown[file.stem.removesuffix("_cut")], self.best(opened(file)[:, 190:]))
+                with self.subTest(file.stem): self.assertEqual(self.shown[file.stem.removesuffix("_cut")], self.best(opened(file)[:, 173:], False))
 
     def test_each_has_the_color_and_the_badge_of_its_element(self):
         """Fire and water swapped in the script: the stone by its hue (0 to 180, by hand), and the badge at its foot."""
@@ -81,6 +83,21 @@ class InTheApp(unittest.TestCase):
             pic = opened(self.place(name)); h, s, v = cv2.split(cv2.cvtColor(pic[20:110, 20:120, :3], cv2.COLOR_RGB2HSV)); hue = np.median(h[(s > 110) & (v > 90) & (pic[20:110, 20:120, 3] > 200)] if "large" not in name else h[45:][(s > 110)[45:] & (v > 90)[45:]])
             with self.subTest(name): self.assertEqual((element, element), (next((e for e, (a, b) in hues.items() if a <= hue <= b), hue), min(signs, key=lambda e: np.abs(pic[106:190, 106:190].astype(int) - signs[e])[signs[e][..., 3] > 200].mean())))
 
+    def state(self, pic, cut=False):
+        """Out of the light around it: golden the best, silver a polished one, none an old one, where only its own brown edge is left. Of the button of the fight only what lies above its dark foot (into_app.button)."""
+        a = np.asarray(pic).astype("f4"); a = a[:125, 173:] if cut else a; ring = a[(a[..., 3] > 15) & (a[..., 3] < 200)]
+        red, _, blue = np.average(ring[:, :3], axis=0, weights=ring[:, 3]); return "best" if red - blue > 50 else "polished" if blue > red else "worn"
+
+    def test_each_is_as_old_or_as_good_as_its_name_says(self):
+        """And old and polished swapped in the script are found: each picture alone is clean, and shows the right thing."""
+        said = lambda name: next((s for s in ("worn", "polished") if name.startswith(f"item_{s}_")), "best"); items = [n for n in self.shown if n.startswith("item_")]; self.assertEqual(17, len(items))
+        for name in items:
+            with self.subTest(name): self.assertEqual(said(name), self.state(opened(self.place(name))))
+            with self.subTest(name + "_cut"): self.assertEqual(said(name), self.state(opened(self.place(name + "_cut")), True))
+        real = into_app.states; turned = lambda thing, one: (lambda of: {**of, **({"worn_": of["polished_"], "polished_": of["worn_"]} if "worn_" in of else {})})(real(thing, one))
+        with unittest.mock.patch.object(into_app, "states", turned): made = {f.stem: p for f, p in into_app.made().items()}
+        other = {n for n in items if said(n) != "best"}; self.assertEqual(other, {n for n in items if self.state(made[n]) != said(n)}); self.assertEqual(other, {n for n in items if self.state(made[n + "_cut"], True) != said(n)})
+
     def test_two_things_that_were_swapped_are_found(self):
         """The fault that the review planted: shard and prism swapped in the script, and all made anew. Clean pictures, no two alike, and each one the wrong one."""
         swapped = {**into_app.STONES, "shard": into_app.STONES["prism"], "prism": into_app.STONES["shard"]}
@@ -88,15 +105,15 @@ class InTheApp(unittest.TestCase):
         self.assertEqual({"icon_gem_small_fire", "icon_gem_medium_fire"}, {n for n in ("icon_gem_small_fire", "icon_gem_medium_fire", "icon_gem_large_fire", "icon_shard_fire") if self.best(made[n]) != self.shown[n]})
 
     def test_they_are_the_ones_that_the_script_makes(self):
-        self.assertEqual(54, len(self.made))
+        self.assertEqual(78, len(self.made))
         for file, pic in self.made.items(): self.assertLessEqual(np.abs(np.asarray(pic).astype(int) - opened(file).astype(int)).max(), 2, f"{file.name}: run art-src/items/into_app.py")
 
     def test_no_two_things_are_alike_at_48(self):
         """All that a player holds, as large as the card shows it: a smaller thing stays smaller. The closest are the great seeds and a book of fire beside one of light."""
         held = "gold crystal lantern star medal_arena mark_guild coin_war lantern_black book books heart book_fire book_water book_earth book_light book_dark".split()
-        files = [*(f for f in self.made if "_cut" not in f.name), *(into_app.SIGNS / f"icon_{n}.png" for n in held), *(into_app.ITEMS / f"item_{n}.png" for n in ("tuning_fork", "mending_chime"))]
+        files = [*(f for f in self.made if "_cut" not in f.name), *(into_app.SIGNS / f"icon_{n}.png" for n in held)]
         def seen(file): img = Image.open(file).convert("RGBA").resize((48, 48), Image.LANCZOS); page = Image.new("RGB", (48, 48), cut.CARD); page.paste(img, (0, 0), img); return np.asarray(page).astype("f4")
-        at = {f.stem: seen(f) for f in files}; names = sorted(at); self.assertEqual(67, len(names))
+        at = {f.stem: seen(f) for f in files}; names = sorted(at); self.assertEqual(77, len(names))
         self.assertEqual([], [(round(float(np.abs(at[a] - at[b]).mean()), 1), a, b) for i, a in enumerate(names) for b in names[i + 1:] if np.abs(at[a] - at[b]).mean() < cut.APART])
 
     def test_the_sheets_are_cut_clean(self):

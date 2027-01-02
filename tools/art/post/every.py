@@ -5,7 +5,7 @@ import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-FOLDERS = ("tests", "tests/pictures")  # what needs no picture of Git LFS, in the part "art"; what does, in the part "config", which fetches them
+FOLDERS = ("tests", "tests/pictures")  # what needs no picture of Git LFS, in the part "art"; what does, in the part "pictures", which fetches them
 
 
 def run(home, file):

@@ -1,4 +1,4 @@
-# Runs scripts/check.sh in twenty-two parts side by side (T-072, T-151, T-167, T-205, T-209, T-229): on main after every push, on a branch when
+# Runs scripts/check.sh in twenty-six parts side by side (T-072, T-151, T-167, T-205, T-209, T-229): on main after every push, on a branch when
 # scripts/ci.sh or scripts/merge-pr.sh asks for it. A save alone starts nothing (T-256).
 # On main it repeats nothing that is proved already for the very same files: scripts/proof.py. Once a day it runs everything, whatever was proved.
 # scripts/merge-pr.sh joins main into the branch first, so what is checked is what main becomes.
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false # so that one run shows everything that is red
       matrix:
-        part: [rules, config, tools, balance, art, client-1, client-2, client-3, client-4, client-5, client-6, client-7, client-8, client-9, client-10, server-1, server-2, server-3, server-4, server-5, server-6, server-7, server-8]
+        part: [rules, config, pictures, tools, balance, art, client-1, client-2, client-3, client-4, client-5, client-6, client-7, client-8, client-9, client-10, client-11, client-12, server-1, server-2, server-3, server-4, server-5, server-6, server-7, server-8]
     name: part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -40,7 +40,7 @@ jobs:
         run: python3 -I scripts/proof.py hide ${{ matrix.part }}
       # The tests that look at pictures run in one part (T-268). The same cache as in client.yml, which keeps all pictures of main; its own one is for what that lacks.
       - name: Pictures that a run before has kept
-        if: matrix.part == 'config'
+        if: matrix.part == 'pictures'
         id: kept
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -50,11 +50,11 @@ jobs:
             check-lfs-
             lfs-
       - name: Fetch those that are missing
-        if: matrix.part == 'config'
+        if: matrix.part == 'pictures'
         run: bash scripts/check.d/pictures.sh
       # Main's is there for every branch. One of a branch is for that branch alone, so it is made only when there was nothing at all: else each run would use up 146 MB of the month.
       - name: Keep them for the next run
-        if: matrix.part == 'config' && steps.kept.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || steps.kept.outputs.cache-matched-key == '')
+        if: matrix.part == 'pictures' && steps.kept.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || steps.kept.outputs.cache-matched-key == '')
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: .git/lfs

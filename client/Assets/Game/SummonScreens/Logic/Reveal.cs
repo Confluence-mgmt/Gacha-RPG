@@ -101,8 +101,17 @@ namespace Game.SummonScreens
         /// </summary>
         public const float MeetTime = 800, Longest = 14_000;
 
+        /// <summary>
+        /// So long the one whom nobody may miss stands there before a tap leads on from him: he has landed after a third of a second, and is seen. And a second tap so soon after the one that led to him was
+        /// not meant for him at all (T-281: a quick second tap on Skip ran past a new hero before he had stepped out of the light).
+        /// </summary>
+        public const float SeenTime = 700, TwiceTime = 350;
+
         private readonly List<(Beat Beat, int Card)> _steps = new List<(Beat, int)>();
         private int _at;
+
+        /// <summary>Since the last tap that led somewhere.</summary>
+        private float _sinceTap = float.PositiveInfinity;
 
         /// <param name="cards">In the order of RevealCard.Of.</param>
         public Reveal(IReadOnlyList<RevealCard> cards)
@@ -165,6 +174,7 @@ namespace Game.SummonScreens
         public void Advance(float milliseconds)
         {
             Since += milliseconds;
+            _sinceTap += milliseconds;
             while (Since >= TimeOf(Beat))
             {
                 Since -= TimeOf(Beat);
@@ -182,17 +192,27 @@ namespace Game.SummonScreens
         /// <summary>A tap goes on at once: while the portal still opens to the one who comes, and from him to the next.</summary>
         public void Hurry()
         {
-            if (Beat == Beat.Wait || Beat == Beat.All) return;
-            var opens = Beat == Beat.Open || Beat == Beat.Rings;
-            Go(opens ? _steps.FindIndex(_at, s => s.Beat != Beat.Open && s.Beat != Beat.Rings) : _at + 1);
+            if (Beat == Beat.Wait || Beat == Beat.All || Holds) return;
+            Go(Opens ? _steps.FindIndex(_at, s => s.Beat != Beat.Open && s.Beat != Beat.Rings) : _at + 1);
         }
 
         /// <summary>How long it takes when nobody taps, from the moment it opens.</summary>
         public float Lasts => _steps.Where(s => s.Beat != Beat.Wait && s.Beat != Beat.All).Sum(s => TimeOf(s.Beat));
 
-        /// <summary>To the next one that nobody may miss, or to the end.</summary>
+        private bool Opens => Beat == Beat.Open || Beat == Beat.Rings;
+
+        /// <summary>A tap does not lead on from here yet: somebody whom nobody may miss has not been seen.</summary>
+        private bool Holds => Beat != Beat.Wait && Beat != Beat.All && (Cards[Card].StopsSkip || Cards[Card].IsNew && (Beat == Beat.Arrive || Beat == Beat.Art)) && (Opens ? _sinceTap < TwiceTime : Since < SeenTime);
+
+        /// <summary>To the next one that nobody may miss, or to the end. While the portal opens to such a one it leads to him, and from him on only when he has been seen.</summary>
         public void Skip()
         {
+            if (Holds) return;
+            if (Opens && Cards[Card].StopsSkip)
+            {
+                Hurry();
+                return;
+            }
             // To the first moment of his own, whether the portal opens for him alone or the run stops for him. From him it goes on to the next, and not to his second moment.
             var here = Beat == Beat.Wait ? -1 : Card;
             var to = _steps.FindIndex(s => s.Beat != Beat.Wait && s.Beat != Beat.All && s.Card > here && Cards[s.Card].StopsSkip);
@@ -202,7 +222,7 @@ namespace Game.SummonScreens
         private void Go(int step)
         {
             Enter(step);
-            Since = 0;
+            (Since, _sinceTap) = (0, 0);
         }
 
         private void Enter(int step)
