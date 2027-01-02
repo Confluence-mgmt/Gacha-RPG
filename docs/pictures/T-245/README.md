@@ -37,3 +37,8 @@ Share of points darker than 40 (goal: under 45 %) and mean brightness (goal: ove
 | Limit break | 63 / 59 / 64 %, 51 / 56 / 50 | 65 / 59 / 64 %, 50 / 56 / 50 |
 
 What keeps the rest dark is the panel of the kit (brightness 26) and, for an ascended hero, the dark red stage.
+
+## Enhancing as a small feast
+
+`feast.mp4` (7 s, left a limit break with five copies, right a hero who goes up 29 levels) and `feast.jpg`. From each place a star and a trail of its own color, then the word over the width of the page for 1.5 s where the material
+lay, and the bar gets full once for each level (five at most). A tap ends it.

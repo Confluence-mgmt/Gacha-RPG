@@ -69,7 +69,7 @@ namespace Game.Units
                 Boost(TextIds.Hp, u => u.BoostHp, r => r.Hp, "heal"), Boost(TextIds.Atk, u => u.BoostAtk, r => r.Atk, "physical"), Boost(TextIds.Def, u => u.BoostDef, r => r.Def, "defense"),
             };
             float Way(GrowthInfo g) => g.XpToNextLevel == 0 ? 1 : (float)g.Unit.Xp / (g.Unit.Xp + g.XpToNextLevel);
-            sheet.Full = Way(now);
+            (sheet.Full, sheet.Anew) = (Way(now), true);
             sheet.FullThen = then == null ? sheet.Full : then.Unit.Level > unit.Level ? 1 : Way(then);
             sheet.Next = full ? words.Text(now.NextTier == null ? TextIds.HighestLevel : TextIds.Max) : words.Text(TextIds.Next, ("count", Written.Number(now.XpToNextLevel)));
             sheet.Places = Chosen.Take(5).Select(c => PlaceOf(c.Key, "x " + Written.Number(c.Value))).Concat(Enumerable.Repeat(new GrowPlace(), 5)).Take(5).ToArray();
