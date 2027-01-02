@@ -95,8 +95,10 @@ namespace Game.Impact.Tests
             };
             for (var i = 0; i < 4; i++) for (var l = 0; l < bars; l++) stage.Flick(i);
             var was = -1;
-            for (var k = 0; k < 60 * 20; k++)
+            // Until two seconds after the last blow, when all of them are long back: what the chain is asked for has been by then.
+            for (int k = 0, after = 0; k < 60 * 20 && after < 120; k++)
             {
+                if (chain.Blows.Sum() >= chain.HitsOf.Sum()) after++;
                 struck.Clear();
                 var pace = stage.Fight.Pace;
                 stage.Next();

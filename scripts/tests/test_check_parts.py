@@ -90,7 +90,7 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(len(set(once)), len(once), "a step runs in two parts")
 
     # The last of each takes what the others leave.
-    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": ["client-1", "client-2", "client-3", "client-6", "client-7", "client-8", "client-9", "client-10", "config", "client-4"]}
+    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": ["client-1", "client-2", "client-3", "client-6", "client-7", "client-8", "client-9", "client-10", "client-11", "config", "client-4"]}
 
     def filters(self, step, part):
         """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
