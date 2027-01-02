@@ -103,7 +103,7 @@ namespace Game.Impact.Tests
                 chain.Faster = Math.Max(chain.Faster, stage.Fight.Pace - pace);
                 var casting = stage.Show.Casting;
                 if (struck.Count == 1 && casting.Lead != struck[0]) chain.OfAnother += $"{team[struck[0]]} at {stage.Now:0.00} ";
-                if (casting.HasQueue && heavy >= 0 && casting.Lead >= 0 && !casting.Casts(casting.Lead)) chain.Plain++;
+                if (chain.Blows.Sum() > 0 && chain.Blows.Sum() < chain.HitsOf.Sum() && casting.Lead >= 0 && !casting.Casts(casting.Lead)) chain.Plain++;
                 var on = stage.Show.CutIn.IsOn && CutInShow.HasPanel(stage.Show.Over) ? stage.Show.OnTheGlass.Unit : -1;
                 if (on is >= 0 and < 4 && on != was) chain.Shown[on]++;
                 was = on;

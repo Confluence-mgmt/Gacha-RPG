@@ -120,7 +120,7 @@ namespace Game.Impact.Tests
             {
                 var stage = new ArtsStage(place, seed, party: new[] { "u08", "u14", "u05", "u04" }, height: 2400);
                 foreach (var id in new[] { "u08", "u14", "u05", "u04" }.Where(Paintings.Heroes.Contains)) stage.Show.Hang(id, Paintings.Of(id));
-                var (hits, had, wasDark, next) = (false, false, false, 1);
+                var (hits, had, wasDark, next, since) = (false, false, false, 1, 99);
                 stage.Fight.Ticked += () =>
                 {
                     for (var i = 0; i < stage.Fight.Events.Count; i++) hits |= stage.Fight.Events[i] is { Type: BattleEventType.Hit, Source: < 4 };
@@ -141,11 +141,10 @@ namespace Game.Impact.Tests
                         stage.Flick(next++);
                         struck++;
                     }
-                    if (!has && had && stage.Fight.Figures[4].Veil <= 0 && wasDark)
-                    {
-                        back++;
-                        if (!hits) Assert.That(isDark, Is.False, $"seed {seed} at {stage.Now:0.00}");
-                    }
+                    since = has || hits ? 99 : had && wasDark ? 0 : since + 1;
+                    if (since == 0) back++;
+                    // They are drawn before the panel of the same picture goes, so it is the next one that shows it.
+                    if (since < 4) Assert.That(isDark, Is.False, $"seed {seed} at {stage.Now:0.00}, {since} pictures after the cut-in");
                     if (has && !had) wasDark = isDark;
                     had = has;
                 }
@@ -165,16 +164,21 @@ namespace Game.Impact.Tests
             for (var seed = 1 + (part * 10); seed <= 10 + (part * 10); seed++)
             {
                 var stage = new ArtsStage(place, (ulong)seed, true, party: new[] { "u08", "u15", "u05", "u07" }, enemiesFall: true);
-                var (black, was) = (0f, MomentKind.None);
+                var (black, was, isFresh) = (0f, MomentKind.None, false);
+                stage.Fight.Ticked += () =>
+                {
+                    for (var i = 0; i < stage.Fight.Events.Count; i++) isFresh &= stage.Fight.Events[i] is not { Type: BattleEventType.Hit, Source: < 4 };
+                };
                 for (var k = 0; k < 60 * 90 && !stage.Fight.IsOver; k++)
                 {
                     stage.Next();
                     var now = stage.Fight.Moment.Kind;
                     var goesOn = was == MomentKind.Between && now != was ? stage.Fight.Figures.Take(4).FirstOrDefault(f => f.Unit.Action.Phase != ActionPhase.None && ImpactRows.IsArts(f.Unit.Action.Slot)) : null;
                     was = now;
+                    isFresh &= now == MomentKind.None;
                     if (goesOn != null)
                     {
-                        carried++;
+                        (carried, isFresh) = (carried + 1, true);
                         // And another one at once.
                         for (var i = 0; i < 4; i++)
                         {
@@ -185,6 +189,8 @@ namespace Game.Impact.Tests
                         }
                     }
                     var dark = stage.Show.Field[0];
+                    // He has struck in the battle before, and here nobody has: so it is no darker than for any Arts that is still to strike.
+                    if (isFresh) Assert.That(dark.Alpha, Is.LessThanOrEqualTo(ABareDark * .7f), $"seed {seed} at {stage.Now:0.0}: the dark of a blow, and no blow");
                     black = dark.Alpha > ABareDark && dark.Shade == 0 ? black + ArtsStage.Picture : 0;
                     Assert.That(black, Is.LessThanOrEqualTo(.1f), $"seed {seed} at {stage.Now:0.0}: dark, and no color in it");
                 }
