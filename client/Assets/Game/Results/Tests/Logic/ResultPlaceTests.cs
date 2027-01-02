@@ -234,6 +234,46 @@ namespace Game.Results.Tests
             Assert.Greater(seen, 10);
         }
 
+        /// <summary>
+        /// Unity measured "Next" over the rank bar on a small phone and on a tablet. It and its sign lie on nothing but the ground and him who stands there: with nothing to say below the bar and with all that
+        /// can be said, on a stage with goals and on one without, with a new rank, and with the largest words.
+        /// </summary>
+        [Test]
+        public void NextLiesOnNothing([Values(0, 1, 2)] int size, [Values(1, 1.3f)] float letters, [Values] bool saysAll, [Values("s1_5", "fire_giant_first")] string stage)
+        {
+            var before = KitFiles.LetterScale;
+            try
+            {
+                KitFiles.LetterScale = letters;
+                var (name, glass) = PaperMenu.Glasses[size];
+                using var at = new ChestTests.Stand(glass) { As = stage };
+                at.Calls.Also = reply =>
+                {
+                    reply.Rank = new Contracts.RankEarned { Gained = 123_456, Before = new Contracts.RankProgress { Rank = 199, Xp = 5, Need = 1_234_567 }, After = new Contracts.RankProgress { Rank = saysAll ? 200 : 199, Xp = 9, Need = 1_234_567 }, Energy = saysAll ? new Contracts.EnergyInfo() : null };
+                    if (!saysAll) return;
+                    reply.FreeAgain = true;
+                    (reply.Loot ??= new Contracts.StageLoot()).Halved = true;
+                    reply.Sold = new Contracts.AutoSold { Items = new[] { new Contracts.AutoSoldLine { Count = 1234 } }, Gold = 123_456_789 };
+                    reply.Received.Lines = reply.Received.Lines.Append(new Contracts.ReceivedLine { As = Contracts.ReceivedAs.GoodsInMail, Id = "gold", Count = 5, MailId = 7 }).ToArray();
+                };
+                at.Fight();
+                at.Menu.Tap(EndPage.Anywhere);
+                at.Menu.Pass(1000);
+                if (saysAll) // the window of the new rank lies over all of it, and goes
+                {
+                    Assert.IsTrue(at.Menu.Tap("Ok"));
+                    at.Menu.Pass(1000);
+                }
+                Assert.IsNull(at.Menu.Desk.PopUp);
+                Assert.AreEqual(saysAll, at.Menu.Has("Notes"));
+                Assert.IsTrue(at.Menu.Has("Rank"));
+                foreach (var next in new[] { "Next", "Next/Sign" })
+                    foreach (var id in at.Menu.Ids.Where(i => i != EndPage.Anywhere && i != "Place" && !i.StartsWith("Next", StringComparison.Ordinal) && !i.StartsWith("Hero", StringComparison.Ordinal) && !i.StartsWith("Air/", StringComparison.Ordinal)))
+                        Assert.IsNull(at.Menu.Place(next).Within(at.Menu.Place(id)), $"{next} lies on {id}, {name}, letters {letters}");
+            }
+            finally { KitFiles.LetterScale = before; }
+        }
+
         /// <summary>When everything stands he breathes, with his feet where they are, and sparks rise. Who wants less movement has a still page.</summary>
         [Test]
         public void SomethingLivesAtRest([Values(true, false)] bool isStill)
