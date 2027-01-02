@@ -1,10 +1,12 @@
 # The seventh build, 2 January 2027: fifteen minutes from a fresh install
 
-Build `a6c67350` (robot run 53294181442), 1080x2400. Times are of the whole play. The fight at 2x by hand and the rest of the double taps follow.
+Build `a6c67350` (robot run 53294181442), 1080x2400. Times are of the whole play. The rest of the double taps follows.
 
 **Nowhere stuck in 15 min 40 s.** Home after 6 min 9 s, then 1-4 to 1-9 with Auto at 1x, with the story read, a weapon enhanced and the missions claimed. All fights won. No exception in the app's log. Gold and crystals agree with the pages each time. [The walk as a list](walk.md).
 
 **The pale flash is gone.** A search through the whole film finds none; the same search found all six in the build before.
+
+**May the person play this build? Yes.** It runs, nothing blocks, nothing flashes. What would annoy them most: from 1-3 to 1-9 it is the same fight seven times; and when they swipe by hand, an Arts now and then does not come although its painting was there.
 
 ## What a player stumbles over, worst first
 
@@ -34,3 +36,5 @@ Known and already in repair, seen again: one empty picture after a cut-in at 1x,
 | 1147.07 | Swiped again: the painting comes a second time, and now her Arts too |
 
 The cause is in `Hands.Wish`: "The newest one counts: whoever taps again has changed his mind." That was right when an Arts went out at once. Now Arts wait for each other (`IsItsTurn`), after their painting, for up to some seconds. Whoever swipes all and goes on tapping cards, as one does in this kind of game, erases those that wait. The card does not even shake, for old and new wish have the same place. A way out: a tap for a skill never erases an Arts that has been called; the Arts goes first.
+
+The same fight at 2x, Auto off: **15 of 15 came**, each within 0.5 to 1.8 s, though the same taps went on. At 2x the wait is short, so a tap rarely falls into it. No pale flash and no empty picture after a cut-in in this fight.
