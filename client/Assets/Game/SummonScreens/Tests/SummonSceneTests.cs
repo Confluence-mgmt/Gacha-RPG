@@ -121,14 +121,14 @@ namespace Game.SummonScreens.Tests
             RenderTexture? Shown() => Picture()?.resolvedStyle.backgroundImage.renderTexture;
             Camera? Eye() => GameObject.Find("Eye of the stage") is { } holder && holder != null ? holder.GetComponent<Camera>() : null;
             SpriteRenderer? Body() => GameObject.Find("Stage of a banner") is { } root && root != null ? root.GetComponentsInChildren<SpriteRenderer>(true).Single(r => r.name == "Body") : null;
-            var (times, his) = (0, -1);
+            var (times, his, drawn) = (0, -1, -1);
             var drawings = new HashSet<Sprite>();
             string State()
             {
                 var (shown, eye, body) = (Shown(), Eye(), Body());
                 return $"He has sheets: {StageFigures.Has("u01")}. His camera: {(eye == null ? "not there" : $"there, drew {times} times into {Of(eye.targetTexture)}")}. " +
                     $"The stage: {menu.Q("Stage/Ground")?.layout}. Its picture: {(Picture() == null ? "not on the page" : $"on the page, {Picture()!.layout}, shows {Of(shown)}")}. " +
-                    $"He: {(body == null ? "not there" : $"{(body.enabled ? "on" : "off")}, {(body.sprite == null ? "no drawing" : body.sprite.texture.name + " " + body.sprite.rect)}")}, {drawings.Count} drawings so far, {his} pixels of him. " +
+                    $"He: {(body == null ? "not there" : $"{(body.enabled ? "on" : "off")}, {(body.sprite == null ? "no drawing" : body.sprite.texture.name + " " + body.sprite.rect)}")}, {drawings.Count} drawings so far, {his} pixels of him, {drawn} that are not the color of the bare ground. " +
                     $"His painting: {Finger.Part("Stage/Figure")?.Art}. The move: {Finger.Part("Stage/Move")?.Text}. The page: ";
                 static string Of(RenderTexture? one) => one == null ? "nothing" : $"{one.name} {one.width} x {one.height}{(one.IsCreated() ? "" : ", which is lost")}";
             }
@@ -154,7 +154,7 @@ namespace Game.SummonScreens.Tests
                 Assert.That(glass.width, Is.GreaterThanOrEqualTo(1080));
                 Assert.AreSame(glass, eye.targetTexture, State());
                 Assert.AreEqual("clear", Finger.Part("Stage/Figure")!.Art, "no painting lies over him");
-                yield return Until(() => body.enabled && (his = PixelsOf(body, eye)) > 2000, Now("he himself is in the picture"));
+                yield return Until(() => body.enabled && ((his, drawn) = PixelsOf(body, eye)).his > 2000, Now("he himself is in the picture"));
                 var first = Finger.Part("Stage/Move")!.Text;
                 yield return Until(() =>
                 {
@@ -168,15 +168,18 @@ namespace Game.SummonScreens.Tests
             }
         }
 
-        /// <summary>How many pixels of the stage are his: drawn once with him and once without, and nothing else changes between the two.</summary>
-        private static int PixelsOf(SpriteRenderer body, Camera eye)
+        /// <summary>How many pixels of the stage are his: drawn once with him and once without, and nothing else changes between the two. drawn: those that the camera did not leave in its own color, so 0 is an empty stage.</summary>
+        private static (int his, int drawn) PixelsOf(SpriteRenderer body, Camera eye)
         {
             var with = Seen();
             body.enabled = false;
             var without = Seen();
             body.enabled = true;
             eye.Render();
-            return with.Zip(without, (a, b) => Math.Abs(a.r - b.r) + Math.Abs(a.g - b.g) + Math.Abs(a.b - b.b) > 12).Count(differs => differs);
+            Color32 bare = eye.backgroundColor;
+            return (with.Where((one, i) => Differ(one, without[i])).Count(), with.Count(one => Differ(one, bare)));
+
+            static bool Differ(Color32 a, Color32 b) => Math.Abs(a.r - b.r) + Math.Abs(a.g - b.g) + Math.Abs(a.b - b.b) > 12;
 
             Color32[] Seen()
             {

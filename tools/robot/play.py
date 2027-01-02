@@ -5,7 +5,7 @@
 
 Exit: 0 green, 1 red: the app did not do what it should, 2 the machine was not ready, which says nothing about the app.
 """
-import argparse, importlib, json, os, re, signal, socket, subprocess, sys, time
+import argparse, fcntl, importlib, json, os, re, signal, socket, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,7 +18,7 @@ from player import Frozen, Player, Red
 
 SIZES = ("1080x1920", "900x1600", "1080x2400", "1536x2048")  # the last one is a tablet
 DOOR = Path("/tmp/gacha-rpg-robot/hand")  # where hand.sh finds the run that is played step by step
-RUN = "run.json"  # what rescue() has to know of a run
+RUN, CUT = "run.json", "CUT OFF"  # what rescue() has to know of a run, and what its report says
 FAULT = re.compile(r"^(?:[\w.]+\.)?\w*Exception\b.*", re.M)
 
 
@@ -73,9 +73,14 @@ def first_word(line, process, out):
 
 def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None, command=None, server=True):
     """One run. Returns (green?, folder). commit, command and server are for the tests."""
-    width, height = map(int, size.split("x"))
     out.mkdir(parents=True)
     out.chmod(0o755)  # the PostgreSQL of a machine where everybody is root has to get in
+    with hold(out): return played(game, size, out, script, pictures, with_film, hand, commit, command, server)
+
+
+def played(game, size, out, script, pictures, with_film, hand, commit, command, server):
+    """The run of one(), until its report is written."""
+    width, height = map(int, size.split("x"))
     why, shown, lengths, file, player, began = None, [], None, None, None, time.monotonic()
     with machines.Machine(out, width, height) as machine:
         if command is None: machine.screen(); machine.sound()
@@ -119,11 +124,30 @@ def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None,
     return report(out, size, script, hand, why, began, player, hello, shown, file), out
 
 
+def hold(out):
+    """Whoever has this file open has the folder to himself. It lets go when he closes it or ends, also when he is killed or the machine goes out."""
+    lock = open(out / "running.lock", "w")
+    try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        raise machines.Broken(f"the run in {out} is still going on: nothing was touched")
+    return lock
+
+
 def rescue(out):
     """Film and report of a run that nobody could end: the machine went out, or somebody stopped it. What was written until then is enough for both. It is red, for nobody knows how it would have gone on."""
-    if not (out / RUN).is_file(): raise machines.Broken(f"{out} is no run of the robot that got as far as its first picture")
-    run = json.loads((out / RUN).read_text())
-    file, shown, why, long = None, [], ["CUT OFF: this run never came to its end, so only what stands here was looked at"], 0
+    try:
+        run = json.loads((out / RUN).read_text())
+        run["size"], run["script"], run["hand"], run["hello"]["rate"], run["hello"]["channels"]
+    except (OSError, ValueError, KeyError, TypeError): raise machines.Broken(f"{out} is no run of the robot that got as far as its first picture")
+    with hold(out): return rescued(out, run)
+
+
+def rescued(out, run):
+    """The report of rescue(), once the folder is ours."""
+    before = (out / "report.txt").read_text(encoding="utf-8", errors="replace") if (out / "report.txt").exists() else CUT
+    if CUT not in before: raise machines.Broken(f"the run in {out} came to its end, and its report stays as it is")
+    file, shown, why, long = None, [], [f"{CUT}: this run never came to its end, so only what stands here was looked at"], 0
     try:
         if (out / "silent.mp4").is_file(): films.join(out, run["hello"])
         if (out / "film.mp4").is_file():
@@ -132,7 +156,7 @@ def rescue(out):
             long = films.length(file)
             if faults: why.append("the film is no proof: " + "; ".join(faults))
     except films.NoFilm as error: why.append(str(error))
-    finds = (out / "finds.txt").read_text(encoding="utf-8").splitlines() if (out / "finds.txt").exists() else []
+    finds = (out / "finds.txt").read_text(encoding="utf-8", errors="replace").splitlines() if (out / "finds.txt").exists() else []
     return report(out, run["size"], run["script"], run["hand"], ". ".join(why), None, SimpleNamespace(ms=long * 1000, finds=finds), run["hello"], shown, file)
 
 

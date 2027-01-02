@@ -443,12 +443,13 @@ public sealed partial class LoginDeskTests(LinkServer world) : IClassFixture<Lin
         using var phone = first;
         var (second, _) = await BuyerAsync();
         using var other = second;
-        await ExecuteAsync(Database, "UPDATE link_days SET day = '2025-03-04', times = 7341 WHERE player_id = @me", ("me", phone.Id));
+        // So long that it is in no id by chance: four digits were, once in a few thousand ids.
+        await ExecuteAsync(Database, "UPDATE link_days SET day = '2025-03-04', times = 1734173417 WHERE player_id = @me", ("me", phone.Id));
         var (mine, theirs) = (await ExportAsync(phone), await ExportAsync(other));
         Assert.Contains("link_days", mine);
         Assert.Contains("Support asks for it to tell you from somebody who has your phone", mine);
         foreach (var file in new[] { mine, theirs })
-            foreach (var hidden in new[] { "2025-03-04", "7341", apple }) Assert.DoesNotContain(hidden, file);
+            foreach (var hidden in new[] { "2025-03-04", "1734173417", apple }) Assert.DoesNotContain(hidden, file);
         Assert.DoesNotContain(phone.Id.ToString(), theirs);
     }
 
