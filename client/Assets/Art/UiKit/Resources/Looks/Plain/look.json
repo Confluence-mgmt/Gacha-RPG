@@ -2355,6 +2355,18 @@
     "unit": "px"
    }
   },
+  "panel-well": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "panel-off": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "window": {
    "$value": {
     "value": 40,

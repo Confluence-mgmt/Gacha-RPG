@@ -48,10 +48,10 @@ namespace Game.Impact.Tests
                 zoom = Math.Max(zoom, show.Zoom);
                 pushed = Math.Min(pushed, them.AsideX);
                 if (stage.Count(ImpactPicture.Burst) > 0) local = t + Stage.Picture;
-                if (stage.Count(ImpactPicture.Glow) > 0) floor = t + Stage.Picture;
+                if (Enumerable.Range(HitShow.CasterAt + 1, HitShow.ScreenAt - HitShow.CasterAt - 1).Any(i => stage.Show.Field[i].Picture == ImpactPicture.Glow && stage.Show.Field[i].Alpha > 0)) floor = t + Stage.Picture;
                 if (stage.ScreenLight > 0) screen = t + Stage.Picture;
                 if (stage.Count(ImpactPicture.Edge) > 0) edge = t + Stage.Picture;
-                if (stage.Dark > .9f) dark = t + Stage.Picture;
+                if (stage.Dark > .9f * ImpactShow.PlainCovers) dark = t + Stage.Picture;
             }
             void Lasts(int ms, float seconds, string what) => Assert.AreEqual(ms / 1000f, seconds, 2.1f * Stage.Picture, what);
             Assert.That(sparks, Is.InRange(row.SparksMin, row.SparksMax));
@@ -702,9 +702,10 @@ namespace Game.Impact.Tests
             float Edge(Stage stage) => stage.Show.Field.Where(p => p.Picture == ImpactPicture.Edge).Sum(p => p.Alpha);
             Assert.That(Most(StrikeKind.Arts, s => s.ScreenLight), Is.InRange(.3f, .5f));
             // The config asks for 55% and 80%. Since ruling R87 no light over the field is stronger than LightLimits says: the boss has to stay visible.
-            Assert.That(Most(StrikeKind.Break, s => s.ScreenLight), Is.InRange(.3f, LightLimits.OverTheField + .001f));
+            Assert.That(Most(StrikeKind.Break, s => s.ScreenLight), Is.GreaterThanOrEqualTo(.3f));
+            Assert.That(Most(StrikeKind.Break, s => s.ScreenLight * ImpactRows.LightOf(s.Show.Field[HitShow.ScreenAt].Tint)), Is.InRange(.05f, LightLimits.OverTheField + .001f), "its light: since T-264 it has the color of the element, and is no white");
             Assert.That(Most(StrikeKind.Last, Edge), Is.InRange(.3f, .8f));
-            Assert.AreEqual(1, Most(StrikeKind.Arts, s => s.Count(ImpactPicture.Glow)), "light on the floor");
+            Assert.AreEqual(2, Most(StrikeKind.Arts, s => s.Count(ImpactPicture.Glow)), "light on the floor, and round the blow (T-264)");
         }
 
         /// <summary>Half dark while one of ours prepares, black from its first hit on.</summary>
@@ -970,7 +971,7 @@ namespace Game.Impact.Tests
                 var bytes = Painter.Paint(picture);
                 Assert.AreEqual(width * height * 4, bytes.Length, picture.ToString());
                 Assert.Greater(bytes.Where((_, i) => i % 4 == 3).Max(), 200, picture.ToString());
-                if (picture is ImpactPicture.Square or ImpactPicture.Panel or ImpactPicture.Edge or ImpactPicture.Rush or ImpactPicture.Rays) continue; // these reach over the whole field, or to its edge
+                if (picture is ImpactPicture.Square or ImpactPicture.Bar or ImpactPicture.Panel or ImpactPicture.Edge or ImpactPicture.Rush or ImpactPicture.Rays) continue; // these reach over the whole field, or to its edge
                 for (var x = 0; x < width; x++) Assert.AreEqual((0, 0), ((int)bytes[(x * 4) + 3], (int)bytes[((height - 1) * width + x) * 4 + 3]), picture + " is cut off");
             }
         }

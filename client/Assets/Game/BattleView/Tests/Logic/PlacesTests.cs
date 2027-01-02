@@ -73,7 +73,7 @@ namespace Game.BattleView.Tests
                     var lights = measured[name]!["rows"]!.Select(r => (string)r!).SelectMany(row => Enumerable.Range(0, row.Length / 8).Select(i => Convert.ToUInt32(row.Substring(i * 8, 8), 16)))
                         .Where(c => (c & 255) > 127).Select(c => (Linear((int)(c >> 24)) * .2126) + (Linear((int)((c >> 16) & 255)) * .7152) + (Linear((int)((c >> 8) & 255)) * .0722)).ToArray();
                     TestContext.Out.WriteLine($"{name}: at most {lights.Max():0.00}, on the whole {lights.Average():0.00}");
-                    Assert.LessOrEqual(lights.Max(), .30, name + ": the brightest spot");
+                    Assert.LessOrEqual(lights.Max(), Place.Brightest, name + ": the brightest spot");
                     Assert.LessOrEqual(lights.Average(), .18, name + ": on the whole");
                 }
         }

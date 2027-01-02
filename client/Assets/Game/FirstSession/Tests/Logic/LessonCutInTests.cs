@@ -41,6 +41,8 @@ namespace Game.FirstSession.Tests
             foreach (var lesson in new[] { Lesson.Skill, Lesson.Arts, Lesson.Break })
             {
                 Until(() => lessons.Waits && lessons.Now == lesson, "the lesson " + lesson);
+                Assert.AreEqual(Hold.Reading, desk.Fight.Clock.Holds, lesson + ": no lesson comes over a cut-in, or over anything else that holds the fight");
+                Assert.IsFalse(show.CutIn.IsOn, lesson + ": over a cut-in");
                 var (hero, before) = (desk.Overlay.Mine[lessons.Column].Unit, desk.Fight.Inputs.Count);
                 if (lesson == Lesson.Skill) desk.Tap(lessons.Column);
                 else Do(lessons.Column);

@@ -227,7 +227,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | merged |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217, T-257 | merged |
 | T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236, T-257 | merged |
-| T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239, T-257, T-258 | todo |
+| T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239, T-257, T-258, T-264 | todo |
 | T-223 | Chests that open | serial | T-206, T-235 | merged |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | merged |
@@ -253,12 +253,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-245 | The page of a hero tells who the hero is | serial | T-244, T-265, T-267 | todo |
 | T-246 | The way to a fight looks like an adventure | serial | none | merged |
 | T-247 | Home and the first sight invite me in | serial | none | merged |
-| T-248 | Other players have a face | serial | T-265 | todo |
+| T-248 | Other players have a face | serial | T-265, T-272 | todo |
 | T-249 | The town and the shop are places | serial | none | merged |
 | T-250 | A calmer kit: what matters stands out | serial | none | merged |
 | T-251 | Menus answer sooner and move in one piece | serial | none | merged |
-| T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253, T-258 | todo |
-| T-253 | Maren fights with her own moves in the app | serial | T-240, T-241, T-258 | todo |
+| T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253, T-258, T-264 | todo |
+| T-253 | Maren fights with her own moves in the app | serial | T-240, T-241, T-258, T-264 | todo |
 | T-254 | The real app is played from the first tap, filmed and heard | serial | none | in flight |
 | T-255 | No dead end in the first session | serial | none | merged |
 | T-256 | The same work, without the waste | parallel | none | merged |
@@ -267,6 +267,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-259 | Every hero really moves | serial | T-258 | merged |
 | T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | merged |
 | T-263 | Kaeda has three paintings of her own | serial | T-171, T-217, T-265 | in flight |
+| T-264 | An Arts looks finished | serial | T-258, T-259, T-269 | in flight |
 | T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | merged |
 | T-266 | The first ten minutes without what a player trips over | serial | T-254, T-265 | merged |
 | T-267 | Everything that is open early gives a new player something | serial | T-250, T-266 | merged |
@@ -274,3 +275,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-269 | Unity's run is whole again and quick | serial | none | merged |
 | T-270 | The first swipe after the card counts | serial | T-266 | merged |
 | T-271 | The town, and the length of a summon | serial | T-250, T-267 | merged |
+| T-272 | The pages Unity really draws | serial | none | merged |

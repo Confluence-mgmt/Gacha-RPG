@@ -281,7 +281,7 @@ namespace Game.Results
         /// </summary>
         internal static Piece[] Pictures(string id, DropThing thing, Box at, Look look)
         {
-            var card = Make.Part(id, "item-card", "top", at.X, at.Y, at.Width, at.Height, e => (e.Icon, e.Tint) = (Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id)));
+            var card = Make.Part(id, "item-card", "top", at.X, at.Y, at.Width, at.Height, e => (e.Icon, e.Tint) = (Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Card(thing.Id)));
             var high = CountHigh(at);
             var size = Math.Min(at.Width * .78f, at.Height - high - 20);
             var itself = new Box(at.MiddleX - size / 2, at.Y + (at.Height - high - size) / 2 + 2, size, size);

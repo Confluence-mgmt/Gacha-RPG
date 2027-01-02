@@ -83,7 +83,7 @@ namespace Game.RoomScreens
         {
             var words = Desk.Words;
             var title = _outcome switch { RoomOutcome.Won => TextIds.Won, RoomOutcome.Lost => TimeWasOver ? TextIds.TimeOver : TextIds.LostGame, RoomOutcome.Cancelled => TextIds.Cancelled, _ => _again == null ? TextIds.Over : TextIds.FightOver };
-            yield return Make.Part("Box", "pop-up", "middle", 40, 290, 1000, 1760, e => (e.Text, e.Role) = (words.Text(title), _outcome == RoomOutcome.Won ? "battle" : "title"));
+            yield return Make.Part("Box", "pop-up", "middle", 40, 290, 1000, 1760, e => (e.Text, e.Role) = (words.Text(title), _outcome == RoomOutcome.Won ? "name_light" : "title")); // a win in gold, as large as its plate
             yield return Make.Text("Fought", "middle", 90, 442, 900, 60, Quests.Stages.Name(Desk, _stage), "section", "center");
             var notes = Notes().ToArray();
             var people = People();
@@ -125,7 +125,7 @@ namespace Game.RoomScreens
                 {
                     var (id, count) = things[i];
                     yield return Make.Part("Drop/" + i, "item-card", "middle", 540 - 93 * Math.Min(Row, things.Length - i / Row * Row) + 9 + 186 * (i % Row), y + 180 * (i / Row), 168, 168, e =>
-                        (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(id), Game.Menu.Things.Tint(id), words.Text(TextIds.Count, ("count", Written.Number(count, 100_000)))));
+                        (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(id), Game.Menu.Things.Card(id), words.Text(TextIds.Count, ("count", Written.Number(count, 100_000)))));
                 }
                 y += 180 * ((things.Length + Row - 1) / Row) + 6 + gap * .75f;
                 if (reward.Rank is { } rank)

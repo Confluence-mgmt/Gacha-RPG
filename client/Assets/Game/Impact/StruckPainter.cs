@@ -92,7 +92,7 @@ namespace Game.Impact
                 for (var i = 0; i < _rim.Length; i++)
                 {
                     var (right, up) = StruckShow.RimAt(i);
-                    Lay(_rim[i], body, one, StruckShow.RimShade, body.transform.InverseTransformVector(field.TransformVector(new Vector3(right, up, 0) / PixelsPerUnit)), RimFar);
+                    Lay(_rim[i], body, one, look.RimShade, body.transform.InverseTransformVector(field.TransformVector(new Vector3(right, up, 0) / PixelsPerUnit)), RimFar);
                 }
                 _halo.enabled = look.Halo > 0;
                 if (!_halo.enabled) return;
