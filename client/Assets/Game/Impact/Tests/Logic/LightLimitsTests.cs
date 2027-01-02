@@ -86,7 +86,7 @@ namespace Game.Impact.Tests
             TestContext.Out.WriteLine($"{worst:0.0000} {gray:0.0000} {pictures}");
             Assert.AreEqual(162, pictures);
             Assert.AreEqual(.755f, worst, .02);
-            Assert.AreEqual(.971f, gray, .02);
+            Assert.AreEqual(.947f, gray, .02); // .971 until T-264: the place shows through the dark behind him. No limit, only what both must see; the limit is .45
         }
 
         private static (float Worst, float Gray, int Pictures) StandsOut((Game.Motion.MotionAction Action, int Phone, bool IsCrowded) one)
@@ -155,7 +155,7 @@ namespace Game.Impact.Tests
                 var share = WhiteOf(with);
                 (white, whiteFor) = (Math.Max(white, share), share > .01f ? whiteFor + Stage.Picture : 0);
                 longest = Math.Max(longest, whiteFor);
-                brightest = Math.Max(brightest, show.Field.Where(p => p.Picture == ImpactPicture.Square && p.Tint != "night").Max(p => p.Alpha));
+                brightest = Math.Max(brightest, show.Field[HitShow.ScreenAt].Alpha);
                 if (!(Outline(with, without, boss, 10, true) is { } contrast) || !(Outline(with, without, boss, 5) is { } light)) continue;
                 (worst, gray) = (Math.Min(worst, contrast), Math.Min(gray, light));
                 pictures++;

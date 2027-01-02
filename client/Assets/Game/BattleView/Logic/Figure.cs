@@ -93,6 +93,21 @@ namespace Game.BattleView
         /// <summary>Above 0: this is his order in the picture, whatever his row (FigurePlace.Order).</summary>
         public int Front { get; set; }
 
+        /// <summary>So much of the light of his after-images is left. Less while the painted blow of another one needs the turns of the light (Motion.BodyShow).</summary>
+        public float GhostShare { get; set; } = 1;
+
+        /// <summary>So much of the ways of his ability to the enemy he goes, 0 to 1: only one goes there at a time, and the others strike from their places (Impact.Casting, T-264).</summary>
+        public float Goes { get; set; } = 1;
+
+        /// <summary>And so much of his leaps and his steps, when he strikes or casts from there.</summary>
+        public float Hops { get; set; } = 1;
+
+        /// <summary>He lands so much sooner, in units of the canvas: beside whom he strikes, and not before his face.</summary>
+        public float KeepsOff { get; set; }
+
+        /// <summary>In the sim he walks, and in the picture he stands where he is.</summary>
+        public bool StandsStill { get; set; }
+
         /// <summary>He gathers his strength for this, as far as so many ticks of it, and holds it until the sim begins. Null: he does what the sim says.</summary>
         public (Pose Pose, float Ticks)? Poised { get; set; }
 
@@ -101,6 +116,7 @@ namespace Game.BattleView
         public (Pose Pose, float Ticks) ShownAt(double time)
         {
             var ticks = (float)Math.Max(0, time - PoseSince);
+            if (Poised == null && StandsStill && (Pose == Pose.Move || Pose == Pose.Idle)) return (Pose.Idle, (float)time);
             return Poised is not { } held ? (Pose, ticks) : Pose == held.Pose ? (Pose, Math.Max(ticks, held.Ticks)) : held;
         }
 
@@ -123,6 +139,9 @@ namespace Game.BattleView
         /// both in it. It is that of the last picture until the figures are drawn.
         /// </summary>
         public float Drawn { get; set; }
+
+        /// <summary>And so far below it: who strikes stands on the line of whom he strikes, and not in his own row.</summary>
+        public float DrawnLower { get; set; }
 
         public float DepthAt(float blend) => _fromDepth + ((_depth - _fromDepth) * blend);
 
@@ -180,6 +199,12 @@ namespace Game.BattleView
         }
 
         private static float Between(float value, float least, float most) => Math.Min(most, Math.Max(least, value));
+
+        /// <summary>So much of him is away while a large picture stands before the field, 0 to 1 (Impact, a cut-in): else legs show under it. Who he is and where he stands does not change.</summary>
+        public float Veil { get; set; }
+
+        /// <summary>So far ahead of his place nobody else of the party stands (Impact.Casting), on the canvas. His score sheet may begin and end its ways so much nearer to the enemy.</summary>
+        public float RoomAhead { get; set; } = float.PositiveInfinity;
 
         /// <summary>0: not to be seen.</summary>
         public float OpacityAt(double time)

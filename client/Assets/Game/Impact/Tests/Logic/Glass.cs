@@ -11,6 +11,12 @@ using Desk = Game.BattleOverlay.Tests.Desk;
 
 namespace Game.Impact.Tests
 {
+    /// <summary>The atlases of the painted effects. Whoever reads them needs picture files, which only dotnet does here (PaintedPages): this much Unity knows of it.</summary>
+    internal interface IPaintedPages
+    {
+        (float Red, float Green, float Blue, float Alpha) Read(in EffectCorner corner, float u, float v, float ofRim, float ofBody);
+    }
+
     /// <summary>
     /// The field as Unity draws it, without Unity: the same pieces, corners and shapes, added up in linear light, in the order of the layers of
     /// BattleStage, FieldPainter and EffectPainter. The figures are the stand-ins of BattleView.
@@ -57,8 +63,14 @@ namespace Game.Impact.Tests
         /// <summary>The place of the fight and its painted giant (T-214). Null: the plain ground, which is what all limits were measured on first.</summary>
         public IPaintedGlass? Painted { get; set; }
 
+        /// <summary>The painted effects and the lights for them, as the shader reads them. Null: none is drawn.</summary>
+        internal IPaintedPages? Pages { get; set; }
+
         /// <summary>Whoever strikes stands before whom he strikes, as in the app (BodyShot.Order). For pictures to look at: what is measured keeps the rows alone.</summary>
         public bool HasOrderOfBlows { get; set; }
+
+        /// <summary>Whoever draws his own shadow, where his feet are and not where his place is (FrameLooks).</summary>
+        public Func<Figure, FigurePlace, (float X, float Wide, float Dark)?>? ShadowOf { get; set; }
 
         /// <summary>2: only every second pixel of every second row, for whoever looks at no other ones.</summary>
         public int Every { get; set; } = 1;
@@ -91,28 +103,55 @@ namespace Game.Impact.Tests
             Painted?.PutPlace(this, _layout);
             for (var i = 0; i < ImpactShow.BehindTheFigures && !isBare; i++) Put(show.Field[i]);
             var time = _fight.Clock.Time;
-            var figures = _fight.Figures.Where(f => f.OpacityAt(time - f.Late) > 0).OrderBy(f => _fight.Place(_layout, f).Order + (HasOrderOfBlows ? bodies?.Of(f.Unit.Index)?.Order ?? 0 : 0)).ToArray();
+            var figures = _fight.Figures.Where(f => f.OpacityAt(time - f.Late) * (1 - f.Veil) > .5f * f.OpacityAt(time - f.Late)).OrderBy(f => _fight.Place(_layout, f).Order + (HasOrderOfBlows ? bodies?.Of(f.Unit.Index)?.Order ?? 0 : 0)).ToArray();
             foreach (var figure in figures)
             {
                 var place = _fight.Place(_layout, figure);
+                if (HasOrderOfBlows && bodies?.Of(figure.Unit.Index) is { } shot)
+                {
+                    Put(Dot, 64, 64, shot.X, shot.Ground, shot.ShadowWidth, shot.ShadowWidth * Motion.BodyShot.ShadowHigh / Motion.BodyShot.ShadowWide, 0, false, 0, 0, 0, shot.ShadowAlpha);
+                    continue;
+                }
+                if (ShadowOf?.Invoke(figure, place) is { } his)
+                {
+                    Put(Dot, 64, 64, his.X, place.FeetY, his.Wide, his.Wide * .3f, 0, false, 0, 0, 0, his.Dark);
+                    continue;
+                }
                 Put(Dot, 64, 64, place.X + figure.AsideX, place.FeetY, place.Width * 1.1f, place.Width * .3f, 0, false, 0, 0, 0, PlaceView.Shadow * figure.OpacityAt(time - figure.Late));
             }
             for (var i = ImpactShow.BehindTheFigures; i < ImpactShow.UnderTheFigures; i++) Put(show.Field[i]);
             if (effects != null && !without) Put(effects.Under);
             for (var i = 0; i < Who.Length; i++) Who[i] = -1;
+            var isLaid = Pages == null || effects == null || without;
             foreach (var figure in figures)
             {
                 _who = figure.Unit.Index;
+                if (!isLaid && _fight.Place(_layout, figure).Order + (bodies?.Of(_who)?.Order ?? 0) >= effects!.Between)
+                {
+                    Put(effects.Over, true);
+                    isLaid = true;
+                }
                 var look = isBare ? default : show.LookOf(_who);
                 if (look.Halo > 0) PutHalo(figure, look.Halo);
-                for (var i = 0; i < StruckShow.RimCopies && look.Rim > 0; i++) Put(figure, time, (StruckShow.RimAt(i), StruckShow.RimShade, StruckShow.RimOf(look.Rim)));
+                for (var i = 0; i < StruckShow.RimCopies && look.Rim > 0; i++) Put(figure, time, (StruckShow.RimAt(i), look.RimShade, StruckShow.RimOf(look.Rim)));
                 Put(figure, time);
                 if (look.Dark > 0) Put(figure, time, ((0, 0), StruckShow.DarkShade, look.Dark));
             }
+            if (!isLaid) Put(effects!.Over, true);
             _who = -1;
             if (without) return;
-            if (effects != null) Put(effects.Over);
+            if (effects != null) Put(effects.Over, Pages == null ? (bool?)null : false);
             for (var i = ImpactShow.UnderTheFigures; i < show.Field.Length; i++) Put(show.Field[i]);
+        }
+
+        /// <summary>The pixels that one figure would cover if he were alone, with his weapon. He may stand beyond the edge: then some are missing.</summary>
+        public int[] ShapeOf(Figure figure, Game.Motion.BodyShow? bodies)
+        {
+            (_view, _bodies, _who) = (_fight.Gate.View, bodies, figure.Unit.Index);
+            Array.Fill(Who, -1);
+            Put(figure, _fight.Clock.Time);
+            _who = -1;
+            return Enumerable.Range(0, Who.Length).Where(k => Who[k] >= 0).ToArray();
         }
 
         /// <summary>The cut-in, which lies over the field and moves with no camera. Without its words.</summary>
@@ -321,13 +360,19 @@ namespace Game.Impact.Tests
         private int From(float pixel) => (Math.Max(0, (int)pixel) + Every - 1) / Every * Every;
 
         /// <summary>From the very corners that the graphics card gets, with what the shader does.</summary>
-        private void Put(EffectSheet sheet)
+        private void Put(EffectSheet sheet, bool? between = null)
         {
-            sheet.Write(_corners, Colors, _layout);
+            var count = sheet.Write(_corners, Colors, _layout, between);
             var atlas = Attacks.Atlas;
-            for (var i = 0; i < sheet.Count * 4; i += 4)
+            for (var i = 0; i < count * 4; i += 4)
             {
                 EffectCorner a = _corners[i], b = _corners[i + 1], d = _corners[i + 3];
+                if (Pages != null && a.Page > 0)
+                {
+                    Triangle(a, b, _corners[i + 2]);
+                    Triangle(a, _corners[i + 2], d);
+                    continue;
+                }
                 float ax = X(a), ay = Y(a), upX = X(b) - ax, upY = Y(b) - ay, wayX = X(d) - ax, wayY = Y(d) - ay;
                 var size = (wayX * upY) - (wayY * upX);
                 if (Math.Abs(size) < 1e-3f) continue;
@@ -348,6 +393,37 @@ namespace Game.Impact.Tests
                         Light[at + 2] = (Light[at + 2] * stays) + (a.Blue * a.Light * there) + ((a.Blue + ((1 - a.Blue) * .65f)) * a.Core * hot);
                     }
             }
+
+            // A painted one is no even box: its two triangles, as the card draws them.
+            void Triangle(in EffectCorner a, in EffectCorner b, in EffectCorner c)
+            {
+                float ax = Snap(X(a)), ay = Snap(Y(a)), bX = Snap(X(b)), bY = Snap(Y(b)), cX = Snap(X(c)), cY = Snap(Y(c)), bx = bX - ax, by = bY - ay, cx = cX - ax, cy = cY - ay, size = (bx * cy) - (by * cx);
+                if (Math.Abs(size) < 1e-6f) return;
+                float bottom = Math.Min(Height, ay + Math.Max(0, Math.Max(by, cy))), right = Math.Min(Width, ax + Math.Max(0, Math.Max(bx, cx)));
+                for (var row = From(ay + Math.Min(0, Math.Min(by, cy))); row < bottom; row += Every)
+                    for (var column = From(ax + Math.Min(0, Math.Min(bx, cx))); column < right; column += Every)
+                    {
+                        float x = column + .5f - ax, y = row + .5f - ay, ofB = ((x * cy) - (y * cx)) / size, ofC = ((bx * y) - (by * x)) / size, ofA = 1 - ofB - ofC;
+
+                        // Asked from the same end of a line for both of its sides: so a pixel on it belongs to one of them, never to none and never to both.
+                        bool IsIn(float fromX, float fromY, float toX, float toY, float thirdX, float thirdY)
+                        {
+                            if (fromX > toX || (fromX == toX && fromY > toY)) (fromX, fromY, toX, toY) = (toX, toY, fromX, fromY);
+                            double Side(double atX, double atY) => ((toX - (double)fromX) * (atY - fromY)) - ((toY - (double)fromY) * (atX - fromX));
+                            return Side(column + .5, row + .5) >= 0 == Side(thirdX, thirdY) >= 0;
+                        }
+
+                        if (!IsIn(ax, ay, bX, bY, cX, cY) || !IsIn(bX, bY, cX, cY, ax, ay) || !IsIn(cX, cY, ax, ay, bX, bY)) continue;
+                        var one = Pages!.Read(a, (a.U * ofA) + (b.U * ofB) + (c.U * ofC), (a.V * ofA) + (b.V * ofB) + (c.V * ofC), (a.Core * ofA) + (b.Core * ofB) + (c.Core * ofC), (a.Cover * ofA) + (b.Cover * ofB) + (c.Cover * ofC));
+                        var at = ((row * Width) + column) * 3;
+                        Light[at] = (Light[at] * (1 - one.Alpha)) + one.Red;
+                        Light[at + 1] = (Light[at + 1] * (1 - one.Alpha)) + one.Green;
+                        Light[at + 2] = (Light[at + 2] * (1 - one.Alpha)) + one.Blue;
+                    }
+            }
+
+            // A graphics card knows places in 256ths of a pixel: so two pieces that meet really meet.
+            static float Snap(float at) => (float)Math.Round(at * 256) / 256;
 
             float X(in EffectCorner corner) => _view.OnGlass((corner.X * EffectSheet.UnitsForOne) + (_layout.Width / 2), 0).X * _scale;
             float Y(in EffectCorner corner) => _view.OnGlass(0, (_layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne)).Y * _scale;

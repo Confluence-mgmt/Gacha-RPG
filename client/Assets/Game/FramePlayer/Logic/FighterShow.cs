@@ -91,13 +91,13 @@ namespace Game.FramePlayer
                 if (i >= ghosts) continue;
                 var before = Frames.PlayBefore((i + 1) * GhostEach, room, isCalm);
                 if (Math.Abs(before.X - play!.Value.X) + Math.Abs(before.Up - play.Value.Up) > GhostNear)
-                    Ghosts[i] = Lay(play.Value, before.X, before.Up, GhostAlpha * (1 - ((i + 1f) / (ghosts + 1))) * opacity, 1, 1);
+                    Ghosts[i] = Lay(play.Value, before.X, before.Up, GhostAlpha * Figure.GhostShare * (1 - ((i + 1f) / (ghosts + 1))) * opacity, 1, 1);
             }
             for (var i = 0; i < BoltParts; i++)
             {
                 Bolts[i] = default;
                 if (_isDark || (i > 0 && isDim)) continue;
-                if (Frames.BoltBefore(i * BoltEach, room, isCalm) is { } bolt) Bolts[i] = new LaidPicture(FrameSet.BoltAction, 1, bolt.X, bolt.Up, bolt.Turn, 1, 1, opacity * (1 - (i * BoltFades)));
+                if (Frames.BoltBefore(i * BoltEach, room, isCalm) is { There: > 0 } bolt) Bolts[i] = new LaidPicture(FrameSet.BoltAction, 1, bolt.X, bolt.Up, bolt.Turn, 1, 1, opacity * bolt.There * (1 - (i * BoltFades)));
             }
             if (fight != null && layout != null) _light.Ask(fight, layout, this);
         }

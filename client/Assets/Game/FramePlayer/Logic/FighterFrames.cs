@@ -20,6 +20,7 @@ namespace Game.FramePlayer
 
         private readonly Fighter _fighter;
         private readonly SetAction[] _sets;
+        private readonly float[] _rights; // of each: so far to the right of his place do its pictures go
         private readonly FigureAction[] _actions; // by their name only once: the name of a pose is new text each time
         private readonly FigureAction _dazed, _cast;
         private readonly PlaySheet?[] _plays;
@@ -43,12 +44,16 @@ namespace Game.FramePlayer
             _plays = poses.Select(p => art.Parts[0].Set.Plays.TryGetValue(Poses.Name(p), out var play) ? play : null).ToArray();
             _poses = art.Parts[0].Set.Actions.TryGetValue(FrameSet.PlayAction, out var drawnPoses) ? drawnPoses : null;
             _sets = _actions.Concat(new[] { _dazed, _cast }).Select(a => art.Parts[0].Set.Actions[a.Name]).ToArray();
+            _rights = _sets.Select(a => a.Pictures.Max(p => (float)((1 - p.PivotX) * p.Width))).ToArray();
 
             FigureAction Of(string name) => art.Action(art.Has(name) ? name : "idle");
         }
 
         /// <summary>Of the width of a figure, as the sheets of Motion count: from his middle to the edge at which a blow lands.</summary>
         private const float Edge = .68f;
+
+        /// <summary>A plain blow is over in a moment, and everybody strikes them at his own place: for a scythe that swings out behind nobody goes before the face of another one.</summary>
+        private const float InABlow = 2, WhileHeWaits = 12, WhenItIsWon = 80, WhileHeGathers = 50;
 
         /// <summary>Counted from where the fight has him: his slot, wherever that is.</summary>
         public static PlayRoom RoomOf(Fight fight, FieldLayout layout, Fighter figure, int target)
@@ -58,11 +63,11 @@ namespace Game.FramePlayer
             if (target >= 0 && fight.Figures[target].IsEnemy != figure.IsEnemy)
             {
                 var foe = fight.Place(layout, fight.Figures[target]);
-                near = (((place.X - foe.X) * (place.Flipped ? -1 : 1)) - (Edge * foe.Width / 2)) / pixel;
+                near = (((place.X - foe.X) * (place.Flipped ? -1 : 1)) - (Edge * foe.Width / 2) - figure.KeepsOff) / pixel;
                 deep = Edge * foe.Width / pixel;
                 tall = foe.Height / pixel;
             }
-            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall);
+            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall, figure.Goes, figure.Hops, figure.KeepsOff / pixel, figure.IsEnemy ? 0 : figure.Pose switch { Pose.Skill or Pose.Arts or Pose.TrueArts or Pose.SuperArts => WhileHeGathers, Pose.Victory => WhenItIsWon, Pose.Idle => WhileHeWaits, _ => InABlow });
         }
 
         public FigureAction Action { get; private set; } = null!;
@@ -142,6 +147,8 @@ namespace Game.FramePlayer
             var path = _sets[at].Path;
             var drawn = path.Count == 0 ? default : path[Frame - 1];
             var goes = Play is { } shot ? new ArtPoint(shot.X, shot.Up) : drawn;
+            // What he has in his hands stays on the glass, in all the pictures of this action alike.
+            if (Play == null && pose != Pose.Ko) goes = new ArtPoint(goes.X + Math.Min(0, PlaySheet.OnTheGlass(_rights[at], room)), goes.Y);
             // Cut off in the middle of a leap: he flies home, he is not there at once.
             if (isNew)
             {
