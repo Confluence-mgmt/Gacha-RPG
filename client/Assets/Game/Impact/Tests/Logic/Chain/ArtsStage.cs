@@ -104,6 +104,9 @@ namespace Game.Impact.Tests
             Gestures.Up(hero, x + 15, y - 150);
         }
 
+        /// <summary>The moment in a picture in which the real stage lays the figures: after the fight, before Impact.</summary>
+        public Action? Laid { get; set; }
+
         /// <summary>One picture, in the order of the scene: the fight, the figures, the hits, and last the overlay with its hands.</summary>
         public void Next(float seconds = Picture)
         {
@@ -118,6 +121,7 @@ namespace Game.Impact.Tests
                 hero.Show(Fight, Layout, pose, ticks, figure.IsHelpless, figure.OpacityAt(Fight.Clock.Time), false, Show.ReducedFlashes);
                 figure.Drawn = (float)hero.Frames.Feet.X * FieldLayout.ArtPixel;
             }
+            Laid?.Invoke();
             before = GC.GetAllocatedBytesForCurrentThread();
             Show.Draw(seconds);
             Made += GC.GetAllocatedBytesForCurrentThread() - before;

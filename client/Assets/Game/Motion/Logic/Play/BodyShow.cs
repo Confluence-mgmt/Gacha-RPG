@@ -118,6 +118,15 @@ namespace Game.Motion
             return _seats[figure]!.Shot;
         }
 
+        /// <summary>He has drawings. Nothing is worked out for it.</summary>
+        public bool Has(int figure) => _layout != null && _seats[figure] != null;
+
+        /// <summary>
+        /// The ground he stood on in the picture before, for whoever moves the places of this one (Impact.Casting). When he asked <see cref="Of"/> and moved her afterwards, her drawing lay as far beside what it says as she had
+        /// moved: 16 units at 60 pictures a second and 32 at 30. Null: there was none.
+        /// </summary>
+        public float? GroundBefore(int figure) => _seats[figure] is { WasDrawn: true } seat ? seat.Shot.Ground : (float?)null;
+
         public void Stop()
         {
             _fight.Passed -= Pass;

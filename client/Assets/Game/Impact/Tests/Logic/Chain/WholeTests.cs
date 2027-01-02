@@ -91,6 +91,46 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
+        /// The three teams above said .134 s, and others had heaps of .4 to .65 s, for all of them walked to other places with each Arts: of these 128 chains, with teams, orders and pauses by the dice, 73 stretches with 16 s
+        /// together. Since each hero has one place for the whole fight it is 6 with 1.1 s, and no stretch is longer than .23 s: there somebody strikes who passes before another one.
+        /// </summary>
+        [Test]
+        public void NoTeamIsAHeap([Range(0, 15)] int part, [Values(1, 2)] int speed)
+        {
+            Need();
+            var dice = new Random(264 + part);
+            var (sum, longest, text) = (0f, 0f, "");
+            for (var n = 0; n < 4; n++)
+            {
+                var place = n % 2 == 0 ? ArtsStage.Giant : "s1_4";
+                var team = part == 0 && n == 0 ? new[] { "u03", "u07", "u15", "u01" } : Ten.OrderBy(x => dice.Next()).Take(4).ToArray();
+                var order = Enumerable.Range(0, 4).OrderBy(x => dice.Next()).ToArray();
+                var apart = new[] { 15, 1, 40, 8 }[n];
+                var stage = new ArtsStage(place, (ulong)(part + n + 1), party: team, height: 2400);
+                while (stage.Fight.Clock.Speed != speed) stage.Fight.Clock.NextSpeed();
+                var glass = new Glass(stage.Fight, stage.Layout, Scale) { Hers = Hers.Value, Painted = new PlayedGlass(stage, place) };
+                for (var k = 0; k < 150 + (part * 9); k++) stage.Next();
+                for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
+                var (count, start) = (new Count { AsksAll = true }, stage.Now);
+                for (var k = 0; k < 60 * 8; k++)
+                {
+                    if (k % apart == 0 && k / apart < 4) stage.Flick(order[k / apart]);
+                    stage.Next();
+                    if (CastingTests.IsCovered(stage)) continue;
+                    if (k % 2 == 0) count.Look(stage, glass, $"{(stage.Now - start) * 1000:0}", true);
+                }
+                foreach (var (looks, who) in count.Stretches.Values)
+                {
+                    var seconds = looks * 2 * ArtsStage.Picture;
+                    (sum, longest, text) = (sum + seconds, Math.Max(longest, seconds), $"{text}HEAP {seconds:0.00} {speed}x {place} {string.Join(",", team)} part {part}-{n}: {who}\n");
+                }
+            }
+            TestContext.Out.WriteLine(text);
+            Assert.That(longest, Is.LessThanOrEqualTo(.25f), text);
+            Assert.That(sum, Is.LessThanOrEqualTo(.6f), text);
+        }
+
+        /// <summary>
         /// The wings of the herald were cut off by the left edge for 2.3 s in a row, and in six of ten pictures, since the camera stands nearer on a tall glass. When he strikes a wing may pass it for a moment.
         /// </summary>
         [Test]
@@ -192,6 +232,12 @@ namespace Game.Impact.Tests
             /// <summary>Also who leads and who is on the way.</summary>
             public bool AsksAll { get; init; }
 
+            /// <summary>Somebody who passes is gone after so many looks.</summary>
+            private const int PassesIn = 4;
+
+            /// <summary>Each one that is longer, by whom and since when.</summary>
+            public Dictionary<(int, string), (int Looks, string Who)> Stretches { get; } = new();
+
             private const float Half = .5f;
             private readonly Dictionary<int, int> _since = new Dictionary<int, int>();
             private readonly Dictionary<int, string> _from = new Dictionary<int, string>();
@@ -245,6 +291,7 @@ namespace Game.Impact.Tests
                     // In one stretch: somebody who passes is no heap, somebody who stands before another one is.
                     _since[i] = ofFace > Half || share > Half ? _since.GetValueOrDefault(i) + 1 : 0;
                     if (_since[i] == 1) _from[i] = when;
+                    if (_since[i] > PassesIn) Stretches[(i, _from[i])] = (_since[i], $"{figures[i].Id}{i} {_from[i]}-{when} {share:0.00}/{ofFace:0.00} by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id + o))}, lead {stage.Show.Casting.Lead}; {Places()}");
                     if (_since[i] > Longest) (Longest, WhoLongest) = (_since[i], $"{figures[i].Id} from {_from[i]} to {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}; {Places()}");
                     if (share > Most) (Most, Who) = (share, $"{share:0.00} of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}, {Places()}");
                     if (ofFace > Face) (Face, WhoseFace) = (ofFace, $"{ofFace:0.00} of the face of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(face.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}, {Places()}");

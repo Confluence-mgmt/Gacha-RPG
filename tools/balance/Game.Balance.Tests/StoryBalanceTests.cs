@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Game.Config;
 
 namespace Game.Balance.Tests;
@@ -155,13 +156,14 @@ public sealed class StoryBalanceTests
         foreach (var style in new[] { Style.NewUnits, Style.Careful })
         {
             var teams = FirstTeams().Select(team => Tries(team, stage, level, style)).ToList();
-            var few = teams.Where(team => team.Middle > 4 || team.WithinEight < 0.95).Select(team => $"{team.Team}: the middle needs {team.Middle}, {team.WithinEight:P0} within 8").ToList();
+            var few = teams.Where(team => team.Middle > EnoughForTheMiddle || team.WithinEight < EnoughWithinEight).Select(team => $"{team.Team}: the middle needs {team.Middle}, {team.WithinEight:P0} within 8").ToList();
             Assert.True(few.Count == 0, $"{stage} from level {level}, {style}\n{string.Join("\n", few)}");
-            // A floor against too easy: whoever comes five levels too early loses a fair part. Measured on 29 December 2026: 34% of the fights at 2-10, 26% at 3-10. And nobody runs through it.
-            var early = FirstTeams().Select(team => new Bench(Kit.Config, Dressed(team)).Play(StageOf(stage), Style.NewUnits, 20, levelsLower: StageOf(stage).Level!.Value - level + 5)).ToList();
-            Assert.InRange(early.Average(fight => fight.WinBp / 100.0), 30, 80);
-            Assert.True(early.Average(fight => fight.Ticks / 30.0) >= 60, "it is over soon");
         }
+
+        // A floor against too easy: whoever comes five levels too early loses a fair part. Measured on 29 December 2026: 34% of the fights at 2-10, 26% at 3-10. And nobody runs through it.
+        var early = FirstTeams().Select(team => new Bench(Kit.Config, Dressed(team)).Play(StageOf(stage), Style.NewUnits, 20, levelsLower: StageOf(stage).Level!.Value - level + 5)).ToList();
+        Assert.InRange(early.Average(fight => fight.WinBp / 100.0), 30, 80);
+        Assert.True(early.Average(fight => fight.Ticks / 30.0) >= 60, "it is over soon");
     }
 
     /// <summary>Which heroes a summon brings is luck. So a team without a healer and without a shield gets past each end of a chapter in the same number of tries. Chapter 1 from level 16: the books that the glowing button gives after a defeat (T-235).</summary>
@@ -174,7 +176,7 @@ public sealed class StoryBalanceTests
         var alone = FirstTeams().Where(team => !team.Contains("u05") && !team.Contains("u07")).ToList();
         Assert.True(alone.Count >= 5, "nobody plays without a healer and a shield");
         foreach (var style in new[] { Style.NewUnits, Style.Careful })
-            Assert.All(alone.Select(team => Tries(team, stage, level, style)), team => Assert.True(team.Middle <= 4 && team.WithinEight >= 0.95, $"{stage}, {style}, {team.Team}: the middle needs {team.Middle}, {team.WithinEight:P0} within 8"));
+            Assert.All(alone.Select(team => Tries(team, stage, level, style)), team => Assert.True(team.Middle <= EnoughForTheMiddle && team.WithinEight >= EnoughWithinEight, $"{stage}, {style}, {team.Team}: the middle needs {team.Middle}, {team.WithinEight:P0} within 8"));
     }
 
     /// <summary>Any starter with any three of the free draw, each four once.</summary>
@@ -203,7 +205,15 @@ public sealed class StoryBalanceTests
     }
 
     /// <summary>With which try half of them have won, and how many have with the eighth.</summary>
-    private static (string Team, int Middle, double WithinEight) Tries(string[] team, string stage, int level, Style style)
+    private static (string Team, int Middle, double WithinEight) Tries(string[] team, string stage, int level, Style style) => Known.GetOrAdd((string.Join(" ", team), stage, level, style), _ => Play(team, stage, level, style));
+
+    private const int EnoughForTheMiddle = 4;
+    private const double EnoughWithinEight = 0.95;
+
+    /// <summary>Two tests ask about the same teams at the same end, and the same seeds end the same way.</summary>
+    private static readonly ConcurrentDictionary<(string Team, string Stage, int Level, Style Style), (string Team, int Middle, double WithinEight)> Known = new();
+
+    private static (string Team, int Middle, double WithinEight) Play(string[] team, string stage, int level, Style style)
     {
         const int Most = 8, Fights = 40;
         var bench = new Bench(Kit.Config, Dressed(team));
@@ -213,6 +223,7 @@ public sealed class StoryBalanceTests
             if (one % 2 == 0) chance = bench.Play(StageOf(stage), style, Fights, levelsLower: StageOf(stage).Level!.Value - level - (one / 2)).WinBp / 10_000.0;
             left *= 1 - chance;
             if (middle == 99 && left <= 0.5) middle = one + 1;
+            if (middle <= EnoughForTheMiddle && 1 - left >= EnoughWithinEight) break; // more tries only add to it
         }
         return (string.Join(" ", team), middle, 1 - left);
     }

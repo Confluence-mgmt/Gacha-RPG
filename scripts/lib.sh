@@ -128,8 +128,15 @@ ask_check() {
 full_check() {
   local code=0
   ask_check "$1" "$2"; wait_check "$1" || code=$?
-  if [ $code = 3 ] && [ "$STATE" = lost ]; then code=0; ask_check "$1" "$2"; wait_check "$1" || code=$?; fi
+  if [ $code = 3 ] && [ "$STATE" = lost ]; then say_cut "$1"; code=0; ask_check "$1" "$2"; wait_check "$1" || code=$?; fi
   return $code
+}
+# say_cut <commit>: a part that ran into GitHub's 15 minutes is no test that fails, and nobody has to look for one.
+say_cut() {
+  local part
+  while read -r part; do
+    [ -z "$part" ] || say "$part of ${1:0:9} was cut off at 15 minutes, before it ended. That is no test that fails: the part is too slow, see scripts/check.d/times.txt."
+  done < <(python3 -I "$LIB/proof.py" cut "$REPO" "$1" 2>/dev/null || true)
 }
 # GitHub starts no check for a push whose newest commit says one of these. Main must never have one.
 # https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs
@@ -154,7 +161,7 @@ wait_check() {
 no_answer() {
   case "$STATE" in
     pending*) die 3 "${1:0:9} is still in the queue: ${STATE#pending }. Nothing is wrong, GitHub has no free machine. Run this again, it goes on waiting." ;;
-    lost) die 3 "the check of ${1:0:9} was cancelled or lost, more than once or by a newer one. It is neither red nor green. Look at GitHub, then run this again." ;;
+    lost) say_cut "$1"; die 3 "the check of ${1:0:9} was cancelled or lost, more than once or by a newer one. It is neither red nor green. Look at GitHub, then run this again." ;;
     *) die 3 "no result for ${1:0:9} (last word: $STATE). Is .github/workflows/check.yml on the branch, with a job called '$CHECK'?" ;;
   esac
 }

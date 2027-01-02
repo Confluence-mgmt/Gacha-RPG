@@ -9,13 +9,16 @@ first= second= third= sixth= seventh= eighth= ninth= tenth= eleventh= twelfth= p
 # See the list of the slowest classes at the end of a run. Move a class when a part takes too long.
 # HandOverListTests, LargeTextTests, PlacesTests and ShapeTests share the pages that they walk through: keep them in one part. A class that nobody names runs in client-4.
 # Never a whole "Game.Client.Tests.": NUnit holds a filter against the name of the .dll too, so it would mean every test.
-for class in LicenceTests PublicLogTests StageFlashTests UnityTestsScriptTests; do # they wait for programs, and the flashes are computed meanwhile
+for class in HandoverTests LicenceTests PublicLogTests StageFlashTests UnityTestsScriptTests; do # they wait for programs, and the flashes are computed meanwhile
   first+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
-for class in EffectsTests ImpactTests LightLimitsTests ScreenshotTests; do # they play whole fights
+for class in CastingTests StagingTests; do # they look at the same fights: keep them in one part
+  first+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
+done
+for class in ImpactTests ScreenshotTests; do # they play whole fights
   second+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
-for class in AssemblyWallsTests HandOverListTests HandoverTests LargeTextTests PicturesTests PlacesTests ShapeTests UnityCodeTests UnityJobTests; do # every page once more, and the project's rules
+for class in AssemblyWallsTests HandOverListTests LargeTextTests PicturesTests PlacesTests ShapeTests UnityCodeTests UnityJobTests; do # every page once more, and the project's rules
   third+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
 for class in PlaceTests ShowcaseTests; do # whole fights too, beside the economy
@@ -24,23 +27,23 @@ done
 third+="|FullyQualifiedName~Game.BattleOverlay.Tests." rest+="&FullyQualifiedName!~Game.BattleOverlay.Tests." # whole folders, so a new class there goes along
 sixth+="|FullyQualifiedName~Game.BattleView.Tests." rest+="&FullyQualifiedName!~Game.BattleView.Tests."
 # Fights run side by side on all processors. Walks through pages run one after the other, because the app keeps much once for a program: they fill a part fastest.
-for class in CleanLessonTests NoDeadEndTests; do # NoDeadEndTests: the whole first session at each of its taps (T-255)
-  eighth+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
+for class in Client.Tests.CleanLessonTests Client.Tests.NoDeadEndTests Impact.Tests.SwipeTests; do # NoDeadEndTests: the whole first session at each of its taps (T-255)
+  eighth+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
 done
 for class in DropInTests FirstFightsTests HeaviestBlowTests HeroPagesTests NeverBlackTests PhoneStorageTests UnityStateTests; do
   ninth+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
-for folder in ArenaScreens Audio Equip FirstSession FramePlayer MoneyShop Motion PlayerNameScreen RaidScreens Results Resume RoomScreens SummonScreens; do
+for folder in ArenaScreens Audio Equip FirstSession MoneyShop PlayerNameScreen RaidScreens Results Resume RoomScreens SummonScreens; do
   ninth+="|FullyQualifiedName~Game.$folder.Tests." rest+="&FullyQualifiedName!~Game.$folder.Tests."
 done
-for class in Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.SkyTests Impact.Tests.SwipeTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
+for class in Client.Tests.PartNamesTests Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.SkyTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
   tenth+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
 done
-for class in CastingTests ChainLengthTests CutInTests LastBattleTests StagingTests TallGlassTests; do # whole fights, side by side: two thirds of what client-4 took when it was cut off at its 15 minutes, 2 January 2027 (T-264)
+for class in ChainLengthTests CutInTests LastBattleTests TallGlassTests; do # whole fights, side by side: two thirds of what client-4 took when it was cut off at its 15 minutes, 2 January 2027 (T-264)
   eleventh+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
-for class in VeilTests; do # it reads no picture of Git LFS, only the numbers beside them: green without any. With it "pictures" took nine minutes
-  twelfth+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
+for folder in FramePlayer.Tests Impact.Tests.EffectsTests Impact.Tests.LightLimitsTests Impact.Tests.VeilTests Motion.Tests; do # VeilTests reads no picture of Git LFS, only the numbers beside them
+  twelfth+="|FullyQualifiedName~Game.$folder." rest+="&FullyQualifiedName!~Game.$folder."
 done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)
 # Whoever looks at a picture of Git LFS runs in "pictures", the one part that has them (T-268): elsewhere such a test is skipped or sees nothing. scripts/tests/test_check_parts.py names who is missing.

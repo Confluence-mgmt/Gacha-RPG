@@ -89,6 +89,46 @@ namespace Game.Impact.Tests
             Assert.LessOrEqual(mostBare, 150, "a name and no picture");
         }
 
+        /// <summary>Who had no time left for his cut-in gets it as he begins his Arts. Then the fight stands for it, as for every other one: else his picture lies over blows that nobody sees.</summary>
+        [Test]
+        public void TheFightStandsForALatecomerToo([Values(ArtsStage.Giant, ArtsStage.Story)] string place)
+        {
+            var (late, runs, text) = (0, 0, "");
+            for (var seed = 1; seed <= 12; seed++)
+            {
+                var dice = new Random(seed * 31);
+                var stage = new ArtsStage(place, (ulong)seed);
+                foreach (var id in stage.Fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id)) stage.Show.Hang(id, Paintings.Of(id));
+                for (var i = 0; i < 60 + (seed * 11); i++) stage.Next();
+                for (var i = 0; i < 4; i++) stage.Fill(i, 300_000);
+                var at = Enumerable.Range(0, 4).Select(i => i * dice.Next(6, 40)).ToArray();
+                var (who, stood, ran) = (-1, 0, 0);
+                for (var k = 0; k < 600; k++)
+                {
+                    for (var i = 0; i < 4; i++) for (var l = 0; l < 3; l++) if (k == at[i] + (l * 8)) stage.Flick(i);
+                    stage.Next();
+                    var on = stage.Show.CutIn.IsOn && CutInShow.HasFigure(stage.Show.Over) ? stage.Show.OnTheGlass.Unit : -1;
+                    if (on != who)
+                    {
+                        End();
+                        (who, stood, ran) = (on, 0, 0);
+                        if (on is < 0 or > 3 || stage.Fight.Figures[on].Unit.Action.Phase == ActionPhase.None || !ImpactRows.IsArts(stage.Fight.Figures[on].Unit.Action.Slot)) who = on < 0 ? -1 : 9; // he comes before his Arts begins
+                    }
+                    if (on >= 0 && who < 9) _ = (stage.Fight.Clock.Holds & Hold.CutIn) != 0 ? stood++ : ran++;
+                }
+                End();
+                void End()
+                {
+                    if (who is < 0 or > 3) return;
+                    late++;
+                    runs += ran > 0 ? 1 : 0;
+                    text += $"{seed}:{stood}/{ran} ";
+                }
+            }
+            Assert.That(late, Is.GreaterThan(12), text);
+            Assert.That(runs, Is.Zero, "pictures in which the fight stood / went on behind him: " + text);
+        }
+
         /// <summary>Flicks at any moment of a fight: each Arts that begins shows the painting of its hero, and for long enough to know him.</summary>
         [Test]
         public void WhoBeginsAnArtsIsSeenInHisPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place)

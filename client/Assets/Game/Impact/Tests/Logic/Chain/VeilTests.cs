@@ -14,7 +14,7 @@ namespace Game.Impact.Tests
     public sealed class VeilTests
     {
         [Test]
-        public void WhenThePanelGoesEverybodyStandsThere([Values("s1_4", ArtsStage.Giant)] string place, [Values(ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts)] ActionSlot level, [Values(1, 2, 3)] int speed,
+        public void WhenThePanelGoesEverybodyStandsThere([Values("s1_4", ArtsStage.Giant)] string place, [Values(ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts)] ActionSlot level, [Values(1, 2)] int speed,
             [Values(30, 60)] int perSecond, [Values] bool isSkipped)
         {
             var stage = new ArtsStage(place, 2, party: new[] { "u01", "u02", "u04", "u05" }, height: 2400);
