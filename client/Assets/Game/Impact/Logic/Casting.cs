@@ -48,7 +48,7 @@ namespace Game.Impact
         /// </summary>
         private static readonly (float X, float Up)[] Wing = { (110, 80), (165, 300), (140, 525) };
         private static readonly (float X, float Up)[] HerWing = { (110, 80), (110, 500), (370, 560), (330, 300) };
-        private static readonly (float X, float Up) Alone = (355, 20);
+        private static readonly (float X, float Up) Alone = (345, 20);
 
         /// <summary>Nobody has struck with an Arts for so long: then all of them come back to their places.</summary>
         private const float ComeBack = .35f, RoomToPass = 170;
