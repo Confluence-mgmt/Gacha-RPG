@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, the calculation of the fight (not one step changes), Kaeda's film (R98)
 
-**Blocked by:** T-241, T-221, T-223, T-253, T-258, T-264, T-274
+**Blocked by:** T-241, T-221, T-223, T-253, T-258, T-264, T-274, T-261
 
 **Done when:**
 1. One circle of light, used for the boss's arrival, the user of an item and the heroes at the start (finds 4, 9, 10)
