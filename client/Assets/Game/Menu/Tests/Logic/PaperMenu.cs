@@ -393,6 +393,7 @@ namespace Game.Menu.Tests
             }
             public void Pose(string part, Pose pose) => Poses[part] = pose;
             public void LetThrough() => Assert.Fail("a page of the menus lets a finger through: what lies behind it may buy, pull or spend (T-270)");
+            public void Vanish() { }
             public void Light(string part, Box place) { }
             public IReadOnlyList<Box> InkOf(Piece piece) => Array.Empty<Box>();
             public void ShowWords(bool on) { }

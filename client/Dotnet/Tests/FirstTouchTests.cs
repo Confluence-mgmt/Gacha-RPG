@@ -306,6 +306,17 @@ namespace Game.Client.Tests
         public void TheRealFightAsksForTheSecondTap(string file, string line) =>
             StringAssert.Contains(line, File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game", file)));
 
+        /// <summary>What LiveScreen asks for when the card has faded, only Unity compiles: each thing that is drawn gets clear by itself, and all of it is off before Unity destroys it (T-275).</summary>
+        [Test]
+        public void WhatHasFadedIsClearByItself()
+        {
+            var source = File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/UiKit/CanvasSurface.cs"));
+            string Body(string of) => source.Substring(source.IndexOf(of, StringComparison.Ordinal)).Split("\n        }\n")[0];
+            StringAssert.Contains("foreach (var g in node.Graphics) g.canvasRenderer.SetAlpha(0);", Body("public void Vanish()"));
+            var away = Body("public void Dispose()");
+            Assert.IsTrue(away.IndexOf("_root.gameObject.SetActive(false);", StringComparison.Ordinal) is var off && off > 0 && off < away.IndexOf("Destroy(_root.gameObject);", StringComparison.Ordinal));
+        }
+
         /// <summary>A place for a finger is an Image without a picture, so none may stay when the card goes. And what the empty places for items show is there.</summary>
         [Test]
         public void NothingOverTheFightIsWithoutAPicture()
@@ -332,6 +343,7 @@ namespace Game.Client.Tests
             public bool Takes(float x, float y) => _at.Values.Any(b => x >= b.X && x < b.Right && y >= b.Y && y < b.Bottom);
             public void Touch(string part, Box place, Hand hand) => _at.Add(part, place);
             public void LetThrough() => _at.Clear();
+            public void Vanish() { }
             public float ListAt { get; set; }
             public void List(Box window, float height) { }
             public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) { }

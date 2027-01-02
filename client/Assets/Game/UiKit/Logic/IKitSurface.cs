@@ -36,6 +36,12 @@ namespace Game.UiKit
         /// <summary>No part takes a finger any more, and none of them keeps one from what lies behind this screen.</summary>
         void LetThrough();
 
+        /// <summary>
+        /// It has faded, and nothing of it may be seen again before it is taken away. In uGUI a part is only as thin as its group says, and while Unity takes the screen apart the groups go before what
+        /// they hold: the whole card stood there once more, for one picture (T-275). It still keeps fingers away, if it did.
+        /// </summary>
+        void Vanish();
+
         /// <summary>Where the ring of light of the next tap comes up.</summary>
         void Light(string part, Box place);
 
