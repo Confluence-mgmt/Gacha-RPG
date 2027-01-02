@@ -19,7 +19,7 @@ Build `2f5b793d` (robot run 53279659976), a fresh install, 1080x2400. To Home in
 
 **All other cut-ins of this fight end well** (57.9 to 71.4, looked at picture by picture): the fighters stand there at once. In the build before, each one had two empty pictures and two with ghosts.
 The one that fails is the one that goes by itself: first the hero fades, then the red panel stands there alone for a picture, then nothing.
-**The pale flash comes in all four fights of the walk** (32.87, 208.27, 263.90, 313.47; [the one of 1-1](03-pale-picture.jpg)), once each, just as the card begins to go. The fourth build had it too; I had looked only at the cards below then. The old fault, the whole dark card that stood there once more, is gone.
+**The pale flash comes in all four fights of the walk** (32.87, 208.27, 263.90, 313.47; [the one of 1-1](03-pale-picture.jpg)), once each, just as the card begins to go. Later too in 1-5 (515.70) and 1-6 (1009.60); a search through the whole film finds these six and no other, so 1-4 had none. The fourth build had it too; I had looked only at the cards below then. The old fault, the whole dark card that stood there once more, is gone.
 
 ## Fights by hand: four Arts swiped one after the other, again and again
 
