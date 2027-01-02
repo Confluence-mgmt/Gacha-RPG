@@ -654,6 +654,11 @@
    "why": "a strip that runs from nothing to the color of the page, over its whole width"
   },
   {
+   "picture": "Game/SummonScreens/*/stage_fade.png",
+   "fault": "edge",
+   "why": "a strip that runs from nothing to the color of the page, over its whole width"
+  },
+  {
    "picture": "Art/Banners/*/home_*",
    "fault": "edge",
    "why": "the floor and the console of Home run to both sides of the glass"
@@ -4970,6 +4975,12 @@
   "Game/SummonScreens/Resources/Looks/Plain/Pictures/rune.png": {
    "sha256": "33e213d8c3830dc20e9c7001246866fcff4de6da33d4ac15bc74eccebb166360",
    "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_fade.png": {
+   "sha256": "2b2da86840cbb1cea20c16884c6aff6c38e89c1cc898a76053a1cf64b5c65356",
+   "edge": 0.885,
    "rings": 0.0,
    "halo": 0.0
   },

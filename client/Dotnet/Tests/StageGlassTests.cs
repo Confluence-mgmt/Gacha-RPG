@@ -38,6 +38,28 @@ namespace Game.Client.Tests
             StringAssert.StartsWith("IsSeen = ", steps[steps.Length - 1]);
         }
 
+        /// <summary>After each move that begins the next stage is set up, or every tap would compute one while the picture stands still (StageFightTests.APreparedStageIsThereAtOnce). Nobody would hear of it: all looks the same.</summary>
+        [Test]
+        public void TheNextStageIsSetUpWhileOnePlays()
+        {
+            var play = CSharpSyntaxTree.ParseText(ClientFolder.Read("Assets/Game/SummonScreens/StageGlass.cs")).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == "Play");
+            Assert.AreEqual(new[] { "_fight.Prepare();", "return true;" }, play.Body!.Statements.Skip(1).Select(s => s.ToString()));
+            StringAssert.StartsWith("if (_fight == null || !_fight.Play(action, atOnce)) return false;", play.Body.Statements[0].ToString());
+        }
+
+        /// <summary>How dark the edge of the poster gets: nothing of it where it begins, no step on the way, dark enough for words from two fifths on, and all of it where the picture ends.</summary>
+        [Test]
+        public void TheFadeIsSoft()
+        {
+            var file = System.IO.Path.Combine(ClientFolder.Path, "Assets/Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_fade.png");
+            var picture = Impact.Tests.PaintedGlass.Image.OfFile(file);
+            var there = Enumerable.Range(0, picture.High).Select(y => picture.Pixel(picture.Wide / 2, y).Alpha).ToArray();
+            Assert.That(there[0], Is.LessThan(.01f));
+            Assert.That(there[there.Length - 1], Is.GreaterThan(.99f));
+            for (var y = 1; y < there.Length; y++) Assert.That(there[y] - there[y - 1], Is.InRange(0, .025f), "row " + y);
+            Assert.That(there[(int)(there.Length * .4f)], Is.GreaterThan(.7f));
+        }
+
         /// <summary>The fight gets the size of the glass before its picture is made, and the painter the new field: what comes of it is held by StageFightTests.TheFieldIsAsLargeAsTheGlass.</summary>
         [Test]
         public void TheFightFitsTheGlass()

@@ -79,5 +79,8 @@ def stage(name,size,at,big,crop):
     save(im.convert('RGB'),name)
 stage('stage_poster',(1080,738),None,0,(0,900,1776,2113))
 stage('stage_gate',(1080,738),(850,369),420,(0,900,1776,2113))
+# The end of a poster: nothing at its first row, dark enough for words from two fifths on, and all of it at its last. White: the look gives it the color of the page.
+t=np.linspace(0,1,240); soft_=lambda a,b:np.clip((t-a)/(b-a),0,1)**2*(3-2*np.clip((t-a)/(b-a),0,1))
+save(gray(np.ones((240,48)),np.repeat((.8*soft_(0,.45)+.2*soft_(.4,1))[:,None],48,1)),'stage_fade')
 field=Image.open(f'{ROOT}/client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/place_field.png').convert('RGB')
 save(field.crop((0,420,1080,1158)),'stage_floor')
