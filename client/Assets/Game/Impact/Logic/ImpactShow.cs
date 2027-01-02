@@ -301,7 +301,7 @@ namespace Game.Impact
             if (_effects != null) _effects.Front = FigurePlace.FirstSorting + _casting.Behind;
             if (_effects != null) _effects.Big = WhoBurns();
             _effects?.Draw(_time, ReducedFlashes, _layout);
-            KeepApart();
+            KeepApart(seconds);
             if (_isOn && _painting != null)
             {
                 if (!_holds) _clear = Math.Min(_clear, OverAllHeads());

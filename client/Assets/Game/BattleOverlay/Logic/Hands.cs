@@ -337,7 +337,7 @@ namespace Game.BattleOverlay
                 if (other == c) continue;
                 if (other.HasWish && IsArts(other.WishSlot) && other.Turn < c.Turn && CouldGo(other)) return false;
                 var last = other.PressedAt == _fight.State.Tick && IsArts(other.PressedSlot) ? Climax.LastOf(_fight, other.Unit, other.PressedSlot) : Climax.LastLeft(_fight, other.Unit);
-                if (last is { } left && first < left + Climax.Apart) return false;
+                if (last is { } left && first < left + Climax.TicksApart) return false;
             }
             return true;
         }

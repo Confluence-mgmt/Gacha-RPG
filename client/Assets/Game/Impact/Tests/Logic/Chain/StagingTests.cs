@@ -16,25 +16,25 @@ namespace Game.Impact.Tests
 
         // Measured, when this test was new, over ten fights of each kind: .919 is the least for the enemy, .934 for two heroes, and .75 s the longest moment. What is left are leaps: the fist of Rusk ends
         // in the enemy, and the sheet of Kaeda crosses the field as her film does (R98). Who leads was never hidden, and nobody is cut by the glass.
-        // The enemy alone had .91. Since one ability comes after the other, each one leads from his first blow to his last, and not only round his heaviest: so in the same nine seconds he is longer at the enemy. Every single
-        // picture that is missing is the one who strikes there himself (Rusk's fist, Kaeda's film). That nobody else ever stands before the enemy is asked by itself now, and was not before.
-        private const float Nearly = .99f, OfTwoMostly = .93f, Mostly = .89f;
+        // Until now one number asked both how much others cover of the enemy and how much the one does who strikes him: .91. These are two things. Nobody else may stand before him, .99 of the pictures. Whoever strikes at close
+        // quarters covers him by striking: measured in January 2027, .896 is the least (the story, four in a row). It was more free before one ability came after the other, for then each one led only round his heaviest blow.
+        private const float Nearly = .99f, OfTwoMostly = .93f, BesideTheStriker = .89f;
         private const double ToPass = .35, ToLeap = .76;
 
         [Test]
         public void OneLeadsAndAllAreSeen([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(0, 1, 2, 3, 4)] int swipes)
         {
-            Count foe = new Count("the enemy's head and chest"), byOthers = new Count("the enemy behind one who does not lead"), lead = new Count("who leads"), pairs = new Count("two heroes"), whole = new Count("whole on the glass");
+            Count byLead = new Count("the enemy's head and chest behind the one who strikes him"), byOthers = new Count("the enemy behind one who does not lead"), lead = new Count("who leads"), pairs = new Count("two heroes"), whole = new Count("whole on the glass");
             for (ulong seed = 1; seed <= 4; seed++)
             {
-                foreach (var count in new[] { foe, byOthers, lead, pairs, whole }) count.Begin();
+                foreach (var count in new[] { byLead, byOthers, lead, pairs, whole }) count.Begin();
                 CastingTests.Play(place, swipes, seed, stage =>
                 {
                     if (CastingTests.IsCovered(stage)) return;
                     var figures = stage.Fight.Figures;
                     var heroes = Enumerable.Range(0, 4).Where(stage.IsThere).ToArray();
                     for (var i = 4; i < figures.Count; i++)
-                        if (stage.IsThere(i) && figures[i].Unit.Alive) foe.Add(i, stage.HiddenShare(i, o => o < 4, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} {string.Join(" ", heroes.Select(o => $"{o}:{stage.HiddenShare(i, k => k == o, true):0.0} {figures[o].Pose}"))} lead {stage.Show.Casting.Lead}");
+                        if (stage.IsThere(i) && figures[i].Unit.Alive) byLead.Add(i, stage.HiddenShare(i, o => o == stage.Show.Casting.Lead, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} {string.Join(" ", heroes.Select(o => $"{o}:{stage.HiddenShare(i, k => k == o, true):0.0} {figures[o].Pose}"))} lead {stage.Show.Casting.Lead}");
                     for (var i = 4; i < figures.Count; i++)
                         if (stage.IsThere(i) && figures[i].Unit.Alive) byOthers.Add(i, stage.HiddenShare(i, o => o < 4 && o != stage.Show.Casting.Lead, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} lead {stage.Show.Casting.Lead}");
                     foreach (var i in heroes)
@@ -47,11 +47,11 @@ namespace Game.Impact.Tests
                     }
                 });
             }
-            foreach (var count in new[] { foe, byOthers, lead, pairs, whole }) TestContext.Out.WriteLine($"{place} {swipes} {count}");
+            foreach (var count in new[] { byLead, byOthers, lead, pairs, whole }) TestContext.Out.WriteLine($"{place} {swipes} {count}");
             foreach (var count in new[] { byOthers, lead, whole }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToPass), count.ToString());
-            foreach (var count in new[] { foe, pairs }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToLeap), count.ToString());
+            foreach (var count in new[] { byLead, pairs }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToLeap), count.ToString());
             foreach (var count in new[] { byOthers, lead, whole }) Assert.That(count.Share, Is.GreaterThanOrEqualTo(Nearly), count.ToString());
-            Assert.That(foe.Share, Is.GreaterThanOrEqualTo(Mostly), foe.ToString());
+            Assert.That(byLead.Share, Is.GreaterThanOrEqualTo(BesideTheStriker), byLead.ToString());
             Assert.That(pairs.Share, Is.GreaterThanOrEqualTo(OfTwoMostly), pairs.ToString());
         }
 

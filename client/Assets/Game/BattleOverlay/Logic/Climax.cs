@@ -8,7 +8,7 @@ namespace Game.BattleOverlay
     public static class Climax
     {
         /// <summary>In ticks: so long after the last blow of one Arts the first of the next one falls at the soonest (T-264). That is a light one, and its heaviest comes long after.</summary>
-        public const int Apart = 2;
+        public const int TicksApart = 1;
 
         /// <summary>Its hit with the most power, and of equals the last. -1: it strikes nobody.</summary>
         public static int HitOf(ActionConfig action)
