@@ -19,9 +19,9 @@ for step in scripts/check.d/[0-9]*.sh; do
   # Whose step it is. The steps of the server and of the app run in all their parts and cut the tests themselves.
   # A new step is in "tools" by itself, so none can be in no part (scripts/tests/test_check_parts.py).
   case $step in
-    scripts/check.d/20-config.sh) owner=config ;; # two to five minutes, by the machine
+    scripts/check.d/20-config.sh) owner=config ;; # three to six minutes, by the machine
     scripts/check.d/35-balance.sh) owner=balance ;; # three to seven minutes, by the machine
-    scripts/check.d/36-balance-table.sh) owner=config ;; # one to two and a half minutes
+    scripts/check.d/36-balance-table.sh) owner=tools ;;
     scripts/check.d/[123]*) owner=rules ;;
     scripts/check.d/40-server.sh) owner=server-1:server-2:server-3:server-4:server-5:server-6:server-7:server-8 ;;
     scripts/check.d/45-client-server.sh) owner=client-5 ;; # it builds the server

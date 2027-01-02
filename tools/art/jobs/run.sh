@@ -23,8 +23,6 @@ fi
 if [ "${1:-}" = --python ]; then echo "$venv/bin/python"; exit; fi # for tools/sounds/trial, which uses the same ledger and client
 if [ "${1:-}" = --test ]; then
   shift
-  cd "$here"
-  [ $# = 0 ] || exec "$venv/bin/python" -m unittest discover -v -k "$1"
-  EVERY_HOME="$here" exec "$venv/bin/python" ../post/every.py tests 4 # each file in a process of its own: one after another they took most of the part "art"
+  cd "$here" && exec "$venv/bin/python" -m unittest discover -v ${1:+-k "$1"}
 fi
 PYTHONPATH="$here" exec "$venv/bin/python" -m artjobs "$@"

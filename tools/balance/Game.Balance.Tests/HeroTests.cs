@@ -364,7 +364,7 @@ public sealed class HeroTests
         {
             Assert.Equal(kind, heroes.Single(hero => hero.Id == who).Best);
             var mine = Beside(stage, who, team);
-            foreach (var (other, theirs) in instead.Select(other => (other, Beside(stage, other, team)))) Must(theirs > mine, $"{who}: {mine:0.0} s for a win beside {string.Join(", ", team)} in {stage}, and {other} needs only {theirs:0.0}");
+            foreach (var other in instead) Must(Beside(stage, other, team) is var theirs && theirs > mine, $"{who}: {mine:0.0} s for a win beside {string.Join(", ", team)} in {stage}, and {other} needs only {Beside(stage, other, team):0.0}");
         }
         BestBeside("u08", FightKind.OneElement, "fight_usual", ["u01", "u02", "?", "u05"], "u10");
         BestBeside("u14", FightKind.OneDamageType, "fight_usual", ["u15", "u02", "?", "u05"], "u10");
