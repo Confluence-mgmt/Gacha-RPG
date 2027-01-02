@@ -41,6 +41,7 @@ namespace Game.Menu
         /// <summary>Messages that wait until the one in front is closed.</summary>
         private readonly List<MessagePopUp> _next = new List<MessagePopUp>();
         private readonly int _dayLate = 1000 + new Random(Guid.NewGuid().GetHashCode()).Next(DaySpread - 1000);
+        private readonly Haste _haste = new Haste();
         private long _dayAsked, _leftIsNew = long.MaxValue;
         private MenuPage? _shown;
         private float? _busy;
@@ -73,7 +74,7 @@ namespace Game.Menu
             Way = way;
             _now = now;
             _report = report;
-            _page = new Layer(glass, PageLayer);
+            _page = new Layer(glass, PageLayer, _haste);
             _page.Tapped += id =>
             {
                 if (_popUps.Count > 0) return;
@@ -88,8 +89,8 @@ namespace Game.Menu
                 if (_popUps.Count == 0) Turns(step, null, () => _shown!.Swiped(name, step));
             };
             _page.Closed += Enter;
-            _plate = new Layer(glass, PlateLayer);
-            _frame = new Layer(glass, FrameLayer);
+            _plate = new Layer(glass, PlateLayer, _haste);
+            _frame = new Layer(glass, FrameLayer, _haste);
             _frame.Tapped += id =>
             {
                 if (_popUps.Count > 0 || _shown!.Foot == MenuFoot.Dark) return;
@@ -97,13 +98,13 @@ namespace Game.Menu
                 foreach (var bar in new[] { MenuFrame.TabPrefix, MenuFrame.PlacePrefix })
                     if (id.StartsWith(bar, StringComparison.Ordinal)) Go(id.Substring(bar.Length), null, true);
             };
-            _wait = new Layer(glass, WaitLayer);
-            _cornerLayer = new Layer(glass, CornerLayer);
+            _wait = new Layer(glass, WaitLayer, _haste);
+            _cornerLayer = new Layer(glass, CornerLayer, _haste);
             _corner = MenuPlaces.Corner?.Invoke();
             if (_corner != null) _corner.On = this;
             _cornerLayer.Tapped += id => _corner?.Tapped(id);
             _top = new TopBar(this, _frame);
-            _flight = new RewardFlight(new Layer(glass, RewardLayer), glass.Look, _top.Arrived);
+            _flight = new RewardFlight(new Layer(glass, RewardLayer, _haste), glass.Look, _top.Arrived);
             player.Changed += PlayerChanged;
             MenuPlaces.MarksChanged += PlayerChanged;
         }
@@ -208,6 +209,7 @@ namespace Game.Menu
         public void Tick(float milliseconds)
         {
             if (_over) return;
+            _haste.Tick(milliseconds);
             _shown?.Tick(milliseconds);
             if (_over) return;
             OtherGlass();
@@ -391,7 +393,7 @@ namespace Game.Menu
 
         private void Put(MenuPopUp popUp)
         {
-            var layer = new Layer(_glass, PopUpLayer + _popUps.Count);
+            var layer = new Layer(_glass, PopUpLayer + _popUps.Count, _haste);
             popUp.On = this;
             var over = Way.Now;
             _popUps.Add((popUp, layer, over));
@@ -427,6 +429,7 @@ namespace Game.Menu
             _popUps.RemoveAt(at);
             popUp.Left();
             layer.Leave();
+            _haste.Uncovered();
             Cues.Say(Cue.Back);
             Hear();
             if (!(popUp is MessagePopUp) || _next.Count == 0) return;

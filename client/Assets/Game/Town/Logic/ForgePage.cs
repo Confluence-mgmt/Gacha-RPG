@@ -109,7 +109,7 @@ namespace Game.Town
             {
                 var (row, need, y) = (i, price[i], 984 + step * i);
                 yield return Make.Part("Need/" + row, "art", "middle", 130, y, step - 12, step - 12, e => (e.Art, e.Tint) = Things.Picture(need.Item));
-                yield return Make.Text("Need/" + row + "/Words", "middle", 130 + step, y + (step - 12) / 2 - 28, 760, 56, words.Text(TextIds.NeedLine, ("name", Things.Name(words, need.Item)), ("have", Written.Number(need.Have)), ("need", Written.Number(need.Count))), need.Missing > 0 ? "quiet" : "body");
+                yield return Make.Text("Need/" + row + "/Words", "middle", 130 + step, y + (step - 12) / 2 - 28, 760, 56, words.Text(TextIds.NeedLine, ("name", Things.Name(words, need.Item)), ("have", Written.Number(need.Have)), ("need", Written.Number(need.Count))), need.Missing > 0 ? ShopArt.TooLittle : "body");
             }
             if (_recipe.Most > 1)
             {

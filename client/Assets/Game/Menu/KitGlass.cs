@@ -40,6 +40,7 @@ namespace Game.Menu
             public event Action<string, float>? Slid;
             public event Action<string, int>? Swiped;
             public event Action? Closed;
+            public Func<string, Touching, bool>? MayPress { set => _screen.MayPress = value; }
             public bool Ready => _screen.Ready;
 
             public float ListAt

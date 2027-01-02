@@ -109,7 +109,7 @@ namespace Game.ShopScreens
                 string Held(bool named) => words.Text(TextIds.Held, ("things", string.Join(" / ", line.Price.Select(p => Written.Number(desk.Player.Count(p.Item), 100_000) + (named ? " " + ShopWords.Name(words, p.Item) : "")))));
                 // With the name of the thing where there is room for it, else the number alone: the sign stands on the price.
                 var held = count == 0 || needs != null ? null : new[] { Held(true), Held(false) }.FirstOrDefault(h => room >= stockWide + 20 + 17f * h.Length);
-                if (held != null) yield return Words("/Held", 48 + stockWide, high - Foot - 4, 20 + 17f * held.Length, 80, held, "label");
+                if (held != null) yield return Words("/Held", 48 + stockWide, high - Foot - 4, 20 + 17f * held.Length, 80, held, line.Price.Any(p => desk.Player.Count(p.Item) < p.Count) ? ShopArt.TooLittle : "label");
             }
             else if (stock != null) yield return It(Make.Part(id + "/Stock", "name-plate", "list", x + Width - 30 - 300, y + high - Foot - 58, 300, 48, e => (e.Text, e.Role) = (stock, "small")));
         }
