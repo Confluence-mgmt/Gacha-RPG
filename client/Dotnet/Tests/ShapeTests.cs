@@ -28,6 +28,7 @@ namespace Game.Client.Tests
             ["tear"] = "the same",
             ["tap_ring"] = "the light of a move, on a page that has the badge of the hero beside the name",
             ["burst"] = "the same",
+            ["grow_glow"] = "the light behind a hero who grows, on a page that has the badge of the hero beside the name",
         };
 
         public static IEnumerable<TestCaseData> Tests() => EveryPage.Tests();

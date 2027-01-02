@@ -230,6 +230,7 @@ namespace Game.Equip
 
         public ItemBreakPage(long item) : base(item) { }
 
+        protected override bool IsGreat => true;
         public override string? Title => Desk.Words.Text(TextIds.Break);
         protected override string Does => Desk.Words.Text(Units.TextIds.BreakDo);
         protected override bool HasStep => _chosen.Count > 0;
