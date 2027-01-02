@@ -67,6 +67,7 @@ namespace Game.MoneyPages
             var one = _mine[index];
             return Make.Part("", "list-row", "list", 0, 0, 960, 150, e =>
             {
+                e.Means = one.AtMs + " " + one.Offer;
                 e.Icon = one.State == MyPurchaseState.Begun || one.State == MyPurchaseState.Waiting ? "clock" : one.State == MyPurchaseState.Given && one.Refund != MyRefund.All ? "check" : one.State == MyPurchaseState.Held || one.State == MyPurchaseState.Forgotten ? "info" : "close";
                 e.Text = Said.Pack(Desk, one.Offer, one.Pieces);
                 e.Text2 = Said.Time(one.AtMs) + "  " + Desk.Words.Text(OnePurchasePage.Short(one));

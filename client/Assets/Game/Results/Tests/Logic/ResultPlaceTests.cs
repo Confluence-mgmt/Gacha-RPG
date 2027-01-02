@@ -277,6 +277,36 @@ namespace Game.Results.Tests
             finally { KitFiles.LetterScale = before; }
         }
 
+        /// <summary>
+        /// Unity's picture of the small phone showed the rank bar under the edge of the glass: it opens a page on the tall one, gives it a smaller glass and lets nobody tell the page. A phone that is unfolded and
+        /// a tablet that is turned do tell it (MenuDesk.OtherGlass): then each part stands where it stands when the page is opened there.
+        /// </summary>
+        [Test]
+        public void OnAnotherGlassItStandsAsIfOpenedThere([Values(1, 2)] int other, [Values] bool isDrops, [Values] bool isAsleep)
+        {
+            Glass tall = PaperMenu.Glasses[0].Glass, low = PaperMenu.Glasses[other].Glass;
+            var high = low.Height - low.Above - low.Below;
+            ChestTests.Stand Open(Glass glass)
+            {
+                var at = new ChestTests.Stand(glass) { As = "s1_5" };
+                if (isDrops) at.ToTheDrops();
+                else at.Fight();
+                at.Menu.Tap(EndPage.Anywhere + (isDrops ? "/Up" : ""));
+                at.Menu.Pass(3000);
+                return at;
+            }
+            using var turned = Open(tall);
+            using var there = Open(low);
+            (string, float, float, float, float)[] Parts(ChestTests.Stand at) => at.Menu.Ids.Where(i => !i.StartsWith("Top", StringComparison.Ordinal) && !i.StartsWith("Air/", StringComparison.Ordinal) && !i.StartsWith("Hero", StringComparison.Ordinal) && !i.EndsWith("/Edge", StringComparison.Ordinal)) // these breathe
+                .Select(i => at.Menu.Part(i)).Where(e => e.At != "middle").Select(e => (e.Id, e.Rect.X, e.Rect.Y, e.Rect.Width, e.Rect.Height)).ToArray();
+            CollectionAssert.AreNotEqual(Parts(there), Parts(turned), "it stands elsewhere on a low glass");
+            turned.Menu.High = high;
+            // For Unity's pictures no time passes meanwhile (ILooksAgain).
+            if (isAsleep) for (var i = 0; i < 5; i++) turned.Menu.Pass(.02f);
+            else turned.Menu.Pass(2000);
+            CollectionAssert.AreEqual(Parts(there), Parts(turned));
+        }
+
         /// <summary>He comes in from the side. Who wants less shaking finds him in his place from the first picture on, and it is the same place.</summary>
         [Test]
         public void HeStandsInHisPlaceAlsoWithoutMotion([Values(0, 1, 2)] int size)

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.BattleOverlay;
 using Game.BattleView;
 using Game.Sim;
@@ -93,10 +94,11 @@ namespace Game.Impact.Tests
         public void WhoBeginsAnArtsIsSeenInHisPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place)
         {
             const int window = 60 * 9;
-            var lost = new List<string>();
-            var began = 0;
-            for (ulong seed = 1; seed <= 20; seed++)
+            // Twenty fights that know nothing of each other, side by side: one after the other they took 144 s of one processor while the others had nothing to do.
+            var all = new (List<string> Lost, int Began)[20];
+            Parallel.For(0, all.Length, one =>
             {
+                var (seed, lost, began) = ((ulong)one + 1, new List<string>(), 0);
                 var random = new Random((int)seed * 7919);
                 var stage = new ArtsStage(place, seed);
                 foreach (var id in stage.Fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id)) stage.Show.Hang(id, Paintings.Of(id));
@@ -125,12 +127,14 @@ namespace Game.Impact.Tests
                         if (seen[i] < 12) lost.Add($"seed {seed}, {w}: {stage.Fight.Figures[i].Id} began at {arts[i]:0.0}, {seen[i]} pictures, flicks {string.Join(" ", flicks)}");
                     }
                 }
-            }
-            TestContext.Out.WriteLine($"{lost.Count} of {began}");
-            Assert.That(began, Is.GreaterThan(150));
+                all[one] = (lost, began);
+            });
+            var (gone, those) = (all.SelectMany(o => o.Lost).ToArray(), all.Sum(o => o.Began));
+            TestContext.Out.WriteLine($"{gone.Length} of {those}");
+            Assert.That(those, Is.GreaterThan(150));
             // None was lost as long as a row of cut-ins could stand for any time. Since T-264 it stands 2.5 s at most (HoldsTests.TheFightNeverStandsForLong), and the limits of light are not loosened for that:
             // where four flicks fall within those seconds, now and then the light has no room for a picture in the time that is left, and only his name is seen.
-            Assert.That(lost.Count, Is.LessThanOrEqualTo(began * .03f), string.Join("; ", lost));
+            Assert.That(gone.Length, Is.LessThanOrEqualTo(those * .03f), string.Join("; ", gone));
         }
 
         /// <summary>Whoever stood for a hit does not jump to where he would be: a quarter faster at most, and he lands in more than one picture.</summary>

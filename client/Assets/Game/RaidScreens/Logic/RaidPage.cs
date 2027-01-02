@@ -194,6 +194,7 @@ namespace Game.RaidScreens
                 return;
             }
             // The server does not say why somebody is not shown, so neither do we.
+            e.Means = place.Tag.ToString();
             e.Text = place.IsMe ? words.Text(TextIds.You) : place.Tag == 0 ? words.Text(TextIds.Hidden) : PlayerNames.Short(words, place.Name, place.Tag);
             var at = words.Text(TextIds.Place, ("place", Written.Number(place.Place)));
             e.Text2 = place.IsMe || place.Tag == 0 ? at : PlayerNames.Line(words, at, place.Name, place.Tag);

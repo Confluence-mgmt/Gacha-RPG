@@ -1,0 +1,80 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "items",
+  "name": "items_2",
+  "trial": "items",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "e5ae31b6c0518ea62bfb11397cf13e31a3335c10a6a01a8875f21635961c648f",
+    "bytes": 4117878
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "a15ee397b1351c13bce511d6fc55de747b972f0b599daecd7d2b94262317ed77"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/edit-image",
+  "prompt": "A sheet of eight separate painted things for a fantasy role playing game, in two rows of four, equally large, none touches another. The first picture is only the plan: keep each thing, its place, its size and its direction, but none of its flat color, its thick simple line or its plain surface. Paint each one anew. The second picture is the measure for the hand: the same brush, the same dark contour, the same rich color, deep violet shadows and glossy light from above left, real material that one could touch. Take no thing from it. First row: two cut gray crystals side by side, one behind the other; a cluster of three large cut gray crystals; a glossy red acorn with a dark scaled cap; a brass gear wheel that is a button, with four holes in its middle. Second row: three forged iron nails with broad flat heads, their points together; a blue silk bow with two long tails and a gold clasp in its middle; a torn piece of old parchment with a wax seal and two painted musical notes on it; a round gold disc with four points and a glowing violet core in its middle. No letters, no numbers, no text, no boxes, no people. The background and every opening are one perfectly flat pure bright green (#00FF00), without shadow, gradient or reflection, and no green light falls on the things.",
+  "date": "2027-01-02T04:37:51Z",
+  "terms": {
+    "read_on": "2027-01-02",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/edit-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-02/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-02/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/edit-image",
+        "copy": "artifacts/art/terms/2027-01-02/model-aa4727214d92.json",
+        "sha256": "aa4727214d927cff83e677ca5df90a61cb55c46e0e7b03d61817b3afcc8cb761"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "4:3"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/items/still/plan_items_2/plan_items_2.png",
+      "sha256": "849a15f23808c2450e6832174c484062392563a15d95799fac823397483a7c6a"
+    },
+    {
+      "path": "art-src/units/menu/still/signs_3/level-0-1/generated.png",
+      "sha256": "b8055dbab10887ae6b6558c52e90d2c6e67a3e4fe01b5bf0ea6612828d7a6b37"
+    }
+  ],
+  "request_id": "01a2d4b0-9986-7342-a7c0-974ae1c5e8e0",
+  "reservation": "ffe8cb6abeca47739fc076268cfeeae5",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

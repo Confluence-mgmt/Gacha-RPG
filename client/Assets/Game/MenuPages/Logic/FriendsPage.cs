@@ -67,7 +67,8 @@ namespace Game.MenuPages
                     var sent = f.Sent[index];
                     var until = words.Text(TextIds.SentUntil, ("time", Desk.Left(sent.EndsAtMs)));
                     if (sent.Code == "") Called(sent.Name, sent.Tag, until);
-                    else (e.Text, e.Text2) = (Said.Code(sent.Code), until);
+                    else (e.Means, e.Text, e.Text2) = (sent.Code, Said.Code(sent.Code), until);
+                    e.Runs = true;
                     break;
                 case "met":
                     var met = f.Met[index];
@@ -85,7 +86,7 @@ namespace Game.MenuPages
             }
             return e;
 
-            void Called(string name, int tag, string line) => (e.Text, e.Text2) = (PlayerNames.Short(words, name, tag), PlayerNames.Line(words, line, name, tag));
+            void Called(string name, int tag, string line) => (e.Means, e.Text, e.Text2) = (tag.ToString(), PlayerNames.Short(words, name, tag), PlayerNames.Line(words, line, name, tag));
         }
 
         private string Asked(SentInfo sent) => sent.Code != "" ? Said.Code(sent.Code) : PlayerNames.Full(Desk.Words, sent.Name, sent.Tag);

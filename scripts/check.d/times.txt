@@ -12,6 +12,10 @@
 # The third is worked out: 175 s in 53161174720, before the change, and 147 for the new steps, as on the slow machine.
 # client-4, client-7, client-8 and client-9: worked out from the times of their classes in 53175850470 (client-4 took 829 there and client-7 673, on slow machines), 53171408217 and
 # 53168860035, when all of it still stood in client-4 and client-7. CleanLessonTests (51 s) was only in the first of them.
+# 2 January 2027: client-4 took 632 to 916 in eight runs, and client-10 was made out of it. client-4 and client-10 are worked out from the times of their classes in 53247857203, 53247644822 and
+# 53247925545, when client-4 took 826, 830 and 876: a test that runs alone counts whole, those side by side a quarter, and 80 s for the set-up. ChainBeatTests
+# plays its twenty fights side by side since then.
+# NOT YET IN THE ROWS: client-1 took 559, 561 and 546 in the same runs. Its tests wait for programs one after the other, and will do so side by side.
 # NOT YET IN THE ROWS: art took 554, 486, 631 and 686 and balance 561, 564 and 560 in runs of this day, more than test_check_parts.py allows (540), before T-268 too. Theirs are
 # from 29 December. They have to be cut.
 rules 211 241 176
@@ -22,12 +26,13 @@ art 470 463 326
 client-1 381 372 355
 client-2 157 344 157
 client-3 303 423 397
-client-4 435 248 320
+client-4 391 393 412
 client-5 265 251 228
 client-6 368 277 369
 client-7 397 223 212
 client-8 404 283 257
 client-9 426 227 294
+client-10 407 409 430
 server-1 318 310 383
 server-2 282 375 405
 server-3 374 306 331

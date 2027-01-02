@@ -121,8 +121,43 @@ namespace Game.Home.Tests
         }
 
         /// <summary>
+        /// Real events of a finger on the real Home, for twelve seconds of its slides: down, one to eight pictures later up, and each of them is one tap. 4 of 35 were lost (T-278), because the page was opened
+        /// anew under the finger. A slide does not do that any more; here the figure is tapped in between, whose band comes and goes, and that does. Only Unity shows that the element of the new page
+        /// really gets what the finger does.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator NoPressIsLostWhileHomeSlides()
+        {
+            var taps = 0;
+            _places = MenuPlaces.Only(ScreenshotTests.Everything().Where(p => p.Id != "Quests").Append(new MenuPlace("Quests", _ => taps++)).ToArray());
+            MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "One"), new MenuBanner("Items", "Two") });
+            yield return OpenHome();
+            int presses = 0, changed = 0;
+            for (var end = Time.realtimeSinceStartup + 12; Time.realtimeSinceStartup < end; presses++)
+            {
+                if (presses % 4 == 0) Finger.Tap("Figure");
+                var (menu, before) = (Frame().Menu, taps);
+                var place = menu.Query("Quests").Last().Q("Touch");
+                Send<PointerDownEvent>(menu, place.worldBound.center, EventType.MouseDown);
+                for (var i = 0; i < 1 + presses % 8; i++) yield return null;
+                if (place.panel == null) changed++;
+                Send<PointerUpEvent>(menu, place.panel == null ? menu.Query("Quests").Last().Q("Touch").worldBound.center : place.worldBound.center, EventType.MouseUp);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(before + 1, taps, $"press {presses}, the page was {(place.panel == null ? "" : "not ")}opened anew");
+            }
+            Assert.Greater(changed, 3, $"of {presses}: or it proves nothing");
+        }
+
+        private static void Send<T>(VisualElement menu, Vector2 at, EventType what) where T : PointerEventBase<T>, new()
+        {
+            using var e = PointerEventBase<T>.GetPooled(new UnityEngine.Event { type = what, mousePosition = at, button = 0, clickCount = 1 });
+            menu.panel.visualTree.SendEvent(e);
+        }
+
+        /// <summary>
         /// As a player does it: again, if nothing happened. When a page is drawn anew, the old picture stands there for one more frame
-        /// and is deaf already (Menu/Logic/Layer.cs). Run 51933794053 hit that frame.
+        /// and Finger.Tap does not find it (run 51933794053). A real finger is heard there too: NoPressIsLostWhileHomeSlides.
         /// </summary>
         private static IEnumerator Go(string button, Func<bool> there) => Until(() =>
         {

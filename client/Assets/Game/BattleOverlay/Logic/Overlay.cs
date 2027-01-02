@@ -29,6 +29,9 @@ namespace Game.BattleOverlay
         /// <summary>In ticks. So long after a cut-in the word of the last battle still waits: when the next one follows at once, it would strike between the two and be gone again.</summary>
         private const float LastWaits = 18;
 
+        /// <summary>In ticks from the start of the last battle. By then it has stood whole, or it does not come any more: nobody needs to hear of a battle that he has long been fighting, and the ring of the next blow and the Arts Chain wait for its place.</summary>
+        private const float LastBy = 90;
+
         private static LightBox LightOf(Box box) => new LightBox(box.X, box.Y, box.Right, box.Bottom);
 
         /// <summary>A joined heal or buff for everybody shines over all cards.</summary>
@@ -69,7 +72,7 @@ namespace Game.BattleOverlay
         private readonly Berth[] _berths;
         private readonly bool[] _isOld;
         private float _now, _glowSince = float.PositiveInfinity;
-        private double _lastSince = double.NegativeInfinity;
+        private double _lastSince = double.NegativeInfinity, _lastBy;
         private double _autoUntil;
         private int _nextRing;
         private bool? _autoWanted, _autoSent;
@@ -420,7 +423,7 @@ namespace Game.BattleOverlay
             for (var i = 0; i < events.Count; i++)
             {
                 var e = events[i];
-                if (e.Type == BattleEventType.WaveStarted && e.Kind == Fight.State.WaveCount - 1 && Fight.State.WaveCount > 1) _lastSince = now + LastFrom;
+                if (e.Type == BattleEventType.WaveStarted && e.Kind == Fight.State.WaveCount - 1 && Fight.State.WaveCount > 1) (_lastSince, _lastBy) = (now + LastFrom, now + BattleView.Moment.BetweenTicks + LastBy);
                 if (e.Type == BattleEventType.ActionStarted && e.Kind >= (int)ActionSlot.Equip1 && e.Kind <= (int)ActionSlot.Equip3)
                     for (var c = 0; c < _mine.Length; c++)
                         if (_mine[c].Unit.Index == e.Source) _plateSince[c * Hands.Items + e.Kind - (int)ActionSlot.Equip1] = 0;
@@ -709,7 +712,8 @@ namespace Game.BattleOverlay
             var isBehind = (Fight.Clock.Holds & Hold.CutIn) != 0 || Fight.Gate.Hides(LightSheet.CutIn, new LightBox(0, 0, _field.Width, _field.FieldHeight)) > OfACutIn || Fight.Gate.Hides(LightSheet.CutIn, LightOf(_last.Place)) > OfACutIn;
             if (isBehind && since >= -LastWaits / SimInfo.TicksPerSecond)
             {
-                _lastSince = since < LastRead ? time + LastWaits : double.NegativeInfinity;
+                var again = time + LastWaits;
+                _lastSince = since < LastRead && again + LastSeconds * SimInfo.TicksPerSecond <= _lastBy ? again : double.NegativeInfinity;
                 since = -1;
             }
             if (End.Phase != EndPhase.Fighting) since = -1;

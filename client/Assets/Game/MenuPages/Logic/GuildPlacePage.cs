@@ -85,7 +85,7 @@ namespace Game.MenuPages
         private Element GuildRow(int index)
         {
             var (guild, line) = At(index);
-            return new Element { Part = "list-row", Icon = "guild", Text = guild.Name, Text2 = line, Text3 = Desk.Words.Text(TextIds.Of, ("done", guild.Members), ("goal", guild.MostMembers)) };
+            return new Element { Part = "list-row", Means = guild.Id.ToString(), Runs = true, Icon = "guild", Text = guild.Name, Text2 = line, Text3 = Desk.Words.Text(TextIds.Of, ("done", guild.Members), ("goal", guild.MostMembers)) };
         }
 
         private IEnumerable<Element> Inside(Game.Contracts.GuildPage mine)
@@ -130,7 +130,8 @@ namespace Game.MenuPages
                     var until = words.Text(TextIds.SentUntil, ("time", Desk.Left(invited.EndsAtMs)));
                     if (invited.Name == "") e.Form = "button"; // nothing to do with it
                     if (invited.Code == "") Called(invited.Name, invited.Tag, until);
-                    else (e.Text, e.Text2) = (Said.Code(invited.Code), until);
+                    else (e.Means, e.Text, e.Text2) = (invited.Code, Said.Code(invited.Code), until);
+                    e.Runs = true;
                     break;
                 default:
                     var member = mine.Members[index];
@@ -142,7 +143,7 @@ namespace Game.MenuPages
             }
             return e;
 
-            void Called(string name, int tag, string line) => (e.Text, e.Text2) = (PlayerNames.Short(words, name, tag), PlayerNames.Line(words, line, name, tag));
+            void Called(string name, int tag, string line) => (e.Means, e.Text, e.Text2) = (tag.ToString(), PlayerNames.Short(words, name, tag), PlayerNames.Line(words, line, name, tag));
         }
 
         private protected override async Task LoadListsAsync()

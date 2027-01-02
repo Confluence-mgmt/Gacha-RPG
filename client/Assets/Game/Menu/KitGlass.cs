@@ -50,6 +50,7 @@ namespace Game.Menu
 
             public void Change(string id, Action<Element> change) => _screen.Change(id, change);
             public void Roll(string id, long from, long to) => _screen.Roll(id, from, to);
+            public void HandTo(IMenuScreen next) => _screen.HandTo(((KitLayer)next)._screen);
             public void Close() => _screen.Close();
 
             /// <summary>With the scene everything is gone already.</summary>
