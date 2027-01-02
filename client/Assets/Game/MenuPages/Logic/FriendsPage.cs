@@ -50,10 +50,8 @@ namespace Game.MenuPages
             }
             if (Count == 0) yield return Nobody(First, TextIds.None + _tab);
             foreach (var e in _list.Parts(Count, Row, Pushed)) yield return e;
-            if (_tab != "friends" || Count == 0 || MenuFrame.LeadPlace(Desk, LeadsTo!) != null) yield break;
-            // Places that wait for a friend, as in the lists of heroes (T-280). They only show.
-            var free = (int)(MenuFrame.Under(Desk, this, _list.Bottom(Count)) / (166 * MostStretch));
-            for (var i = 0; i < free; i++) yield return Make.Part("Free/" + i, "art", "list", 60, _list.Bottom(Count) + 166 * i, 960, 150, e => (e.Art, e.Form) = ("row-off", "plate"));
+            if (_tab == "friends" && Count > 0)
+                foreach (var e in More(_list.Bottom(Count), "friend", TextIds.MoreFriends)) yield return e;
         }
 
         private Element Row(int index)

@@ -87,7 +87,7 @@ namespace Game.Client.Tests
 
         /// <summary>What fills a page only shows: free places and houses take no finger, and go as soon as there is enough, or something to lead to.</summary>
         [Test]
-        public void WhatFillsAPageIsNoButton([Values("units, six", "items, six", "friends, one", "forge, one", "alchemist, one")] string name)
+        public void WhatFillsAPageIsNoButton([Values("units, six", "items, six", "alchemist, one")] string name)
         {
             using var menu = new PaperMenu(PaperMenu.Glasses[0].Glass, ScreenshotTests.Everything().Concat(TownPlaces.All()).GroupBy(p => p.Id).Select(g => g.First()).ToArray());
             Serve(menu, name);
@@ -110,7 +110,7 @@ namespace Game.Client.Tests
                 menu.Desk.Refresh();
             }
             menu.Pass(1000);
-            if (name != "forge, one" && name != "friends, one" || menu.Has("Lead")) Assert.IsEmpty(Fill());
+            Assert.IsEmpty(Fill());
         }
 
         /// <summary>

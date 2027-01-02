@@ -73,7 +73,8 @@ namespace Game.MenuPages
             }
             if (Count == 0) yield return Nobody(WithoutFirst, Open == "find" && _foundFor == "" ? TextIds.NoGuildYet : TextIds.None + Open);
             foreach (var e in _without.Parts(Count, GuildRow, Pushed)) yield return e;
-            if (Count > 0 && MenuFrame.LeadPlace(Desk, LeadsTo!) == null && Houses.Under(this, Desk, "town_guild", _without.Bottom(Count)) is { } house) yield return house;
+            if (Open == "find" && Count > 0)
+                foreach (var e in More(_without.Bottom(Count), "guild", TextIds.MoreGuilds)) yield return e;
         }
 
         private (GuildInfo Guild, string Line) At(int index) => Open switch

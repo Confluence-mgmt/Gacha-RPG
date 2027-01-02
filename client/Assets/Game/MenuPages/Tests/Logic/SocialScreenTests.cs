@@ -292,9 +292,10 @@ namespace Game.MenuPages.Tests
         {
             using var keys = new PaperKeyboard();
             using var menu = Open("Guild", out var social, (_, s) => s.Found.Clear());
+            string? Said() => menu.Part("None").Text2; // on its panel, under "Nobody yet"
             var (yet, like) = (PaperMenu.Words.Text(TextIds.NoGuildYet), PaperMenu.Words.Text(TextIds.None + "find"));
             Assert.AreNotEqual(yet, like);
-            Assert.AreEqual(yet, menu.Part("None").Text);
+            Assert.AreEqual(yet, Said());
             StringAssert.Contains(menu.Part("Main").Text!, yet, "it names the button that founds one");
             Assert.IsNull(menu.Part("Main").Tint);
 
@@ -304,18 +305,18 @@ namespace Game.MenuPages.Tests
             keys.Press("qu");
             menu.Pass(300);
             Assert.AreEqual("qu", menu.Part("Search").Text);
-            Assert.AreEqual(yet, menu.Part("None").Text);
+            Assert.AreEqual(yet, Said());
             keys.Type("qui");
             menu.Pass(300);
-            Assert.AreEqual(like, menu.Part("None").Text);
+            Assert.AreEqual(like, Said());
             Assert.AreEqual("qui", menu.Part("Search").Text);
             Tap(menu, "Search");
             keys.Press("");
             menu.Pass(300);
-            Assert.AreEqual(like, menu.Part("None").Text);
+            Assert.AreEqual(like, Said());
             keys.Type("");
             menu.Pass(1000);
-            Assert.AreEqual(yet, menu.Part("None").Text);
+            Assert.AreEqual(yet, Said());
         }
 
         [Test]

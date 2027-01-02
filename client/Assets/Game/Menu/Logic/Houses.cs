@@ -9,7 +9,7 @@ namespace Game.Menu
         private const float Least = 240, Most = 620, Foot = 1870;
 
         /// <summary>How wide each picture is for its height.</summary>
-        private static float Shape(string art) => art switch { "town_forge" => 440f / 598, "town_alchemist" => 500f / 520, "town_guild" => 470f / 621, _ => 1 };
+        private static float Shape(string art) => art switch { "town_alchemist" => 500f / 520, _ => 1 };
 
         /// <param name="last">Where the list ends, as drawn.</param>
         /// <returns>Null: there is no room for it.</returns>

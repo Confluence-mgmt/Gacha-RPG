@@ -25,7 +25,7 @@
 
 **Notes:**
 - Found by the reviews of PR 414 and PR 427.
-- Why the pages were empty: a banner under a short list leads only to what is open. Before the missions, the raid and the rooms are open there was none. Each page now fills itself with what belongs to it: free places among heroes, equipment and friends, the own house at the forge, the alchemist, the shrine and the guild. Only Exploring without an event leads to the story, which is never closed. The lists of units had no banner at all.
+- Why the pages were empty: a banner under a short list leads only to what is open. Before the missions, the raid and the rooms are open there was none. Each page now fills itself with what belongs to it: free places among heroes and equipment, a line for friends and guilds that says how there get to be more, a larger smithy, the own house of the alchemist and the shrine. Only Exploring without an event leads to the story, which is never closed. The lists of units had no banner at all.
 - The pages that other tests write down are those of a player who has everything, so none of them could show it.
 - A blind judge turned down the first try, a banner to the story on each of these pages: "fill them with something that belongs to that page, not with the same story banner everywhere".
 - The stages of the story get no banner to the story: one sees more of their place instead.

@@ -78,7 +78,9 @@ namespace Game.Menu.Tests
             // What one knows it by: what stands before it, or the picture itself.
             var shown = MenuFrame.Leads.Values.Select(l => l.Before ?? l.Art).ToArray();
             CollectionAssert.AllItemsAreUnique(shown);
-            CollectionAssert.IsEmpty(shown.Concat(MenuFrame.Leads.Values.Select(l => l.Art)).Intersect(others));
+            // The story alone may show a place of a chapter: it keeps what that promises (T-280).
+            CollectionAssert.IsEmpty(MenuFrame.Leads.Where(l => l.Key != MenuFrame.Story).SelectMany(l => new[] { l.Value.Art, l.Value.Before ?? l.Value.Art }).Intersect(others));
+            Assert.AreEqual(BannerArt.OfPlace(1, 1), MenuFrame.Leads[MenuFrame.Story].Art);
             foreach (var name in shown) Assert.IsTrue(File.Exists(Path.Combine(Pictures, name + ".png")), name);
         }
 

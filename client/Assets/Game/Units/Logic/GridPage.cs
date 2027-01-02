@@ -80,10 +80,9 @@ namespace Game.Units
         /// <summary>Places that wait for somebody, in a list so short that the page would end in nothing (T-280). They only show: no finger does anything with them.</summary>
         private IEnumerable<Element> Free(int count)
         {
-            // No more than it takes: a fifth of the glass may stay free.
-            var rows = (int)Math.Ceiling((Room - (Filter.Open ? UnderPanel - Top : 0) - .2f * Desk.GlassHigh) / StepDown);
+            var rows = (int)((Room - (Filter.Open ? UnderPanel - Top : 0) + StepDown - Size) / StepDown);
             for (var i = count; i < 5 * rows; i++)
-                yield return Make.Part("Free/" + i, "art", Placing.List, Edge + StepRight * (i % 5), (Filter.Open ? UnderPanel : Top) + StepDown * (i / 5), Size, Size, e => e.Art = "card-waiting");
+                yield return Make.Part("Free/" + i, "art", Placing.List, Edge + StepRight * (i % 5), (Filter.Open ? UnderPanel : Top) + StepDown * (i / 5), Size, Size, e => (e.Art, e.Tint) = ("card-waiting", "free"));
         }
 
         public override void Tapped(string id)

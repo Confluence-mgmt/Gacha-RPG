@@ -200,6 +200,7 @@ namespace Game.MenuPages
 
         /// <summary>Said in a list without anybody.</summary>
         public const string None = "menu_pages.none.";
+        public const string NobodyYet = "menu_pages.nobody_yet", MoreFriends = "menu_pages.more_friends", MoreGuilds = "menu_pages.more_guilds";
         public const string NoGuildYet = "menu_pages.none.guild_yet";
 
         /// <summary>GuildPlace in small letters.</summary>
