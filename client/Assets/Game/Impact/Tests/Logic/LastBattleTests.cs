@@ -21,26 +21,32 @@ namespace Game.Impact.Tests
         [Test]
         public void NorInARoom([Values(-1f, .4f, 1.2f, 2f)] float second) => Play(second, true);
 
+        /// <summary>As the robot played it: three Arts one right after the other, as fast as a finger flicks, at 1x and at 2x.</summary>
+        [Test]
+        public void NorOverThreeInARow([Values(1, 2)] int speed, [Values(.15f, .6f)] float apart) => Play(apart, false, 3, speed);
+
         private static bool IsWord(WholeScreen screen) => screen.Desk.Overlay.Sheet.Groups.Any(g => g.On && g.Alpha > 0 && g.Id.StartsWith("Last/", StringComparison.Ordinal) && !g.Id.StartsWith("Last/Ray", StringComparison.Ordinal));
 
-        private static void Play(float second, bool isTogether)
+        private static void Play(float second, bool isTogether, int many = 2, int speed = 1)
         {
             var (faults, held) = (new List<string>(), 0);
+            var whole = .85f / speed; // it goes by the time of the fight, as everything in it
             for (var comes = -.3f; comes < 1.7f; comes += .15f)
             {
                 var fight = RealFights.Start("u01 u02 u03 u04", "s1_5", 3, false, isTogether);
                 var screen = new WholeScreen(fight, false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Full });
+                while (fight.Clock.Speed != speed) fight.Clock.NextSpeed();
                 for (var i = 0; i < 60 * 240 && !fight.Moment.LeadsToTheLast; i++) screen.Next();
                 Assert.IsTrue(fight.Moment.LeadsToTheLast);
                 var due = fight.Moment.Since + 78 + comes * SimInfo.TicksPerSecond;
                 for (var i = 0; i < 600 && fight.Clock.Time < due; i++) screen.Next();
-                var (from, runs, run, called) = (screen.Now, new List<float>(), 0f, new bool[2]);
+                var (from, runs, run, called) = (screen.Now, new List<float>(), 0f, new bool[many]);
                 // What is there already when the cut-in is called is no new beginning.
                 var wasThere = IsWord(screen);
                 var what = $"it comes {comes:0.00} s after the word, the next one {second:0.0} s later: ";
-                while (screen.Now < from + 9)
+                while (screen.Now < from + (many > 2 ? 12 : 9))
                 {
-                    for (var k = 0; k < 2; k++)
+                    for (var k = 0; k < many; k++)
                         if ((k == 0 || second >= 0) && !called[k] && screen.Now - from >= k * second)
                         {
                             called[k] = true;
@@ -65,9 +71,9 @@ namespace Game.Impact.Tests
                 var seen = string.Join(", ", runs.Select(r => r.ToString("0.00")));
                 TestContext.Out.WriteLine(what + "seen for " + seen);
                 // Either it was there before and could be read, or it comes back whole. And it does not strike between two that follow each other at once.
-                if (comes < .8f && runs.LastOrDefault() < .85f) faults.Add(what + "nobody can read it: " + seen);
+                if (comes < .8f && runs.LastOrDefault() < whole) faults.Add(what + "nobody can read it: " + seen);
                 // One that is called when the word has just begun by itself cuts it short: nobody can know that.
-                if (comes >= 0 && second <= 1.2f && runs.Skip(wasThere ? 1 : 0).Any(r => r < .85f)) faults.Add(what + "it flickers: " + seen);
+                if (comes >= 0 && second <= 1.2f && runs.Skip(wasThere ? 1 : 0).Any(r => r < whole)) faults.Add(what + "it flickers: " + seen);
             }
             Assert.Greater(held, 500, "there are cut-ins at all");
             CollectionAssert.IsEmpty(faults.Distinct());
