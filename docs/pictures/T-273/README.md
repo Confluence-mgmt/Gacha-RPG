@@ -26,7 +26,7 @@ Measured on the tall phone: mean brightness (0 to 255), and how much of the page
 
 Most that lay empty at the foot of a page on any glass: exploring 31 % before, 0 % after; not enough energy 56 and 16; stage list 25 and 4; item list 35 and 23.
 
-**What nine blind judges taught** (fresh ones each time, sides mixed, they saw only the pictures):
+**What the first nine blind judges taught** (fresh ones each time, sides mixed, they saw only the pictures):
 
 1. Full pages beat half empty ones, every time. So do missions with their kind and a large reward.
 2. Grounds pressed into one color beat near black on most pages, but look like a print. They were the state of `a423e735`.
@@ -35,3 +35,5 @@ Most that lay empty at the foot of a page on any glass: exploring 31 % before, 0
 5. Raid and Gifts lost on every bright ground with all five judges who saw them, News and Player with the last two: these four have their old grounds back.
 
 **With the largest words** (review of `fcb14a79`): the picture above a few stages had pushed the Missions banner out of sight. Now it takes only the room that is free: `largest-words.jpg`, stage list on a tall phone, event and help on a small one. `EmptyEnd` asks for the largest words too.
+
+**Pages with a scene of their own** (hero and item growing, team, Equip with its columns, one item, Auto) keep the dark around it, as T-245 left them: two more blind judges saw twelve of these and their neighbours on both grounds. The painting won clearly where a page is open (choosing material or an item), and where a stage covers most of it, it looked like strips of another place.

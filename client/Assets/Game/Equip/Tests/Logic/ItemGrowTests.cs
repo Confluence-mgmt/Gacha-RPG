@@ -291,6 +291,7 @@ namespace Game.Equip.Tests
             menu.Tap("Main");
             menu.Pass(1000);
             Assert.AreEqual("3", menu.Part("Line/0/Then").Text);
+            CollectionAssert.AreEqual(new[] { ("Lv 4", 2), ("Lv 1", 0) }, new[] { 0, 1 }.Select(i => (menu.Part("Place/" + i).Text, menu.Part("Place/" + i).Count)), "each place shows its own copy");
             menu.Tap("Main");
             menu.Pass(300);
             StringAssert.Contains("2 x Breach Spear", Says(menu));

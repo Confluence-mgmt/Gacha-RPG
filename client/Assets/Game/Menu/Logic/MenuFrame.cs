@@ -188,7 +188,7 @@ namespace Game.Menu
         private static bool HasStillPlate(MenuPage page) => page.Title != null && page.Foot != MenuFoot.Quests && page.Way == Way.Page;
 
         /// <summary>The painted ground of the part of the app that a page belongs to.</summary>
-        public static string GroundOf(MenuPage page) => BannerArt.GroundOf(page.On?.Look.HueOf(page.GetType().Name));
+        public static string GroundOf(MenuPage page) => page.HasScene ? MenuPage.QuietGround : BannerArt.GroundOf(page.On?.Look.HueOf(page.GetType().Name));
 
         private static Element TitlePlate(MenuPage page) => Make.Part(Title, "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2, e.Tint) = (page.Title, page.TitleCount, page.On?.Look.HueOf(page.GetType().Name) is { Length: > 0 } hue ? hue : null));
 
