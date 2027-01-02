@@ -3,7 +3,7 @@
  "main": "(https://github\\.com/|git@github\\.com:|ssh://git@github\\.com/)Confluence-mgmt/Gacha-RPG(\\.git)?",
  "main_why": "The project whose main says yes, at github.com and nowhere else. A cloud session reaches it through its proxy settings, the address stays the same. GitHub's API is asked for the same commit.",
  "own_way": ["still"],
- "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty from R97 to R116, which opens \"still\" for sheets of pixel drawings alone: sheets.py holds what stands under \"sheets\", and showcases.py the two pictures under \"showcases\" (T-263). A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
+ "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty from R97 to R116, which opens \"still\" for sheets of pixel drawings alone: sheets.py holds what stands under \"sheets\", showcases.py the two pictures under \"showcases\" (T-263), and items.py the twenty things under \"items\" (T-261). A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
  "sheets": {
   "ruling": "R116",
   "about": "What is bought by docs/MOTION.md and not by the north star. A unit that is in no purse buys nothing here. All units of a purse share its sum. Counted is what went through this door, not the older stills of the same unit.",
