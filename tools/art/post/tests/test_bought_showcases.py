@@ -52,11 +52,23 @@ class Bought(unittest.TestCase):
         """A glow that was painted over blue: cut like a solid thing it stays mauve, taken as light it is fire."""
         side = 2048; flame = np.zeros((side, side), "u1"); cv2.fillPoly(flame, [np.array([(900, 1500), (1000, 700), (1150, 1100), (1300, 600), (1400, 1500)])], 255, cv2.LINE_AA); solid = flame[..., None] / 255.
         glow = (cv2.GaussianBlur(flame, (0, 0), 22) / 255.)[..., None]; pic = np.array(GROUND, float) * (1 - .8 * glow) + glow * (225, 62, 40); pic = np.clip(pic, 0, 255) * (1 - solid) + np.array((255, 190, 60.)) * solid
-        bare = {k: v for k, v in bought.STEPS["super"].items() if k != "burns"}; cold, warm = (bought.layers(pic, one)[0] for one in (bare, {**bare, "burns": True}))
+        bare = {k: v for k, v in bought.STEPS["super"].items() if k != "burns"}; cold, warm = (bought.figure_of(*bought.solid_and_shining(pic, one), one) for one in (bare, {**bare, "burns": [[(0, 0), (side, 0), (side, side), (0, side)]]}))
         self.assertGreater(bought.mauve_left(cold), bought.MOST["mauve"]); self.assertLess(bought.mauve_left(warm), 50); self.assertEqual(0, bought.blue_left(warm))
         self.assertGreater((warm[..., 3] > 30).sum(), 1.1 * (warm[..., 3] > 250).sum(), "the glow is still there")
 
+    def test_cloth_beside_gold_and_fire_stays_solid(self):
+        """Dark leather and pale cloth in shade, close to what shines: light was made of both, and the field shone through her belt (T-263, after the review of the first cut)."""
+        side = 2048; pic = np.zeros((side, side, 3)) + np.array(GROUND, float); pic[600:1500, 500:1500] = (110, 20, 24); pic[700:900, 560:1500] = (78, 57, 71); pic[1000:1200, 560:1500] = (188, 128, 121)  # both reach her outline at the right
+        pic[690:1210, 1400:1460] = (255, 190, 60)
+        bare = {k: v for k, v in bought.STEPS["super"].items() if k != "burns"}; whole = [(0, 0), (side, 0), (side, side), (0, side)]; leather = [(0, 0), (side, 0), (side, 950), (0, 950)]
+        for name, burns in (("nowhere", []), ("round the leather", [leather])):
+            with self.subTest(name): one = {**bare, "burns": burns}; figure = bought.figure_of(*bought.solid_and_shining(pic, one), one); self.assertEqual((0, 0, 0), bought.beside_the_bought(figure, pic, one))
+        loose = {**bare, "burns": [whole]}; stained = bought.figure_of(*bought.solid_and_shining(pic, loose), loose)
+        with self.subTest("the measure sees it where the painting does not burn"): self.assertGreater(bought.beside_the_bought(stained, pic, bare)[1], 5 * bought.MOST["faded"])
+
     def test_she_is_all_there(self):
+        faded = self.figure.copy(); faded[1000:1020, 640:660, 3] = 190
+        with self.subTest("the field shines through her"): self.assertEqual({"faded"}, self.said(figure=faded))
         hole = self.figure.copy(); hole[700:712, 560:572, 3] = 0
         with self.subTest("a hole in her"): self.assertEqual({"missing"}, self.said(figure=hole))
         hair = self.figure.copy(); hair[:, 1040:][:300, :, 3] = 0
@@ -91,9 +103,11 @@ class Bought(unittest.TestCase):
             got = dict(hers[step]["measured"]); of = got.pop("of"); parts = ("figure", "light", "aura") if "blade" in one else ("figure", "aura"); names = [f"showcase_{step}_{part}" for part in parts]
             self.assertEqual({n: hers["sha256"][n] for n in names}, of, "measured before the last change: run bought.py")
             self.assertEqual({k for k in bought.MOST if "light" in parts or not k.startswith("light")}, set(got)); self.assertEqual([], bought.faults(got))
+            self.assertEqual([bought.inside((x / 2048, y / 2048), one["room"]) for x, y in one["sword"]], hers[step]["sword"])
             source = (ROOT / one["source"]).read_bytes()
             if source[:4] != b"\x89PNG" or any(files[n][:4] != b"\x89PNG" for n in names): continue  # without Git LFS the recorded numbers above hold
             pictures = {part: np.asarray(Image.open(bought.HOME / f"{n}.png")) for part, n in zip(parts, names)}
+            for x, y in hers[step]["sword"]: self.assertGreater(pictures["figure"][round(y * 1500), round(x * 1500), 3], 200, f"{step}: no sword at {x} {y}")
             self.assertEqual(got, bought.measured(one, pictures["figure"], pictures.get("light"), pictures["aura"], np.asarray(Image.open(ROOT / one["source"]).convert("RGB")).astype("f8")))
 
 
