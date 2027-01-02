@@ -187,7 +187,8 @@ namespace Game.Impact.Tests
         public int Layers => Show.Field.Concat(Show.Over).Count(p => p.Alpha > 0 && Covers(p) && p.Picture != ImpactPicture.FigureBack && p.Picture != ImpactPicture.FigureBody && p.Picture != ImpactPicture.FigureFront)
             + (Fight.Moment.DarkAtTime(Fight.Clock.Time) > 0 ? 2 : 0);
 
-        public float ScreenLight => Show.Field.Where(p => p.Picture == ImpactPicture.Square && p.Tint != Night).Sum(p => p.Alpha);
+        /// <summary>The light of a heavy blow. Since T-264 it lies round the blow and fades, and is no even sheet over the whole field.</summary>
+        public float ScreenLight => Show.Field[HitShow.ScreenAt].Alpha;
         public float Dark => Show.Field.Where(p => p.Picture == ImpactPicture.Square && p.Tint == Night).Sum(p => p.Alpha);
         public int Shards => Show.Over.Count(p => p.Picture == ImpactPicture.Shard && p.Alpha > 0);
 

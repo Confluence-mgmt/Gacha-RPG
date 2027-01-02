@@ -46,7 +46,7 @@ namespace Game.BattleOverlay
         private Group[] _columns = null!, _plates = null!;
         private readonly Group[] _rings = new Group[Rings];
         private readonly float[] _ringSince = new float[Rings];
-        private Group _dark = null!, _endDark = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _hand = null!;
+        private Group _dark = null!, _endDark = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _menu = null!, _hand = null!;
         private Mark _autoSign = null!, _wayMark = null!, _handIcon = null!, _wayCount = null!, _wayGone = null!;
         private Mark[] _wayStops = null!;
         private Box _wayLine;
@@ -158,6 +158,7 @@ namespace Game.BattleOverlay
         public void Stop()
         {
             Fight.Ticked -= Read;
+            Hands.Stop();
             Fight.Skipped -= Miss;
             Tally.Stop();
         }
@@ -187,7 +188,7 @@ namespace Game.BattleOverlay
             Moments(sheet);
 
             sheet.NextLayer();
-            Put(sheet, "Menu");
+            _menu = Put(sheet, "Menu");
             _speed = Put(sheet, "Speed");
             _speed.On = Hands.IsSolo; // together nobody turns the time
             sheet.Add("Strip", At("Strip").Box).Add(At("Strip").Element, At("Strip").Box, Look);
@@ -284,18 +285,25 @@ namespace Game.BattleOverlay
             _dark.Alpha = dark * .94f;
             DrawMoment(time);
             var clear = 1 - Math.Max(Math.Max(dark, _way.On ? _way.Alpha : 0), _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
+            StepBack(seconds);
+            clear *= _ahead;
             foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
             // Who gives way to whom: README.md. What stands still, the names of the enemies, the Arts Chain, great numbers, names of items, all other numbers.
             StandStill();
+            Numbers.Hold(_board, time);
             var faces = _board.Spared;
             SpareOverHeads();
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear, _board);
             _board.Spared = faces;
             Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On && !_loot.IsOn, Fight.IsOver);
             foreach (var tag in _tags) tag.GiveWayTo(Chain.Taken);
-            if (Chain.Taken is { } chain) _board.Take(chain);
+            if (Chain.Taken is { } chain)
+            {
+                Numbers.GiveWayTo(chain);
+                _board.Take(chain);
+            }
             _loot.Draw(seconds, Calm, Fight.Flashes);
-            Numbers.Pass(_field, time);
+            Numbers.Pass(_field, time, _ahead);
             Numbers.Put(_board, time, true);
             DrawPlates(seconds, time);
             Numbers.Put(_board, time, false);
@@ -312,6 +320,19 @@ namespace Game.BattleOverlay
             DrawFingers(seconds);
             Reading();
         }
+
+        /// <summary>
+        /// While the painting of an ability stands the glass is his: the names and bars of the enemies, the numbers and the three buttons step back, and come again when it goes. The fight is held under it, so no
+        /// number loses its time. The band of a friend covers little, and they stay.
+        /// </summary>
+        private void StepBack(float seconds)
+        {
+            var isCovered = Fight.Gate.Hides(LightSheet.CutIn, new LightBox(0, 0, _field.Width, _field.FieldHeight)) > OfAPainting;
+            _ahead = Math.Min(1, Math.Max(0, _ahead + ((isCovered ? -1 : 1) * seconds / StepsBackSeconds)));
+        }
+
+        private const float OfAPainting = .3f, StepsBackSeconds = .1f;
+        private float _ahead = 1;
 
         private Func<int, bool>? _isPulled;
 
@@ -466,6 +487,8 @@ namespace Game.BattleOverlay
 
         private void Buttons()
         {
+            // One lay on the face of a hero. A finger finds them in their places all the same.
+            _menu.Alpha = _speed.Alpha = _auto.Alpha = _ahead;
             _speed["/Label"].Say(Fight.Clock.Speed, "", "x");
             // After the last blow they do nothing any more.
             _speed.On = Hands.IsSolo && End.Phase == EndPhase.Fighting;
@@ -553,9 +576,11 @@ namespace Game.BattleOverlay
             for (var i = 0; i < Fight.Figures.Count; i++)
             {
                 var figure = Fight.Figures[i];
-                if (figure.IsEnemy || !figure.Unit.Present || !figure.Unit.Alive) continue;
+                if (figure.IsGiant || !figure.Unit.Present || !figure.Unit.Alive) continue;
                 var place = Fight.PlaceOnGlass(_field, figure);
-                _board.Spare(new Box(place.X - OverHeadsWide / 2, place.HeadY - OverHeads, OverHeadsWide, OverHeads));
+                // On the body of an enemy stands what he loses (Numbers), so no name lies there either.
+                if (figure.IsEnemy) _board.Spare(new Box(place.X - OverHeadsWide / 2, Math.Max(place.HeadY, place.FeetY - place.Height) + place.Height * HeadHigh, OverHeadsWide, OverHeads));
+                else _board.Spare(new Box(place.X - OverHeadsWide / 2, place.HeadY - OverHeads, OverHeadsWide, OverHeads));
             }
         }
 

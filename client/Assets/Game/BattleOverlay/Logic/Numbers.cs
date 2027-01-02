@@ -32,7 +32,7 @@ namespace Game.BattleOverlay
         /// <summary>A number that grew for so long is done: the next hit takes its place and does not go into it. Otherwise a boss would have one for the whole fight.</summary>
         public const float LongestTicks = 30;
 
-        private const float StaysTicks = 30, TotalTicks = 42, PopTicks = 5, GoesTicks = 4, Rises = 1.6f, Falls = 0.7f, Moves = 24, Pops = .34f, SumPops = .14f, Lands = .12f, LandTicks = 2.5f;
+        private const float StaysTicks = 30, TotalTicks = 42, SumReadTicks = 24, PopTicks = 5, GoesTicks = 4, Rises = 1.6f, Falls = 0.7f, Moves = 24, Pops = .34f, SumPops = .14f, Lands = .12f, LandTicks = 2.5f;
         private const float Wide = 460, High = 150, SignSize = 44, GreatRow = 54, TotalOver = 150, OverHead = 8, RowAir = 14, Step = 16, SignAir = 5;
 
         /// <summary>So far from its target a number still is his.</summary>
@@ -57,6 +57,9 @@ namespace Game.BattleOverlay
         /// <summary>So far from its place a sum may stand to leave every face free. There is always room in the sky.</summary>
         private const float SumAside = 540, SumUp = 620, SumDown = 260;
 
+        /// <summary>What a sum tries when it comes: so much of its size, with so much air around the faces.</summary>
+        private static readonly (float Size, float Air)[] Rooms = { (1, 60), (1, 0), (.9f, 0), (.8f, 0), (.7f, 0), (.6f, 0), (.5f, 0) };
+
         /// <summary>How high capitals are, in parts of the size of their letters.</summary>
         private const float Capital = .74f;
         private const string Letters = "0123456789,-+!";
@@ -64,7 +67,7 @@ namespace Game.BattleOverlay
         private readonly Number[] _all = new Number[Most];
         private readonly Box[] _bodies = new Box[16];
         private int _bodyCount;
-        private readonly Dictionary<int, (long All, long Great, HitFlags Flags)> _arts = new Dictionary<int, (long, long, HitFlags)>();
+        private readonly Dictionary<int, (long All, long Great, long Super)> _arts = new Dictionary<int, (long, long, long)>();
         private readonly Fight _fight;
         private readonly string _miss, _weak, _resisted, _noEffect, _critical, _superCritical;
         private readonly Func<string, string, float> _width;
@@ -92,6 +95,7 @@ namespace Game.BattleOverlay
             {
                 _all[i].Fit(sheet.Add("Hits/" + (i + 1), new Box(0, 0, Wide, High)));
                 if (_all[i].IsOn) Paint(_all[i]);
+                if (_all[i].Kind == NumberKind.Total) _all[i].Berth.Leave(); // another glass: where it stood is another place now
             }
             _isFitted = true;
         }
@@ -115,47 +119,47 @@ namespace Game.BattleOverlay
         internal void Read(double now)
         {
             var events = _fight.Events;
-            for (var i = 0; i < events.Count; i++)
+            for (var i = 0; i < events.Count; i++) Hear(events[i], now);
+        }
+
+        /// <summary>One of them. By itself for tests, which make the blows that the dice seldom give.</summary>
+        internal void Hear(in BattleEvent e, double now)
+        {
+            switch (e.Type)
             {
-                var e = events[i];
-                switch (e.Type)
-                {
-                    case BattleEventType.ActionStarted:
-                        if (e.Source >= 0 && !_fight.Figures[e.Source].IsEnemy && e.Kind >= (int)ActionSlot.Arts && e.Kind <= (int)ActionSlot.SuperArts) _arts[e.ActionSerial] = default;
-                        break;
-                    case BattleEventType.ActionFinished:
-                    case BattleEventType.ActionCancelled:
-                        if (!_arts.TryGetValue(e.ActionSerial, out var total)) break;
-                        _arts.Remove(e.ActionSerial);
-                        if (total.All <= 0) break;
-                        // The sum has its last great hit in it: one number says it, and says too that it was great. So it does when half of it was.
-                        var isGreat = total.Great * 2 >= total.All;
-                        foreach (var n in _all)
-                        {
-                            // And all its other hits that can have been read by now: they are in it too.
-                            if (n.IsOn && n.Kind == NumberKind.Dealt && n.Action == e.ActionSerial && now - n.Last >= ComesTicks && Weight(n.Kind, n.Flags) < 2) n.Go();
-                            if (!n.IsOn || n.Kind != NumberKind.Dealt || n.Target != e.Target || Weight(n.Kind, n.Flags) < 2) continue;
-                            isGreat |= total.Great > 0;
-                            n.Go();
-                        }
-                        Show(NumberKind.Total, e.Target >= 0 ? e.Target : e.Source, total.All, isGreat ? total.Flags : HitFlags.None, now);
-                        break;
-                    case BattleEventType.Hit when e.Target >= 0:
-                        if ((e.Flags & HitFlags.Missed) != 0) Show(NumberKind.Missed, e.Target, 0, HitFlags.Missed, now);
-                        else if ((e.Amount > 0 && Counts(e)) || (e.Flags & HitFlags.Immune) != 0) Show(KindOn(e.Target), e.Target, e.Amount, e.Flags, now, e.ActionSerial);
-                        if (_arts.TryGetValue(e.ActionSerial, out var sum))
-                        {
-                            var great = e.Flags & (HitFlags.Critical | HitFlags.SuperCritical);
-                            _arts[e.ActionSerial] = (sum.All + e.Amount, sum.Great + (great != 0 ? e.Amount : 0), sum.Flags | great);
-                        }
-                        break;
-                    case BattleEventType.DamageOverTime when e.Target >= 0 && e.Amount > 0 && Counts(e):
-                        Show(KindOn(e.Target), e.Target, e.Amount, HitFlags.None, now);
-                        break;
-                    case BattleEventType.Healed when e.Target >= 0 && e.Amount > 0 && Counts(e):
-                        Show(NumberKind.Healed, e.Target, e.Amount, HitFlags.None, now);
-                        break;
-                }
+                case BattleEventType.ActionStarted:
+                    if (e.Source >= 0 && !_fight.Figures[e.Source].IsEnemy && e.Kind >= (int)ActionSlot.Arts && e.Kind <= (int)ActionSlot.SuperArts) _arts[e.ActionSerial] = default;
+                    break;
+                case BattleEventType.ActionFinished:
+                case BattleEventType.ActionCancelled:
+                    if (!_arts.TryGetValue(e.ActionSerial, out var total)) break;
+                    _arts.Remove(e.ActionSerial);
+                    if (total.All <= 0) break;
+                    // The sum has its last great hit in it: one number says it. It is called critical only when half of it was, and super critical the same way: one scratch among ten blows is no word for all.
+                    var flags = total.Super * 2 >= total.All ? HitFlags.Critical | HitFlags.SuperCritical : total.Great * 2 >= total.All ? HitFlags.Critical : HitFlags.None;
+                    foreach (var n in _all)
+                    {
+                        // And all its other hits that can have been read by now: they are in it too.
+                        if (n.IsOn && n.Kind == NumberKind.Dealt && n.Action == e.ActionSerial && now - n.Last >= ComesTicks && Weight(n.Kind, n.Flags) < 2) n.Go();
+                        if (n.IsOn && n.Kind == NumberKind.Dealt && n.Target == e.Target && Weight(n.Kind, n.Flags) >= 2) n.Go();
+                    }
+                    Show(NumberKind.Total, e.Target >= 0 ? e.Target : e.Source, total.All, flags, now);
+                    break;
+                case BattleEventType.Hit when e.Target >= 0:
+                    if ((e.Flags & HitFlags.Missed) != 0) Show(NumberKind.Missed, e.Target, 0, HitFlags.Missed, now);
+                    else if ((e.Amount > 0 && Counts(e)) || (e.Flags & HitFlags.Immune) != 0) Show(KindOn(e.Target), e.Target, e.Amount, e.Flags, now, e.ActionSerial);
+                    if (_arts.TryGetValue(e.ActionSerial, out var sum))
+                    {
+                        long great = (e.Flags & (HitFlags.Critical | HitFlags.SuperCritical)) != 0 ? e.Amount : 0, super = (e.Flags & HitFlags.SuperCritical) != 0 ? e.Amount : 0;
+                        _arts[e.ActionSerial] = (sum.All + e.Amount, sum.Great + great, sum.Super + super);
+                    }
+                    break;
+                case BattleEventType.DamageOverTime when e.Target >= 0 && e.Amount > 0 && Counts(e):
+                    Show(KindOn(e.Target), e.Target, e.Amount, HitFlags.None, now);
+                    break;
+                case BattleEventType.Healed when e.Target >= 0 && e.Amount > 0 && Counts(e):
+                    Show(NumberKind.Healed, e.Target, e.Amount, HitFlags.None, now);
+                    break;
             }
         }
 
@@ -175,7 +179,8 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>How large each one is now, and where it wants to be. Who has been read goes.</summary>
-        internal void Pass(FieldLayout layout, double now)
+        /// <param name="ahead">1, and 0 while a painting covers the field.</param>
+        internal void Pass(FieldLayout layout, double now, float ahead = 1)
         {
             _bodyCount = 0;
             for (var i = 0; i < _fight.Figures.Count; i++)
@@ -210,7 +215,7 @@ namespace Game.BattleOverlay
                 // Its sign goes first, and then the digits grow small: so nothing of it ever lies on another part.
                 if (n.IsShort && there < 1) n.Signs[0].On = false;
                 if (there < 1) n.Great.On = false; // and the red word of a great one: it has been read, the number is what stays longest
-                n.Group.Alpha = n.GaveWay ? 0 : .75f + .25f * there;
+                n.Group.Alpha = n.GaveWay ? 0 : (.75f + .25f * there) * ahead;
                 // What an enemy loses stands on his body, under his face. Over our own it stands over the head. Healing rises, damage falls.
                 var ink = n.Ink;
                 // A great one asks at once for all the room that it needs when its last digit lands. Else each digit would push the name over it a little further.
@@ -248,6 +253,27 @@ namespace Game.BattleOverlay
         /// The heaviest first, and of the same weight the newest. A new one leaves those alone that are being read, if there is room beside them. Who finds no place gives way
         /// and stays away until he is hit again, for whatever comes and goes nobody can read.
         /// </summary>
+        /// <summary>
+        /// A sum that stands keeps its place as long as it is read, and is asked before everybody: whoever walks or is called something goes around it. Only what stands still itself, as a button or the ring
+        /// of the next blow, sends it elsewhere.
+        /// </summary>
+        internal void Hold(Board board, double now)
+        {
+            foreach (var n in _all)
+            {
+                // Somebody walked under it. Once it has been read it goes early, and never lies on a face for long.
+                if (n.IsOn && n.Kind == NumberKind.Total && now - n.Last >= SumReadTicks && n.Berth.IsPlaced && board.IsSpared(n.Seen)) n.Leaves(now);
+                n.IsHeld = n.IsOn && n.Kind == NumberKind.Total && !n.GaveWay && n.Berth.IsPlaced && board.IsFree(n.Stands, 0);
+                if (n.IsHeld) board.Take(n.Stands); // all of it to the end: if it got smaller with the number, the names beside it would tremble
+            }
+        }
+
+        /// <summary>The Arts Chain came there, which has one place.</summary>
+        internal void GiveWayTo(Box chain)
+        {
+            foreach (var n in _all) n.IsHeld &= n.Stands.Within(chain) == null;
+        }
+
         /// <param name="great">Now the sums of Arts and critical hits, before the names of items. Else the rest, after them.</param>
         internal void Put(Board board, double now, bool great)
         {
@@ -259,6 +285,13 @@ namespace Game.BattleOverlay
                     if (!n.IsPut && (next == null || IsBefore(n, next))) next = n;
                 if (next == null) return;
                 next.IsPut = true;
+                if (next.IsHeld)
+                {
+                    // It only gets smaller, around its middle. Its room is taken already.
+                    Lay(next, next.Seen = new Box(next.Stands.MiddleX - next.Wants.Width / 2, next.Stands.MiddleY - next.Wants.Height / 2, next.Wants.Width, next.Wants.Height));
+                    continue;
+                }
+                if (next.Kind == NumberKind.Total) next.Berth.Leave();
                 var spared = board.Spared;
                 if (!next.Berth.IsPlaced)
                     foreach (var n in _all)
@@ -278,10 +311,7 @@ namespace Game.BattleOverlay
                 }
                 if (next.Berth.Put(board, next.Wants, now, next.Longer) is { } box)
                 {
-                    next.Seen = box;
-                    var ink = next.Ink;
-                    next.Group.X = box.MiddleX - next.Group.Box.MiddleX - (ink.MiddleX - next.Group.Box.MiddleX) * next.Group.Scale;
-                    next.Group.Y = box.MiddleY - next.Group.Box.MiddleY - (ink.MiddleY - next.Group.Box.MiddleY) * next.Group.Scale;
+                    Lay(next, next.Seen = next.Stands = box);
                 }
                 else if (HostOf(next) is { } host)
                 {
@@ -294,18 +324,37 @@ namespace Game.BattleOverlay
             }
         }
 
-        /// <summary>A sum that comes is as large as the glass lets it be without lying on a face. Only where the field is low and full, on a tablet with eight heroes, it has to be smaller.</summary>
-        private static void FindRoom(Number own, Board board)
+        private static void Lay(Number n, Box at)
         {
-            var (full, wants) = (own.Group.Scale, own.Wants);
-            for (var room = 1f; room > .45f; room -= .1f)
+            n.Group.X = at.MiddleX - n.Group.Box.MiddleX - (n.Ink.MiddleX - n.Group.Box.MiddleX) * n.Group.Scale;
+            n.Group.Y = at.MiddleY - n.Group.Box.MiddleY - (n.Ink.MiddleY - n.Group.Box.MiddleY) * n.Group.Scale;
+        }
+
+        /// <summary>A sum that comes is as large as the glass lets it be without lying on a face. Only where the field is low and full, on a tablet with eight heroes, it has to be smaller.</summary>
+        private void FindRoom(Number own, Board board)
+        {
+            // Also when it has to go once more: then it is measured anew.
+            var (full, wants) = (own.Group.Scale / own.Room, own.Wants);
+            wants = new Box(wants.MiddleX - wants.Width / own.Room / 2, wants.Y, wants.Width / own.Room, wants.Height / own.Room);
+            // It stands there for more than a second, and who is near walks: so first with air around the faces and off our bodies, and only then without, and smaller if need be.
+            var faces = board.Spared;
+            for (var step = 0; step < Rooms.Length; step++)
             {
+                var (room, air) = Rooms[step];
+                if (air > 0)
+                {
+                    board.SpareAround(air);
+                    for (var i = 0; i < _bodyCount; i++) board.Spare(_bodies[i]); // and the gap over them, where the names of their items stand
+                }
                 float wide = wants.Width * room, high = wants.Height * room;
                 var box = new Box(wants.MiddleX - wide / 2, wants.Y, wide, high);
                 var from = board.Inside(box);
-                if (!board.IsFree(from, Board.Air, true) && !board.Find(box, new Box(from.MiddleX - SumAside, from.MiddleY - SumUp, 2 * SumAside, SumUp + SumDown), out _, out _, true)) continue;
-                (own.Room, own.Wants, own.Group.Scale) = (room, box, full * room);
-                return;
+                if (board.IsFree(from, Board.Air, true) || board.Find(box, new Box(from.MiddleX - SumAside, from.MiddleY - SumUp, 2 * SumAside, SumUp + SumDown), out _, out _, true))
+                {
+                    (own.Room, own.Wants, own.Group.Scale) = (room, box, full * room);
+                    return; // with the air, if it was found with it: its berth looks at the same
+                }
+                board.Spared = faces;
             }
         }
 
@@ -454,6 +503,10 @@ namespace Game.BattleOverlay
                 (n.More, n.MoreFlags, n.Row, n.HasRow, n.IsWhole, n.At, n.Room) = (0, HitFlags.None, 0, false, false, float.NaN, 1);
             }
             if (n.Action != action) n.Action = -1; // it says more than one of them
+            // Two sums beside each other are a wall, and the names find no way. Who has read the one before looks at the new one.
+            if (kind == NumberKind.Total)
+                foreach (var old in _all)
+                    if (old != n && old.IsOn && old.Kind == NumberKind.Total && now - old.Last >= SumReadTicks) old.Leaves(now);
             n.Sum += amount;
             n.Flags |= flags;
             n.Last = now;
@@ -603,10 +656,16 @@ namespace Game.BattleOverlay
 
             /// <summary>On the glass: where it wants to be, and where it was seen last.</summary>
             public Box Wants, Seen;
+
+            /// <summary>Of a sum: the room that it took when it came.</summary>
+            public Box Stands;
             public float Longer;
-            public bool IsPut, GaveWay;
+            public bool IsPut, GaveWay, IsHeld;
             private readonly Berth _ofAHit = new Berth(ReachAside, ReachUp, ReachDown, false), _ofASum = new Berth(SumAside, SumUp, SumDown, false, true);
             public Berth Berth => Kind == NumberKind.Total ? _ofASum : _ofAHit;
+
+            /// <summary>A sum: now it gets small and goes, as it would a little later.</summary>
+            public void Leaves(double now) => Last = Math.Min(Last, now - TotalTicks + GoesTicks);
 
             public void Go()
             {

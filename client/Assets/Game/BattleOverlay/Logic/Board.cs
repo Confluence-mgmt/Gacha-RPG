@@ -52,6 +52,12 @@ namespace Game.BattleOverlay
             set => _sparedCount = Math.Min(_sparedCount, value);
         }
 
+        /// <summary>Also leaves so much free around all that is spared now: whoever stands there may walk. Spared says how to forget it.</summary>
+        public void SpareAround(float by)
+        {
+            for (int i = 0, count = _sparedCount; i < count; i++) Spare(_spared[i].Grown(by));
+        }
+
         /// <summary>It would cover a face.</summary>
         public bool IsSpared(Box box)
         {
@@ -153,6 +159,9 @@ namespace Game.BattleOverlay
         /// <summary>So long its own place has to be free before it goes back there.</summary>
         private const double WaitsTicks = 10;
 
+        /// <summary>So far up is still close to whom it belongs.</summary>
+        private const float CloseUp = 85;
+
         private readonly float _aside, _up, _down;
         private readonly bool _goesBack, _leavesFaces;
         private float _x, _y, _nearer;
@@ -194,13 +203,17 @@ namespace Game.BattleOverlay
             var from = board.Inside(wants);
             var near = new Box(from.MiddleX - _aside - longer, from.MiddleY - _up, 2 * (_aside + longer), _up + _down);
             var at = board.Inside(wants.Moved(_x, _y));
-            if (IsPlaced && new Box(near.X, near.Y, near.Width, near.Height + lower).Holds(at.MiddleX, at.MiddleY) && board.IsFree(at, spares: _leavesFaces)) return Take(board, at);
+            // A name stays close to him, and rather goes beside him or under his feet than far over his head: there it lay at the edge of the glass, and nobody knew whose it was.
+            // A sum (T-275) leaves faces too, and has the whole sky: it belongs to no place.
+            var up = _leavesFaces && _goesBack ? Math.Min(_up, CloseUp) : _up;
+            var close = new Box(near.X, near.Y + _up - up, near.Width, near.Height - _up + up);
+            if (IsPlaced && new Box(close.X, close.Y, close.Width, close.Height + lower).Holds(at.MiddleX, at.MiddleY) && board.IsFree(at, spares: _leavesFaces)) return Take(board, at);
             float x, y;
             if (_leavesFaces)
             {
                 // Beside the face, else under his feet, else where it stands: it is never away because of a face.
-                var low = new Box(near.X, near.Y, near.Width, near.Height + lower);
-                if (!board.Find(at, near, out x, out y, true) && !board.Find(at, low, out x, out y, true) && !board.Find(at, near, out x, out y)) return null;
+                var low = new Box(close.X, close.Y, close.Width, close.Height + lower);
+                if (!board.Find(at, close, out x, out y, true) && !board.Find(at, low, out x, out y, true) && !board.Find(at, near, out x, out y, true) && !board.Find(at, near, out x, out y)) return null;
             }
             else if (!board.Find(at, near, out x, out y)) return null;
             (_x, _y, _freeSince) = (x - wants.X, y - wants.Y, now);

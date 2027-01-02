@@ -8,11 +8,11 @@ list=(
   'client/Assets/Art/UiKit/Resources/**'   # 43 MB: KitTests, GalleryTests, PaintedTests, TeamStripTests
   'client/Assets/Art/Banners/Resources/**' # 49 MB: BannerArtTests
   'client/Assets/Art/Heroes/Resources/**'  # 28 MB: HeroArtTests, HeroRoomTests
-  'client/Assets/Art/Effects/Resources/**' # 12 MB: StagePictures
+  'client/Assets/Art/Effects/Resources/**' # 12 MB: StagePictures, BorderTests
   'client/Assets/Art/Places/Resources/**'  # 8 MB: StagePictures
-  'client/Assets/Art/Enemies/Resources/**' # 1 MB: StagePictures
-  'client/Assets/Art/Units/u01/**'         # 2 MB: ShowcaseFilm, CameraPictures, StagePictures
-  'client/Assets/Art/Units/*/atlas_0.png'  # 2 MB, and the rest less than 1: art-src/units/tests/test_poses.py
+  'client/Assets/Art/Enemies/Resources/**' # 1 MB: StagePictures, WholeTests
+  'client/Assets/Art/Units/u01/**'         # 2 MB: ShowcaseFilm, CameraPictures, StagePictures, WholeTests
+  'client/Assets/Art/Units/*/atlas_0.png'  # 2 MB, and the rest less than 1: art-src/units/tests/test_poses.py, WholeTests
   'art-src/units/*/still/pixels/pixels.png'
   'art-src/units/*/poses/*.png'
   'art-src/units/u02/motion/*.png'         # test_motion.py

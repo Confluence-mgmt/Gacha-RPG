@@ -218,7 +218,7 @@ namespace Game.BattleView
 
         /// <summary>Where he is seen: for whatever hangs on him or comes from him, such as numbers, light and effects. On the ground, also when he leaps.</summary>
         public FigurePlace PlaceSeen(FieldLayout layout, Figure figure) => layout.Place(
-            figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index, figure.RunUp + figure.StageX + figure.Drawn).On(figure.StageY, figure.Front);
+            figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index, figure.RunUp + figure.StageX + figure.Drawn).On(figure.StageY, figure.Front).Lower(figure.DrawnLower);
 
         /// <summary>Where this figure is seen, when the camera is near: for whatever lies over the field and belongs to somebody in it.</summary>
         public FigurePlace PlaceOnGlass(FieldLayout layout, Figure figure) => Gate.View.OnGlass(PlaceSeen(layout, figure));

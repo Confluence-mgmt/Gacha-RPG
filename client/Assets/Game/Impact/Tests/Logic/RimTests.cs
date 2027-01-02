@@ -16,7 +16,7 @@ namespace Game.Impact.Tests
     {
         private const float Scale = .25f;
 
-        /// <summary>At each hit of each ability: he is much darker than himself, round him runs a line that is cool and brighter than what is behind it, and what lies there is darker than without it.</summary>
+        /// <summary>At each hit of each ability: he is much darker than himself, on the side of the party runs a line that is cool and brighter than what is behind it, and what lies there is darker than without it.</summary>
         [Test]
         public void StandsOut([Values(0, 1, 2, 3)] int ability, [Values(0, 1, 2)] int phone)
         {
@@ -44,11 +44,11 @@ namespace Game.Impact.Tests
                             (dark, light) = (dark + with.Gray(x, y), light + without.Gray(x, y));
                             continue;
                         }
-                        if (with.Who[(y * with.Width) + x] >= 0 || with.Who[(y * with.Width) + x + 1] != boss) continue; // one step beside him, on his left
+                        if (with.Who[(y * with.Width) + x] >= 0 || with.Who[(y * with.Width) + x - 1] != boss) continue; // one step beside him, on his right: from there the light comes since T-264, for an even line all round him looks like a marker
                         all++;
                         var at = ((y * with.Width) + x) * 3;
                         if (with.Light[at + 2] > with.Light[at] && with.Light[at + 1] > with.Light[at]) cool++;
-                        rim += Look(with.Gray(x, y)) - Look(with.Gray(x - 3, y));
+                        rim += Look(with.Gray(x, y)) - Look(with.Gray(x + 3, y));
                     }
                 if (all < 10) return;
                 seen++;

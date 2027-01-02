@@ -28,8 +28,9 @@ namespace Game.Impact.Tests
 
         private readonly FighterShow?[] _heroes;
 
+        /// <param name="height">Of the glass.</param>
         /// <param name="stage">Of the config. The heroes never fall, and an enemy only when <paramref name="enemiesFall"/>.</param>
-        public ArtsStage(string stage, ulong seed, bool isAuto = false, CutInMode mode = CutInMode.Full, string[]? party = null, bool enemiesFall = false, bool isCalm = false, IFightSource? source = null)
+        public ArtsStage(string stage, ulong seed, bool isAuto = false, CutInMode mode = CutInMode.Full, string[]? party = null, bool enemiesFall = false, bool isCalm = false, IFightSource? source = null, float height = 1920, float width = 1080)
         {
             var config = Fights.Config;
             var test = FightOrder.Test(config, seed);
@@ -48,7 +49,7 @@ namespace Game.Impact.Tests
             if (!enemiesFall) setup = setup with { Waves = new[] { setup.Waves.Last() } };
             var ids = fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id).Concat(enemiesFall ? fight.Figures.Where(f => f.IsEnemy).Select(f => f.Id) : fight.Figures.Where(f => f.IsEnemy).Select(f => f.Id).TakeLast(setup.Waves[0].Enemies.Length)).ToArray();
             Fight = new Fight(fight.Rules, setup, seed, ids, config.Combat.Auto.SoloSpeeds, source);
-            Layout = new FieldLayout(1080, 1920, 0, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
+            Layout = new FieldLayout(width, height, 0, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
             Motion = new MotionShow(Fight, config, Sheet, _ => { });
             Bodies = new BodyShow(Fight, Motion, Sheet);
             Bodies.Fit(Layout, 1);
@@ -87,6 +88,9 @@ namespace Game.Impact.Tests
         /// <summary>In seconds on a real clock, since the beginning.</summary>
         public double Now { get; private set; }
 
+        /// <summary>So many bytes the fight and its show have made: the places are chosen while the time of the fight passes.</summary>
+        public long Made { get; private set; }
+
         public FighterShow? HeroOf(int figure) => _heroes[figure];
 
         public void Fill(int hero, long milli) => Fight.State.Units[hero].Gauge.Milli = (int)milli;
@@ -103,7 +107,9 @@ namespace Game.Impact.Tests
         /// <summary>One picture, in the order of the scene: the fight, the figures, the hits, and last the overlay with its hands.</summary>
         public void Next(float seconds = Picture)
         {
+            var before = GC.GetAllocatedBytesForCurrentThread();
             Fight.Pass(seconds);
+            Made += GC.GetAllocatedBytesForCurrentThread() - before;
             for (var i = 0; i < _heroes.Length; i++)
             {
                 var figure = Fight.Figures[i];
@@ -112,7 +118,9 @@ namespace Game.Impact.Tests
                 hero.Show(Fight, Layout, pose, ticks, figure.IsHelpless, figure.OpacityAt(Fight.Clock.Time), false, Show.ReducedFlashes);
                 figure.Drawn = (float)hero.Frames.Feet.X * FieldLayout.ArtPixel;
             }
+            before = GC.GetAllocatedBytesForCurrentThread();
             Show.Draw(seconds);
+            Made += GC.GetAllocatedBytesForCurrentThread() - before;
             while (Show.TakeSound(out _)) { }
             Gestures.Pass(seconds);
             Hands.Pass(seconds, column => Gestures.PullOf(column) > 0);
@@ -129,16 +137,23 @@ namespace Game.Impact.Tests
                 float half = PaintedGiant.Wide / 2 * .9f, high = PaintedGiant.Wide * PaintedGiant.PictureHigh / PaintedGiant.PictureWide * .95f;
                 return (new LightBox(place.X - half, place.FeetY - high, place.X + half, place.FeetY), place.Order);
             }
+            if (figure.IsEnemy)
+            {
+                var (left, right, tall) = Casting.Drawn(figure);
+                return (new LightBox(place.X - left, place.FeetY - tall, place.X + right, place.FeetY), place.Order);
+            }
             var up = _heroes[i] is { } hero && Bodies.Of(i) == null ? (float)hero.Frames.Feet.Y * FieldLayout.ArtPixel : 0;
             if (Bodies.Of(i) is { } shot) return (new LightBox(shot.X - (place.Width / 2), shot.Y - place.Height, shot.X + (place.Width / 2), shot.Y), place.Order + shot.Order);
             return (new LightBox(place.X - (place.Width / 2), place.HeadY - up, place.X + (place.Width / 2), place.FeetY - up), place.Order);
         }
 
         /// <summary>How much of this one others hide who are drawn after him, 0 to 1.</summary>
-        public float HiddenShare(int i, Func<int, bool>? by = null)
+        /// <param name="isUpper">Only of his upper half: his head and his chest.</param>
+        public float HiddenShare(int i, Func<int, bool>? by = null, bool isUpper = false)
         {
             const int steps = 12;
             var (box, order) = Seen(i);
+            if (isUpper) box = new LightBox(box.Left, box.Top, box.Right, (box.Top + box.Bottom) / 2);
             var before = new List<LightBox>();
             for (var other = 0; other < Fight.Figures.Count; other++)
             {
