@@ -136,7 +136,7 @@ for n in ('popup','popup-raised'): save(n,window(256,256,4.6,7,2.6),44)
 save('window',window(256,256,3.4,2.6,1.7),40)
 # ---- tabs
 for n in ('tab-tab',): button(n,'#4257A0',RIM,width=2.6,cut=9,lights=(.17,.075,.12),drop=3)
-for n in ('tab_on','tab_on-chosen'): save(n,plate(96,96,glass(96,96,'#1F6CF0',.42,.138,.32),PALE,3.4,c=9),30)
+for n in ('tab_on','tab_on-chosen'): save(n,plate(96,96,glass(96,96,'#1F6CF0',.42,.128,.32),PALE,3.4,c=9),30)
 # ---- titles
 slant=lambda w,h:[(-12,0),(w,0),(w-42,h),(-12,h)]
 for n,c in {'title':HUE['panel'],**{'title-'+k:v for k,v in {**HUE,**OWN,'hue_fight':'#D0243A'}.items()},'title-title':HUE['panel']}.items():

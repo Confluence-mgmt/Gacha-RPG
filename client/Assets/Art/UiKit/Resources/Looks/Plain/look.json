@@ -927,11 +927,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1059,
-     0.3765,
-     0.8392
+     0.102,
+     0.3647,
+     0.8118
     ],
-    "hex": "#1B60D6"
+    "hex": "#1A5DCF"
    }
   },
   "plate_magic": {
