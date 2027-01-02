@@ -59,6 +59,7 @@ namespace Game.Units.Tests
                 using var menu = open(glass);
                 string Drawing(int place) => Piece(menu, member + place + "/Figure").Picture;
                 var (turns, feet, lights, step) = (new[] { 0, 1, 3 }.ToDictionary(i => i, _ => new System.Collections.Generic.List<float>()), Piece(menu, member + 0 + "/Figure").Box, new System.Collections.Generic.List<float>(), 0f);
+                var breath = new System.Collections.Generic.List<(string Drawing, float At)>();
                 var was = turns.Keys.ToDictionary(i => i, Drawing);
                 for (var t = 0f; t < 6000; t += PaperMenu.Picture)
                 {
@@ -71,6 +72,7 @@ namespace Game.Units.Tests
                         turns[i].Add(t);
                         was[i] = Drawing(i);
                         Assert.AreEqual("stand_u0" + (i + 1), Who(was[i]), "he stays who he is");
+                        if (i == 0) breath.Add((was[i].Substring(Who(was[i]).Length), t));
                     }
                 }
                 Assert.AreEqual(feet, Piece(menu, member + 0 + "/Figure").Box, "nobody leaves his place");
@@ -78,6 +80,22 @@ namespace Game.Units.Tests
                 Assert.AreEqual(3, turns.Values.Select(at => at[0]).Distinct().Count(), where + ": one after the other");
                 Assert.Greater(lights.Max() - lights.Min(), 800, where + ": it goes over the whole wall, and with the figures at least 8 % of the glass is another within 2 s");
                 Assert.Less(step, 30, where + ": no step of the light that one sees");
+                Assert.Greater(menu.Place("StripLight").Width, 1300, where + ": and wider than a phone, or much less of the glass lives");
+                // In, half, wholly out and for the longest time, half, in: as in the fight.
+                var from = breath.FindIndex(b => b.Drawing == "");
+                CollectionAssert.AreEqual(new[] { "", "_1", "_2", "_1", "" }, breath.Skip(from).Take(5).Select(b => b.Drawing), where);
+                float Lasts(int at) => breath[from + at + 1].At - breath[from + at].At;
+                Assert.IsTrue(Lasts(1) < 300 && Lasts(3) < 300 && Lasts(2) > 600 && Lasts(0) > 600, where + ": half is only on the way");
+
+                // A phone that draws 30 in a second sees the same light go the same way, in steps that are nearly as small.
+                var at30 = menu.Place("StripLight").X;
+                for (var i = 0; i < 90; i++)
+                {
+                    menu.Pass(1000 / 30f);
+                    var now = menu.Place("StripLight").X;
+                    Assert.Less(Math.Abs(now - at30), 40, where + ": at 30 pictures a second");
+                    at30 = now;
+                }
 
                 // What it costs.
                 menu.Built();
