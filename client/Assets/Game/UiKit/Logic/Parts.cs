@@ -273,20 +273,23 @@ namespace Game.UiKit
             p.Badge("/Element", medium ? b.Part(4, b.Height - 160, 52, 52) : b.Part(4, b.Height - 58, 52, 52), e.Icon ?? "fire", "mark");
         }
 
-        /// <summary>One of five beside each other in a list: element, level, how far it is awakened. on: it is locked. A sign of its state sits at its foot. Tint "off": it cannot be chosen, and a tap says why.</summary>
+        /// <summary>
+        /// One of five beside each other in a list. The face is free: element and level stand on the dark foot, and how far it is awakened and the lock (on) in the corners above. A sign of its state sits over
+        /// the foot. Tint "off": it cannot be chosen, and a tap says why.
+        /// </summary>
         private static void ListCard(Pen p)
         {
             var e = p.E;
             var b = p.Box;
             var dull = e.Tint == "off";
-            p.MarksFrom = b.Height - 48;
+            p.MarksFrom = b.Height - 94;
             p.Plate("card", dull ? "off" : ElementTint(e));
             p.Picture("/Face", b.Grown(-10), e.Art ?? "face", dull ? "off" : "", "art"); // square like the card: one that covers would be built again when the row walks
-            p.Picture("/Band", b.Part(10, 26, b.Width - 20, 40), "band", "shade", "box");
-            p.Word("/Level", b.Part(50, 26, b.Width - 64, 40), e.Text, "small", "right");
-            p.Badge("/Element", b.Part(4, 28, 48, 48), e.Icon ?? "fire", "mark");
-            for (var i = 0; i < Math.Max(e.Max, p.Walks ? 2 : 0); i++) p.Picture("/Orb " + (i + 1), i < e.Max ? b.Part(10 + i * 23, b.Height - 36, 24, 24) : p.NoRoom, i < e.Count ? "orb_on" : "orb", i < e.Count ? "ready" : "edge", "art");
-            if (e.On || p.Walks) p.Icon("/Locked", e.On ? b.Part(b.Width - 46, b.Height - 46, 40, 40) : p.NoRoom, "lock", "sign", "mark");
+            p.Picture("/Band", b.Part(10, b.Height - 50, b.Width - 20, 40), "band", "shade", "box");
+            p.Word("/Level", b.Part(50, b.Height - 50, b.Width - 64, 40), e.Text, "small", "right");
+            p.Badge("/Element", b.Part(4, b.Height - 54, 48, 48), e.Icon ?? "fire", "mark");
+            for (var i = 0; i < Math.Max(e.Max, p.Walks ? 2 : 0); i++) p.Picture("/Orb " + (i + 1), i < e.Max ? b.Part(12 + i * 23, 26, 24, 24) : p.NoRoom, i < e.Count ? "orb_on" : "orb", i < e.Count ? "ready" : "edge", "art");
+            if (e.On || p.Walks) p.Icon("/Locked", e.On ? b.Part(b.Width - 48, 24, 40, 40) : p.NoRoom, "lock", "sign", "mark");
         }
 
         /// <summary>So many letters have room on a TeamCard, large and small.</summary>

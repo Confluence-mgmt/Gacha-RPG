@@ -68,6 +68,7 @@ namespace Game.Units.Tests
             menu.Tap("Main");
             menu.Pass(1000);
             Assert.AreEqual(3, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal) && menu.Part(i).Part == "unit-card"));
+            CollectionAssert.AreEquivalent(new[] { "Lv 1", "Lv 1", "Lv 12" }, Enumerable.Range(0, 3).Select(i => menu.Part("Place/" + i).Text), "each place shows its own copy");
             Assert.AreEqual("3", menu.Part("Line/0/Then").Text);
             menu.Tap("Main");
             menu.Pass(300);

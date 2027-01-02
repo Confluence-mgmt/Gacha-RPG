@@ -163,8 +163,10 @@ namespace Game.Units
             {
                 if (_beating.Length == 0) return;
                 _beat += milliseconds;
+                if (!_due.Tick(milliseconds)) return;
                 var more = 5 * (float)Math.Sin(2 * Math.PI * (_beat % BeatFor) / BeatFor);
-                foreach (var i in _beating) Change(Arrow(i, more));
+                if (Sheet() is { } now)
+                    foreach (var i in _beating) Change(Arrow(now, i, more));
                 return;
             }
             _since += milliseconds;
@@ -251,13 +253,20 @@ namespace Game.Units
 
         private static float[] PlaceAt(int place) => new[] { 32f + 211.5f * place, 1618, 160, 160 };
 
+        /// <summary>Lines, values and plates follow each other, and their dark plate ends with the last of them (T-245): a taller phone shows more of the stage and no empty plane.</summary>
+        private static float ValuesAt(GrowSheet s) => 629 + 68 * s.Lines.Length;
+        private static float ValueAt(GrowSheet s, int i) => ValuesAt(s) + 52 + 45 * i;
+        private static float PlatesAt(GrowSheet s) => ValueAt(s, s.Values.Length) + 16;
+        private static float PlateAt(GrowSheet s, int i) => PlatesAt(s) + 48 + 60 * i;
+        private static float PlaneEnds(GrowSheet s) => 26 + (s.Plates.Length == 0 ? ValueAt(s, s.Values.Length) : PlateAt(s, s.Plates.Length) - 9);
+
         private IEnumerable<Element> Frame(GrowSheet s)
         {
             var words = Desk.Words;
             // He stands before the plate of the values: a fist or a long weapon may lie over its edge.
             foreach (var e in TeamStrip.Stage(s.Unit, s.Element, s.Ascended, s.Picture, s.PictureTint))
             {
-                if (e.Id == "Platform") yield return Make.Part("Quiet", "art", "tall", 0, 526, 556, 968, q => q.Art = "grow_panel");
+                if (e.Id == "Platform") yield return Make.Part("Quiet", "art", "top", 0, 526, 556, PlaneEnds(s) - 526, q => q.Art = "grow_panel");
                 yield return e;
             }
             if (s.Element != null) yield return Make.Part("Element", "element-badge", "top", 36, 551, 54, 54, e => e.Icon = s.Element);
@@ -271,26 +280,26 @@ namespace Game.Units
                 if (_before == null && Grows(line)) yield return Make.Part("Line/" + i + "/Arrow", "art", "top", 446, y + 17, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
             }
             yield return Make.Part("Info", "icon-button", "top", 632, 540, 70, 70, e => (e.Form, e.Icon) = ("round", "info"));
-            yield return Make.Text("ValuesTitle", "amid", 40, 868, 520, 42, s.ValuesTitle, "rule");
+            yield return Make.Text("ValuesTitle", "top", 40, ValuesAt(s), 520, 42, s.ValuesTitle, "rule");
             for (var i = 0; i < s.Values.Length; i++)
             {
-                yield return Make.Text("Value/" + i + "/Name", "amid", 58, 930 + 45 * i, 150, 44, s.Values[i].Name, i < UnitPage.ValueRoles.Length ? UnitPage.ValueRoles[i] : "label");
-                if (_before == null && Grows(s.Values[i])) yield return Arrow(i, 0);
+                yield return Make.Text("Value/" + i + "/Name", "top", 58, ValueAt(s, i), 150, 44, s.Values[i].Name, i < UnitPage.ValueRoles.Length ? UnitPage.ValueRoles[i] : "label");
+                if (_before == null && Grows(s.Values[i])) yield return Arrow(s, i, 0);
             }
-            if (s.PlatesTitle != null) yield return Make.Text("PlatesTitle", "bottom", 40, 1246, 520, 42, s.PlatesTitle, "rule");
+            if (s.PlatesTitle != null) yield return Make.Text("PlatesTitle", "top", 40, PlatesAt(s), 520, 42, s.PlatesTitle, "rule");
             for (var i = 0; i < s.Plates.Length; i++)
             {
                 var (text, then, tint, later) = s.Plates[i];
-                var y = 1290 + 65 * i;
-                yield return Make.Part("Plate/" + i, "name-plate", "bottom", 25, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
+                var y = PlateAt(s, i);
+                yield return Make.Part("Plate/" + i, "name-plate", "top", 25, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
                 if (then == null) continue;
                 if (later)
                 {
-                    yield return Make.Text("Plate/" + i + "/Then", "bottom", 270, y, 270, 51, then, "quiet");
+                    yield return Make.Text("Plate/" + i + "/Then", "top", 270, y, 270, 51, then, "quiet");
                     continue;
                 }
-                yield return Make.Part("Plate/" + i + "/Arrow", "art", "bottom", 270, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
-                yield return Make.Part("Plate/" + i + "/Then", "name-plate", "bottom", 322, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
+                yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 270, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
+                yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 322, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
             }
             if (s.Level != null && !InTheWords) yield return Make.Part("Level/Plate", "name-plate", "amid", TeamStrip.GrowMiddle - 100, 1208, 200, 54);
             if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "amid", 656, 1268, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
@@ -350,9 +359,9 @@ namespace Game.Units
             }
             for (var i = 0; i < s.Values.Length; i++)
             {
-                var (y, v) = (930 + 45 * i, s.Values[i]);
-                yield return Make.Text("Value/" + i + "/Now", "amid", 190, y, 178, 44, v.Write(At(v, _before?.Values.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Value/" + i + "/Then", "amid", 424, y, 126, 44, Then(v), v.Full ? "full" : "gain");
+                var (y, v) = (ValueAt(s, i), s.Values[i]);
+                yield return Make.Text("Value/" + i + "/Now", "top", 190, y, 178, 44, v.Write(At(v, _before?.Values.ElementAtOrDefault(i))), "number", "right");
+                yield return Make.Text("Value/" + i + "/Then", "top", 424, y, 126, 44, Then(v), v.Full ? "full" : "gain");
             }
             if (s.Star is { } star)
             {
@@ -445,9 +454,10 @@ namespace Game.Units
 
         private const float BeatFor = 1200, WordComes = 260;
         private float _beat;
+        private Beat _due;
 
         private static bool Grows(GrowValue value) => value.Then is { } then && then != value.Now;
 
-        private static Element Arrow(int i, float more) => Make.Part("Value/" + i + "/Arrow", "art", "amid", 380 - more, 936 + 45 * i - more, 32 + 2 * more, 32 + 2 * more, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+        private static Element Arrow(GrowSheet s, int i, float more) => Make.Part("Value/" + i + "/Arrow", "art", "top", 380 - more, ValueAt(s, i) + 6 - more, 32 + 2 * more, 32 + 2 * more, e => (e.Art, e.Tint) = ("icon_next", "gain"));
     }
 }

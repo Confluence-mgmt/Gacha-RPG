@@ -91,10 +91,10 @@ namespace Game.Units.Tests
                     var ground = menu.Place("Ground");
                     Assert.AreEqual(unit == "u06" ? 720 / 864f : 1050 / 1694f, picture.Width / picture.Height, .003f, name + " " + unit);
                     Assert.AreEqual(ground.Y + HeroArt.FootLine * ground.Height, unit == "u06" ? picture.Bottom : picture.Y + HeroArt.FootLine * picture.Height, unit == "u06" ? 14 : 1f, name + " " + unit); // the shadow has a frame of its own, and stands a little further back on the stone of a short glass
-                    // He is there to be seen: on every glass at least his right half stands free, from head to foot.
-                    for (var i = 0; i < 3; i++)
-                        if (menu.Has("Passive/" + i)) Assert.That(menu.Place("Passive/" + i).Right, Is.LessThan(picture.MiddleX + (glass.Width > 1080 ? 20 : 0)), name + " " + unit);
-                    Assert.That(menu.Place("Arts").Y, Is.GreaterThan(ground.Y + HeroArt.FootLine * ground.Height), name + " " + unit + ": his feet");
+                    // He is there to be seen, from head to foot: no box lies over his feet, and the edge of the glass cuts neither him nor his ground (T-245).
+                    Assert.IsTrue(ground.X >= 0 && ground.Right <= menu.Width && picture.X >= 0 && picture.Right <= menu.Width + (unit == "u06" ? 40 : 0), name + " " + unit + ": within the glass"); // the frame of the shadow has clear sides
+                    foreach (var box in menu.Ids.Where(id => id.StartsWith("Passive/", StringComparison.Ordinal) || id.StartsWith("Worn", StringComparison.Ordinal) || id.StartsWith("Arts", StringComparison.Ordinal)))
+                        Assert.That(menu.Place(box).Y, Is.GreaterThanOrEqualTo(ground.Bottom), name + " " + unit + ": " + box + " lies over his feet");
                     foreach (var i in new[] { 0, 1, 2 })
                         Assert.That(menu.Place("Value/" + i + "/Worn").Right, Is.LessThanOrEqualTo(picture.X + (unit == "u06" ? 56 / 720f : 30 / 1050f) * picture.Width + 3), name + " " + unit);
                 }
