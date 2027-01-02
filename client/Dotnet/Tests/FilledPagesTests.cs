@@ -14,6 +14,7 @@ namespace Game.Client.Tests
     /// <summary>
     /// T-274: a won fight ended on two nearly black pages. Of the recording's pages about a third is flat and dark, of ours it was 70 and 84 %. So the pages are laid together from their real pictures, and the glass
     /// below the top bar is looked at in squares of 40: one is flat and dark when its light is under 56 of 255 and hardly changes in it. Words are left out, so a page looks emptier here than it is.
+    /// On GitHub it runs in "config", the part that has the pictures of Git LFS. The cases name the other classes without their namespace: with it the filter of another part would take them too.
     /// </summary>
     public sealed class FilledPagesTests
     {
@@ -22,12 +23,12 @@ namespace Game.Client.Tests
 
         private static readonly Dictionary<string, Picture> Known = new();
 
-        [TestCase(nameof(ResultPlaceTests.Places), typeof(ResultPlaceTests), "Results-one", "Results-two", "Results-lost")]
-        [TestCase(nameof(DropsPageTests.TheFirstFindsAreLargeAndOnTheGlass), typeof(DropsPageTests), "Results-first-finds", "Results-first-start")]
-        [TestCase(nameof(DropsPageTests.TheFirstWinIsNamed), typeof(DropsPageTests), "Results-first-win")]
-        public async Task LittleIsFlatAndDark(string test, Type of, params string[] screens)
+        [TestCase(nameof(ResultPlaceTests.Places), nameof(ResultPlaceTests), "Results-one", "Results-two", "Results-lost")]
+        [TestCase(nameof(DropsPageTests.TheFirstFindsAreLargeAndOnTheGlass), nameof(DropsPageTests), "Results-first-finds", "Results-first-start")]
+        [TestCase(nameof(DropsPageTests.TheFirstWinIsNamed), nameof(DropsPageTests), "Results-first-win")]
+        public async Task LittleIsFlatAndDark(string test, string of, params string[] screens)
         {
-            var pages = await EveryPage.Fresh(of.GetMethod(test)!);
+            var pages = await EveryPage.Fresh(typeof(ResultPlaceTests).Assembly.GetType(typeof(ResultPlaceTests).Namespace + "." + of)!.GetMethod(test)!);
             foreach (var screen in screens)
                 foreach (var glass in new[] { "tall", "small", "tablet" })
                 {
@@ -94,19 +95,12 @@ namespace Game.Client.Tests
 
         private sealed record Picture(byte[] Pixels, int Wide, int High);
 
-        /// <summary>
-        /// The check on GitHub fetches no large pictures (Git LFS): plates, signs and heroes are only pointers there, the grounds of the won places are here. What is not here is not drawn. So there the
-        /// test holds only what was wrong at first, a page on the nearly black ground of the menus; how much the plates darken is measured wherever git lfs pull has run.
-        /// </summary>
-        private static readonly Picture NotHere = new(new byte[4], 1, 1);
-
         private static Picture Of(string name)
         {
             if (Known.TryGetValue(name, out var known)) return known;
             var assets = Path.Combine(ClientFolder.Path, "Assets");
             var file = new[] { "Art", "Game" }.SelectMany(f => Directory.GetDirectories(Path.Combine(assets, f))).Select(f => Path.Combine(f, "Resources/Looks/Plain/Pictures", name + ".png")).First(File.Exists);
-            var bytes = File.ReadAllBytes(file);
-            return Known[name] = HandOverFacts.IsPointer(bytes) ? NotHere : Read(bytes);
+            return Known[name] = Read(File.ReadAllBytes(file));
         }
 
         /// <summary>The PNG files that this project has: 8 bits, gray, in colors or with a palette, with and without transparency.</summary>
