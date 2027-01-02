@@ -224,7 +224,7 @@ namespace Game.Impact
             _camera?.Forget();
             _fight.Gate.Fit(layout);
             See(Near);
-            _viewBefore = _view;
+            (_viewBefore, _nearBefore) = (_view, Near);
             _strength.Map.Fit(layout.Width, layout.FieldHeight);
         }
 
@@ -296,6 +296,7 @@ namespace Game.Impact
             if (_effects != null) _effects.Front = FigurePlace.FirstSorting + _casting.Behind;
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
             _camera?.Follow(seconds, ReducedShake, _layout);
+            MakeRoomForHerFilm(seconds);
             See(Wanted());
             // Whoever plans his light from here on finds it where the glass is going to show it.
             if (_effects != null) _effects.Front = FigurePlace.FirstSorting + _casting.Behind;
@@ -324,6 +325,7 @@ namespace Game.Impact
                 ShowThePainted();
                 _effects.Seen(_behind, _with, _before);
             }
+            HideWhoIsBehind();
             CountCutIn();
             Swell(seconds);
         }
@@ -345,15 +347,22 @@ namespace Game.Impact
             _wasClear = isClear;
             _hits.Hush = gone;
             if (_effects != null) _effects.Hush = gone;
-            // They stay until the picture is before them: a cut and a light round nobody is a fault. That of a trueArts covers the whole field by itself, and its edge uncovers them again.
-            _veil = isClear && _now.Level != ActionSlot.TrueArts && (CutInShow.HasPanel(_over) || _from > 0) ? 1 : Math.Max(0, _veil - (seconds / ComesIn));
-            for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].Veil = _veil;
+        }
+
+        /// <summary>
+        /// Who stands behind a panel is gone as long as it covers, and there again, whole, in the picture in which it does not: so it is asked when this picture is laid and the gate has let it through. Asked before, it saw the
+        /// panel of the picture before, and then they faded in: after each cut-in the field was empty for .07 s. That of a trueArts covers the whole field by itself, and its edge uncovers them again.
+        /// </summary>
+        private void HideWhoIsBehind()
+        {
+            var isCovered = _holds && _isOn && _now.IsWhole && _now.Level != ActionSlot.TrueArts && CutInShow.HasPanel(_over) && !CutInShow.IsPanelLeaving(_over);
+            for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].Veil = isCovered ? 1 : 0;
         }
 
         // In seconds on a real clock.
         private const float GoesIn = .07f, ComesIn = .1f;
         private const float ComesWithinMs = 50;
-        private float _hush, _veil;
+        private float _hush;
         private bool _wasClear, _isBare;
 
         // For the painted fire: what lies behind it, in the same place and before it, as the gate sees it.
@@ -882,7 +891,8 @@ namespace Game.Impact
             {
                 var action = figures[i].Unit.Action;
                 var works = action.Phase != ActionPhase.None && IsArts(action.Slot) && figures[i].Unit.Alive && !_fight.IsOver;
-                _struck[i] &= works;
+                // On the way to the next battle no tick comes, so an Arts that ended the last one is never over there: it has struck long ago.
+                _struck[i] &= works && _fight.Moment.Kind != MomentKind.Between;
                 if (works && !isSheet && !HasOwnDark(i)) wanted = Math.Max(wanted, _struck[i] ? rules.StrikeBp : rules.ArtsBp);
             }
             // His cut-in runs, so his Arts comes next: the field gets dark together with the panel, and not in a second step after it.
@@ -1042,14 +1052,26 @@ namespace Game.Impact
 
         /// <summary>
         /// On a tall glass the field is as wide as ever and much higher, so its upper half was sky and nothing else. There the camera stands nearer, around the foot of the field: the sky goes, and everybody
-        /// fills more of the glass (T-264, the judges).
+        /// fills more of the glass (T-264, the judges). Her film has a camera of its own, and that stays as it was filmed (R98): while it runs this one goes back. Whoever wants no camera to move sees the whole field.
         /// </summary>
-        private FieldView Near => _layout is not { } layout ? default : FieldView.Around(layout.Width / 2, layout.FieldHeight, NearAtMost * Part((layout.FieldHeight - LowGlass) / (HighGlass - LowGlass)));
+        private FieldView Near => _layout is not { } layout || ReducedShake ? default :
+            FieldView.Around(layout.Width / 2, layout.FieldHeight, NearAtMost * Part((layout.FieldHeight - LowGlass) / (HighGlass - LowGlass)) * (1 - SheetCamera.Smooth(_filmed)));
+
+        /// <summary>In seconds: so it goes back for her film, and comes again.</summary>
+        private const float GoesBack = .25f;
+        private float _filmed;
+        private FieldView _nearBefore;
+
+        private void MakeRoomForHerFilm(float seconds)
+        {
+            var isFilm = _camera is { Leader: >= 0 and var leads } && _motion!.Of(leads) is { IsFinished: false, Sheet: { Ability: { } } };
+            if (!_fight.Clock.IsHeld) _filmed = Part(_filmed + ((isFilm ? seconds : -seconds) / GoesBack));
+        }
 
         internal const float NearAtMost = .145f, LowGlass = 1200, HighGlass = 1600;
 
-        /// <summary>It comes in one picture. Around a place near the edge at which the party stands, so that nobody's coat is pushed past it.</summary>
-        private FieldView ByAHit => FieldView.Around(Mix(_hits.FocusX, _layout?.Width ?? _hits.FocusX, .8f), _hits.FocusY, _hits.Zoom - 1);
+        /// <summary>It comes in one picture. Around a place near the edge at which the party stands, so that nobody's coat is pushed past it; in her film around whom she strikes, as it was filmed.</summary>
+        private FieldView ByAHit => FieldView.Around(Mix(_hits.FocusX, _layout?.Width ?? _hits.FocusX, .8f * (1 - SheetCamera.Smooth(_filmed))), _hits.FocusY, _hits.Zoom - 1);
 
         private void See(FieldView view) => _fight.Gate.View = _view = view;
 
@@ -1189,12 +1211,12 @@ namespace Game.Impact
                     _effects.IsLetThrough(_with, null);
                 }
                 See(_viewBefore);
-                _camera?.StayAt(_viewBefore - Near - _frameBefore - ByAHit);
+                _camera?.StayAt(_viewBefore - _nearBefore - _frameBefore - ByAHit);
                 if (isThere && _effects is { Painted: { } }) _effects.StayOnTheGlass(wanted, _view);
                 PaintAgain();
                 AllShow(ref isLate);
             }
-            (_viewBefore, _frameBefore) = (_view, Frame);
+            (_viewBefore, _frameBefore, _nearBefore) = (_view, Frame, Near);
             // An effect that may not come yet: its hits have their plain sparks, from the next picture on.
             for (var i = 0; i < _without && isLate && _layout != null; i++) _hits.Throw(_bare[i].Row, _bare[i].Target, _bare[i].Element, _layout);
             _without = 0;
@@ -1292,6 +1314,9 @@ namespace Game.Impact
         private const float GrowsBy = 1.25f;
         private float _calm = 1;
 
+        /// <summary>A painting that has come is there with all of its light. Less: there was no room for it (<see cref="ComesCalmer"/>).</summary>
+        internal float LightOfHer => _isOn && _painting != null && _came && !_isGone ? _calm : 1;
+
         /// <summary>
         /// There is no room for her whole light: then she comes in less of it. She is there, and nobody waits before an empty field (the judges of T-264). Dark on a dark field is no turn of the
         /// light, and her own light grows when the gate has room for it: that is one turn, and not two.
@@ -1344,8 +1369,8 @@ namespace Game.Impact
         /// </summary>
         private const int WayIn = 2;
 
-        /// <summary>The one before stays so long for the next one, before that one comes with less light.</summary>
-        private const float StaysForMs = 120;
+        /// <summary>The one before stays so long for the next one, before that one comes with less light. It was .12 s, and then every second one of two at once was dim for up to a second.</summary>
+        private const float StaysForMs = 700;
 
         private void AskForAllOfHer()
         {
@@ -1493,7 +1518,7 @@ namespace Game.Impact
             Array.Clear(_isLate, 0, _isLate.Length);
             _effects?.Clear();
             _shapes?.Clear();
-            _hush = _veil = 0;
+            _hush = 0;
             foreach (var figure in _fight.Figures) figure.Veil = 0;
             _camera?.Forget();
             See(Near);

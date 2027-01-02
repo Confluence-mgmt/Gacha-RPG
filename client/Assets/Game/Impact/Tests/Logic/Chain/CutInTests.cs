@@ -187,7 +187,7 @@ namespace Game.Impact.Tests
             const float near = 60, burns = .1f;
             int cuts = 0, alone = 0;
             var when = "";
-            for (ulong seed = 1; seed <= 4; seed++)
+            for (ulong seed = 1; seed <= 8; seed++) // four until one ability came after the other: since then there are fewer cuts in each
                 CastingTests.Play(ArtsStage.Giant, 4, seed, stage =>
                 {
                     foreach (var all in new[] { stage.Effects.Under, stage.Effects.Over })
