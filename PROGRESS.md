@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T23:49Z | T-272 is merged, five pull requests in review
+Heartbeat: 2027-01-02T01:34Z | T-274 is in the list of tickets; True Arts and the heavy numbers are merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,11 +21,11 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 | Work | Pull request | State |
 |---|---|---|
 | T-254 a robot plays the real app, film and sound | third build b0ff3a15 played (68c3044a on claude/T-254-first-play): first touch counts, twelve findings gone; next build after 404 and 406 | builder ghTfmweVCHNvvoqCY |
-| T-264 an Arts looks finished, and the line uses the stage | step A: 385 at fefb836e in review, round two (gdyomScuFvn8moM99). Judges 6.5 and 6.0, goal 7. Step B after it: the actor has the stage, one ability after the other, closer camera | local worker |
-| T-273 the pages are light and full | from docs/tickets/round-3-compare.md (first full comparison: look 4.9, feel 4.2, function 7.4) | builder jaGeXuWLAphtVBx7a |
+| T-264 an Arts looks finished, and the line uses the stage | step A merged (385, ae57f0b1). Step B: nobody overlaps in blows, one ability after the other, closer camera (own pull request first), then weapons whole, effects by target, win motion, first Arts alone fills the field; one judge round left, goal 7 | local worker, branch claude/T-264-step-b |
+| T-273 the pages are light and full | 414: sent back once by the orchestrator (grounds washed out; Raid and Gifts stay dark) | builder jaGeXuWLAphtVBx7a |
 | T-274 a win feels like a win | win word, last battle, result, drops | builder j6FBox3xHMFWQEFbV |
-| T-275 the card comes back for one picture; sums weigh | 411 in review (j99ZV9HCYV4Kf8Jgb) | builder gh2ckLd7XJti15bCB |
-| T-245 the page of a hero | the figures that breathe: 410 in review (konH5nsuMPmCFn9zS), then the pages, then enhancing | builder i4LYkg6YRkL26ujSb |
+| T-276 the summon page shows him at once | 422: draft, full check running | builder khxY5ohN8unKfU4EU |
+| T-245 the page of a hero | point 7 merged (410). Now level band to the foot, arrow, light by time, then the pages, then enhancing | builder i4LYkg6YRkL26ujSb |
 | T-270, T-271, T-272 | merged (399, 402, 406; 404; 409). Small, later: a second quick tap on Skip runs past the new hero. Unity has to prove 409: run on b721b7ed or later | nobody |
 | T-269 Unity's run is whole again and quick | proved in run 53198181740: 38 of 38 suites, 4167 tests, no crash, 52 minutes. Left: one picture test (AHeroWithSheetsPlaysHisOwnMoves) and the key filter that hides 1.8 % of random folder names | builder khxY5ohN8unKfU4EU |
 | T-263 Kaeda's paintings | True Arts: 412 in review (hCMyyQzHkkaJ1DWni), joins after 385. Super Arts: new pose and words in 413; after approval one last try, .97 dollars left | builder gVR7Z6FKAjMAi2uBk |

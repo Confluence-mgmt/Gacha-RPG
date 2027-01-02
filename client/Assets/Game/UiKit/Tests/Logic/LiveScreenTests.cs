@@ -227,6 +227,42 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(letsThrough, late.Taps.Count == 0);
         }
 
+        /// <summary>
+        /// Once it has faded nothing of it is drawn, in no picture until it is taken away: in three of three filmed fights the dark card came back for one single picture, in the very one in which it was
+        /// destroyed (T-275). Also when something on it changes, or the glass is turned, in between. What goes aside instead stays as it is.
+        /// </summary>
+        [TestCase(Way.Fade, 1000 / 30f)]
+        [TestCase(Way.Fade, 1000 / 60f)]
+        [TestCase(Way.Fade, 400)]
+        [TestCase(Way.PopUp, 1000 / 60f)]
+        public void NothingOfItComesBackAfterTheFade(Way way, float picture)
+        {
+            var paper = new Paper();
+            var live = new LiveScreen(new ScreenLayout("card", new[] { E("Name", "text", "middle", e => (e.Text, e.Role) = ("The Siege Camp", "title")), E("Loud", "text", "middle", e => (e.Text, e.Role) = ("Tap", "label")) }), way);
+            live.Build(paper, KitFiles.Plain(), Tall);
+            live.Now = 1000;
+            live.Close(letsThrough: true);
+            Assert.IsFalse(paper.HasVanished, "it still fades");
+            var after = 0;
+            for (var i = 0; i < 100; i++)
+            {
+                if (live.Over()) break; // KitScreen destroys it in this picture
+                live.Now += picture;
+                var isSeen = paper.Poses.Values.Any(p => p.Alpha > 0);
+                Assert.AreEqual(!isSeen, paper.HasVanished, $"picture {i}");
+                if (isSeen) continue;
+                if (after++ == 0) live.Change("Name", e => e.Text = "Another"); // the next picture says it anew
+            }
+            Assert.GreaterOrEqual(after, 1);
+            Assert.IsTrue(live.Over());
+            live.Now += picture;
+            Assert.IsTrue(paper.HasVanished, "in the picture in which it is destroyed");
+
+            var turned = new Paper();
+            live.Build(turned, KitFiles.Plain(), Small);
+            Assert.IsTrue(turned.HasVanished);
+        }
+
         [Test]
         public void TheFigureOfHomeTakesATapAndASwipe()
         {
@@ -429,6 +465,7 @@ namespace Game.UiKit.Tests
             {
                 Assert.AreEqual(inList, Order.Contains("(list)") && inList, "no list for " + part);
                 Order.Add(part);
+                HasVanished = false;
                 foreach (var p in pieces) Now[p.Id] = p;
             }
 
@@ -449,7 +486,11 @@ namespace Game.UiKit.Tests
                 Hands.Add(part, hand);
                 Taps.Add(part, place);
             }
-            public void Pose(string part, Pose pose) => Poses[part] = pose;
+            public void Pose(string part, Pose pose) => (Poses[part], HasVanished) = (pose, false);
+
+            /// <summary>As uGUI has it: whatever is posed or put up after it is seen again.</summary>
+            public bool HasVanished { get; private set; }
+            public void Vanish() => HasVanished = true;
             public void LetThrough()
             {
                 Hands.Clear();

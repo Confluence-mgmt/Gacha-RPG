@@ -57,6 +57,11 @@ LIMITS = {
     "arm in the body": (0, 99, "tenths of a metre between the lower half of the upper arm, forearm or fist and the trunk (ours)"),
     "eye off the point": (0, 1.5, "degrees between where an eye points and the named point (ours: a tenth of an iris)"),
     "eye turned": (0, 32, "degrees out of the middle (ours: more, and the lids hide a part of the iris)"),
+    "forearm seen": (.80, 1.25, "length of the forearm in the PICTURE against its upper arm there (ours, T-263: a painter copies what is seen. Kaeda's Super Arts was refused twice "
+                                "at .73, where a cuff hid the rest; the two poses that were painted without a fault have .83 to 1.19)"),
+    "forearm in sight": (.60, 1, "share of a forearm, elbow to wrist, that no other arm or hand covers, seen from the lens (ours, T-263: a judge guessed the wrist at .5; "
+                                 "a whole one is not asked for, because two hands on one grip lie close)"),
+    "elbow seen": (40, 150, "degrees the arm bends at the elbow in the PICTURE (ours, T-263: at 32 two judges found no elbow and a forearm far too long; the sound poses have 110 to 145)"),
     "knee missing": (0, 20, "degrees a thigh points at the lens (ours: at 20 it still shows 94% of its length; 90 is straight at us)"),
     "thighs apart": (1.0, 99, "smallest distance of the two thigh lines in the picture, in thigh widths, from hip to knee (R96, star: they may touch, that is 1; "
                               "showcase_arts_2 touches. Less, and one lies over the other)"),
@@ -112,6 +117,10 @@ def measure(pose, camera):
         say("arm raised", s, between(b - a, chest @ np.array([0, -1.0, 0])))
         sign = 1 if s == "L" else -1
         collar = chest.T @ pose.turn[f"clavicle.{s}"] @ np.array([sign, 0, 0])
+        flat = camera.seen(np.array([a, b, c]))[:, :2] * camera.size
+        if (flat >= 0).all() and (flat[1:] <= camera.size).all():  # an arm whose elbow and wrist the picture shows
+            say("forearm seen", s, np.linalg.norm(flat[2] - flat[1]) / np.linalg.norm(flat[1] - flat[0]))
+            say("elbow seen", s, between(flat[1] - flat[0], flat[2] - flat[1]))
         say("shoulder up", s, np.degrees(np.arcsin(np.clip(collar[1], -1, 1))))
         say("shoulder forward", s, np.degrees(np.arctan2(collar[2], sign * collar[0])))
         fist = pose.at(f"wrist.{s}", np.mean(bones.hand[s]["roots"], 0))
@@ -173,6 +182,8 @@ def measure(pose, camera):
             if what == "hand" or 0 <= seen[1] <= 1:
                 say("toward the lens", f"{what} {s}", face_far / seen[2])
         say("face hidden", f"arm {s}", _covers(camera, face_middle, face, [(a, b, .35), (b, c, .28), (c, pose.at(f"finger3-2.{s}"), .30)]))
+    for s in "LR":
+        say("forearm in sight", s, _in_sight(pose, camera, s))
     say("head turned", "", between(chest @ np.array([0, 0, 1.0]), pose.turn["head"] @ np.array([0, 0, 1.0])))
     seen = chest.T @ pose.turn["head"] @ np.array([0, 1.0, 0])
     say("head tipped", "", np.degrees(np.arctan2(seen[0], seen[1])))
@@ -403,6 +414,21 @@ def _crossings(line, y):
     a, b = line[:-1], line[1:]
     hit = np.flatnonzero((np.minimum(a[:, 1], b[:, 1]) <= y) & (y <= np.maximum(a[:, 1], b[:, 1])) & (a[:, 1] != b[:, 1]))
     return [a[i, 0] + (b[i, 0] - a[i, 0]) * (y - a[i, 1]) / (b[i, 1] - a[i, 1]) for i in hit]
+
+
+def _in_sight(pose, camera, s):
+    """How much of her forearm the lens sees past the other arm and its hand, in their sleeves."""
+    other = "R" if s == "L" else "L"
+    joints = [pose.at(f"{n}.{other}") for n in ("upperarm01", "lowerarm01", "wrist", "finger3-2")]
+    line = np.linspace(pose.at(f"lowerarm01.{s}"), pose.at(f"wrist.{s}"), 41)
+    hidden = np.zeros(len(line), bool)
+    for (a, b), thick in zip(zip(joints, joints[1:]), (.40, .32, .34)):
+        for i, spot in enumerate(line):
+            way = unit(camera.place - spot)
+            across = np.linspace(a, b, 41) - spot
+            before = across @ way
+            hidden[i] |= ((before > 0) & (np.linalg.norm(across - before[:, None] * way, axis=1) < thick)).any()
+    return 1 - hidden.mean()
 
 
 def _covers(camera, face_middle, face, rods):
