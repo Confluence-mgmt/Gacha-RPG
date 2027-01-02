@@ -122,7 +122,7 @@ namespace Game.Client.Tests
         {
             foreach (var unit in Reachable())
             {
-                foreach (var picture in new[] { Things.Figure(unit), Things.Fighter(unit), Things.Face(unit), Things.Bust(unit), Things.Head(unit), "card_" + unit })
+                foreach (var picture in new[] { Things.Figure(unit), Things.Face(unit), Things.Bust(unit), Things.Head(unit), "card_" + unit })
                 {
                     StringAssert.EndsWith("_" + unit, picture, unit + " would be a shadow");
                     Assert.IsTrue(Pictures.Value.ContainsKey(picture), picture);

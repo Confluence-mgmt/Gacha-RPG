@@ -166,6 +166,11 @@ namespace Game.SummonScreens
                     if (_info.Choice.After > 0 && !_info.Choice.Taken) Desk.Open(new ChoosePopUp(_page, () => Desk.Load(this)));
                     else Desk.Open(new DetailsPopUp(_page));
                     break;
+                case var one when one.StartsWith(New + "All/", StringComparison.Ordinal):
+                    if (_walks != null || !(_pages[_at] is MovesPage moves)) break;
+                    _moves.Pick(moves, one[^1] - '0');
+                    foreach (var e in Slot(New, moves, 0)) Change(e);
+                    break;
                 case "Single":
                     Ask(false);
                     break;
@@ -200,13 +205,20 @@ namespace Game.SummonScreens
             if (_walks != null)
             {
                 _walks += milliseconds;
-                if (_walks >= Desk.Look.Time("open")) _walks = null;
+                // Who comes is drawn from the first picture of the slide on, and who leaves stays on his page until it is gone.
+                if (_pages[_at] is MovesPage comes) _moves.Tick(comes, milliseconds);
+                if (_walks >= Desk.Look.Time("open"))
+                {
+                    _walks = null;
+                    if (_pages[_before % _pages.Count] is MovesPage && _pages[_at] is not MovesPage) _moves.Drop();
+                }
                 foreach (var e in Stage()) Change(e);
                 return;
             }
             if (_pages[_at] is PosterPage)
             {
                 _stands += milliseconds;
+                if (_pages.Count > 1 && _pages[1] is MovesPage next) _moves.Expect(next);
                 if (_stands >= PosterStays) Turn(1);
             }
             else if (_pages[_at] is MovesPage moves && _moves.Tick(moves, milliseconds))
@@ -304,7 +316,7 @@ namespace Game.SummonScreens
             if (_walks != null || _pages.Count < 2) return;
             (_before, _way, _walks, _stands) = (_at, way, 0, 0);
             _at = (_at + way + _pages.Count) % _pages.Count;
-            _moves.Drop();
+            if (_pages[_before] is MovesPage) _moves.Leave(Old + "Ground");
             // No Show here: moved words would count as another page and be built anew in the middle of the slide.
             foreach (var e in Stage()) Change(e);
             Change(Dot());
@@ -337,7 +349,7 @@ namespace Game.SummonScreens
             yield return Make.Part(slot + "Ground", "art", "tall", aside - (Wide - 1080) / 2, Top, Wide, Bottom - Top, e =>
             {
                 e.Art = moves != null ? "stage_floor" : "stage_poster";
-                if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, Bottom - Top });
+                if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, 1310 - Top }); // it ends over the four buttons, on a small phone too. They take the page along themselves
             });
 
             // The words stand at the very foot of the poster, so that all the rest is for the portal: it is the heart of this page.
@@ -365,21 +377,28 @@ namespace Game.SummonScreens
             yield return Make.Text(slot + "Name", "top", (moves != null ? 108 : 40) + aside, moves != null ? 538 : 626, 900, 68, head && there ? Things.Name(words, about!) : null, "section");
             yield return Make.Part(slot + "Move/Plate", "art", "top", (move != null ? 0 : 3000) + aside, 612, 640, 64, e => (e.Art, e.Tint) = ("title", "title"));
             yield return Make.Text(slot + "Move", "top", 40 + aside, 614, 560, 60, move != null && there ? Called(move) : null, "body");
-            // All four at the foot, with the one that is on now lit: what he can do is there at a glance, also before it was played.
+            // All four at the foot, with the one that is on now lit: what he can do is there at a glance, and a tap plays it.
             for (var i = 0; i < 4; i++)
             {
                 var one = moves != null && i < moves.Moves.Length ? moves.Moves[i] : null;
                 var isNow = one != null && _moves.IsNow(moves!, i);
-                float x = 30 + 515 * (i % 2), y = 1382 + 60 * (i / 2);
-                yield return Make.Part(slot + "All/" + i + "/Plate", "art", "bottom", (one != null ? x : 3000) + aside, y, 505, 54, e => (e.Art, e.Form, e.Tint) = ("pill", "plate", isNow ? "title" : "well"));
-                yield return Make.Text(slot + "All/" + i, "bottom", x + 26 + aside, y, 453, 54, one != null && there ? Called(one) : null, "small");
+                var x = 14 + 264 * i;
+                yield return Make.Part(slot + "All/" + i, one != null && there ? "second-button" : "art", "bottom", x + (slot == Old || one != null ? aside : 0), 1374, 260, 126, e =>
+                {
+                    // The glass lays out once where a finger can go down, when the page is built: so on every page of the stage it is where the buttons of his page will stand. The page that goes takes no taps.
+                    if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { x, 1374f, 260, 126 });
+                    if (one == null || !there)
+                    {
+                        e.Art = "clear";
+                        return;
+                    }
+                    e.Tint = isNow ? "support" : "button";
+                    (e.Text, e.Text2) = (Kind(one), words.HasName("skill." + one.Skill) ? words.Name("skill." + one.Skill) : null);
+                });
             }
 
-            string Called(StageMove what)
-            {
-                var kind = what.Words == TextIds.Skill ? words.Text(what.Words) : words.Name(what.Words);
-                return words.HasName("skill." + what.Skill) ? kind + "  " + words.Name("skill." + what.Skill) : kind;
-            }
+            string Kind(StageMove what) => what.Words == TextIds.Skill ? words.Text(what.Words) : words.Name(what.Words);
+            string Called(StageMove what) => words.HasName("skill." + what.Skill) ? Kind(what) + "  " + words.Name("skill." + what.Skill) : Kind(what);
 
             var stats = values?.Unit?.Stats90 ?? values?.Item?.Stats;
             var stars = values?.Unit?.Stars ?? values?.Item?.Stars ?? 0;

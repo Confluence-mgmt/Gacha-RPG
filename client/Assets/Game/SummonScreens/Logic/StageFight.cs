@@ -36,7 +36,7 @@ namespace Game.SummonScreens
         {
             var (setup, boss) = Setup(config, unit);
             Fight = new Fight(RulesFromConfig.Make(config), setup, 1, new[] { unit, boss }, config.Combat.Auto.SoloSpeeds);
-            Layout = new FieldLayout(Wide, High + FieldLayout.ControlsHeight, 0, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
+            Layout = Field(Wide, High);
             MotionSheets? Of(string id) => id == unit ? sheets : null;
             Motion = new MotionShow(Fight, config, Of, say);
             Bodies = new BodyShow(Fight, Motion, Of);
@@ -53,7 +53,9 @@ namespace Game.SummonScreens
         }
 
         public Fight Fight { get; }
-        public FieldLayout Layout { get; }
+
+        /// <summary>The field that is seen. Painted fire ends where it ends, so it has to be as large as the glass: <see cref="Fit"/>.</summary>
+        public FieldLayout Layout { get; private set; }
         public MotionShow Motion { get; }
         public BodyShow Bodies { get; }
         public EffectShow Effects { get; }
@@ -67,8 +69,24 @@ namespace Game.SummonScreens
         public static StageFight? Of(GameConfig config, string unit, MotionSheets sheets, PaintedBook? book, Func<Element, string?> standIn, Action<string> say) =>
             config.Impact is { } rules && config.Tables.UnitTable.TryFindById(unit, out _) && config.Tables.StageTable.TryFindById(FightOrder.TestStage, out _) ? new StageFight(config, rules, unit, sheets, book, standIn, say) : null;
 
+        /// <summary>
+        /// The stage is as high as the glass leaves room for it, and a tablet shows more to both sides. Until T-276 the field stayed 983 high, and on a tall phone every large fire ended there in a straight line.
+        /// True: it has another size now.
+        /// </summary>
+        public bool Fit(float wide, float high)
+        {
+            if (wide == Layout.Width && high == Layout.Height - FieldLayout.ControlsHeight) return false;
+            Layout = Field(wide, high);
+            Bodies.Fit(Layout, 1);
+            Show.Fit(Layout);
+            return true;
+        }
+
+        private FieldLayout Field(float wide, float high) => new FieldLayout(wide, high + FieldLayout.ControlsHeight, 0, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
+
         /// <summary>skill, arts, true_arts, super_arts. False: he has no sheet for it.</summary>
-        public bool Play(string action)
+        /// <param name="atOnce">A finger asked for it: what he is doing now ends unseen, and he does not stand there first.</param>
+        public bool Play(string action, bool atOnce = false)
         {
             var move = action switch
             {
@@ -79,7 +97,9 @@ namespace Game.SummonScreens
                 _ => default,
             };
             if (Hero.Unit.Config.Actions.All(a => a.Slot != move.Item1) || move.Item1 == ActionSlot.Basic) return false;
-            (_move, _tapped, _began, _since, _rests) = (move, false, false, 0, 0);
+            // The sim lets nobody begin anything in the middle of something else.
+            for (var t = 0f; atOnce && t < Longest && Motion.Of(0)?.Action is { } now && now == _move.Action; t += Picture) Pass(Picture);
+            (_move, _tapped, _began, _since, _rests) = (move, false, false, atOnce ? Rests : 0, 0);
             return true;
         }
 

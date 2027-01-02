@@ -192,6 +192,9 @@ namespace Game.Contracts
     public sealed class ClaimAllMissionsRequest : IChangeRequest
     {
         [Key(0)] public Guid RequestId { get; set; }
+
+        /// <summary>MissionInfo.Id of those that the player sees on his page. Null, as older apps send it: every one.</summary>
+        [Key(1)] public string[]? Missions { get; set; }
     }
 
     [MessagePackObject]

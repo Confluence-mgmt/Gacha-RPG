@@ -160,6 +160,9 @@ namespace Game.Menu.Tests
             return true;
         }
 
+        /// <summary>Where a finger is felt. The glass lays that out when the page is built: a button that is built beside the glass and comes in later is seen, and dead. Tap does not ask for it.</summary>
+        public Box Finger(string id) => Over(id)!.Paint.Places[id];
+
         public void Swipe(string id, int way)
         {
             var hand = Over(id)!.Paint.Hands[id];
@@ -380,7 +383,14 @@ namespace Game.Menu.Tests
             public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) => _built++;
             public void Move(string part, Box box) { }
             public void Alter(string part, Piece piece) { }
-            public void Touch(string part, Box place, Hand hand) => Hands.Add(part, hand);
+            /// <summary>Where a finger can go down. The glass lays it out once, when the screen is built, and only the rows of a list take it along.</summary>
+            public Dictionary<string, Box> Places { get; } = new Dictionary<string, Box>();
+
+            public void Touch(string part, Box place, Hand hand)
+            {
+                Hands.Add(part, hand);
+                Places.Add(part, place);
+            }
             public void Pose(string part, Pose pose) => Poses[part] = pose;
             public void LetThrough() => Assert.Fail("a page of the menus lets a finger through: what lies behind it may buy, pull or spend (T-270)");
             public void Light(string part, Box place) { }

@@ -21,40 +21,48 @@ namespace Game.SummonScreens
         private string? _unit;
         private IStageFigure? _figure;
         private IStageCutIn? _cutIn;
-        private bool _plays, _tried;
+        private bool _plays, _seen, _asked;
 
         /// <summary>The move that is on now. It goes on with the next one when the page comes again, as in the recording.</summary>
         public StageMove Now(MovesPage page) => page.Moves[_move % page.Moves.Length];
 
         public bool IsNow(MovesPage page, int move) => _move % page.Moves.Length == move;
 
-        /// <summary>He plays, or will as soon as his pictures are there: no painting then.</summary>
-        private bool IsLive(string unit) => StageFigures.Has(unit) && !(_tried && _unit == unit && _figure == null);
+        /// <summary>The stage shows him, so his painting is gone. Not before he has been drawn: until then a player would see bare ground (T-276).</summary>
+        private bool IsLive(string unit) => _seen && _unit == unit;
+
+        /// <summary>His page is the next one: he gets ready while nobody waits for him.</summary>
+        public void Expect(MovesPage page)
+        {
+            if (_unit == page.Unit.Id) return;
+            Drop();
+            _unit = page.Unit.Id;
+            if (StageFigures.Has(_unit)) _figure = StageFigures.Of(_unit);
+        }
+
+        /// <summary>A finger asks for one of them. It comes at once, and after it the others go on.</summary>
+        public void Pick(MovesPage page, int move)
+        {
+            if (move < 0 || move >= page.Moves.Length) return;
+            Expect(page);
+            _cutIn?.Hide();
+            (_move, _since, _frame, _plays, _cutIn, _asked) = (move, 0, 0, false, null, true);
+        }
 
         /// <summary>True when there is something new to draw.</summary>
         public bool Tick(MovesPage page, float milliseconds)
         {
-            if (_unit != page.Unit.Id)
-            {
-                Drop();
-                _unit = page.Unit.Id;
-                if (StageFigures.Has(_unit))
-                {
-                    (_figure, _tried) = (StageFigures.Of(_unit), true);
-                    if (_figure == null) return true; // the painting after all
-                }
-            }
-            if (_figure != null && !StageFigures.Has(_unit))
+            Expect(page);
+            if (_figure != null && !StageFigures.Has(_unit!))
             {
                 // His pictures could not be read: the painting after all.
                 _figure.Hide();
-                _figure = null;
+                (_figure, _seen) = (null, false);
                 return true;
             }
-            if (_figure != null)
+            if (_figure != null && _figure.IsReady)
             {
-                if (!_figure.IsReady) return false;
-                if (!_plays) return !Begin(page) && Next(page);
+                if (!_plays && !Begin(page)) return Next(page);
                 if (_cutIn != null)
                 {
                     var isOver = _cutIn.Advance(milliseconds / 1000.0);
@@ -65,11 +73,14 @@ namespace Game.SummonScreens
                 }
                 var over = _figure.Advance(milliseconds / 1000.0);
                 _figure.Draw("Stage/Ground");
-                return over && Next(page);
+                var came = !_seen && _figure.IsSeen;
+                _seen |= came;
+                return over ? Next(page) : came;
             }
             _since += milliseconds;
-            if (_since >= Now(page).Time) return Next(page);
-            var frame = (int)(_since / Frame);
+            // Whoever will play begins with this move when he comes, so it waits for him.
+            if (_figure == null && _since >= Now(page).Time) return Next(page);
+            var frame = (int)(_since % Now(page).Time / Frame);
             if (frame == _frame) return false;
             _frame = frame;
             return true;
@@ -79,7 +90,8 @@ namespace Game.SummonScreens
         private bool Begin(MovesPage page)
         {
             var action = Now(page).Action;
-            _plays = _figure!.Play(action);
+            _plays = _figure!.Play(action, _asked);
+            _asked = false;
             if (_plays && StageFigures.CutIn is { } cutIn && cutIn.Begin(page.Unit.Id, action)) _cutIn = cutIn;
             return _plays;
         }
@@ -87,16 +99,24 @@ namespace Game.SummonScreens
         private bool Next(MovesPage page)
         {
             (_move, _since, _frame, _plays) = ((_move + 1) % page.Moves.Length, 0, 0, false);
-            if (_figure != null) Begin(page);
+            if (_figure != null && _figure.IsReady) Begin(page);
             return true;
         }
 
-        /// <summary>Another page comes: what was drawn goes.</summary>
+        /// <summary>His page slides away: what he shows goes along, and stands still. Then Drop.</summary>
+        public void Leave(string ground)
+        {
+            _cutIn?.Hide();
+            _cutIn = null;
+            if (_seen) _figure!.Draw(ground);
+        }
+
+        /// <summary>Another page is there: what was drawn goes.</summary>
         public void Drop()
         {
             _cutIn?.Hide();
             _figure?.Hide();
-            (_figure, _cutIn, _unit, _plays, _tried, _since, _frame) = (null, null, null, false, false, 0, 0);
+            (_figure, _cutIn, _unit, _plays, _seen, _asked, _since, _frame) = (null, null, null, false, false, false, 0, 0);
         }
 
         /// <summary>The painting and the light behind it. here: it stands on the stage and not beside it.</summary>
