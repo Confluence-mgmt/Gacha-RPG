@@ -16,7 +16,7 @@ from pathlib import Path
 import cv2
 from PIL import Image
 
-from . import JOBS, PROJECT, SETTINGS, Refused, gate, guard, items, keys, mend, models, provider, purse, record, reviewed, sheets, showcases, terms, verdict
+from . import JOBS, PROJECT, SETTINGS, Refused, gate, guard, items, keys, looks, mend, models, provider, purse, record, reviewed, sheets, showcases, terms, verdict
 from .ledger import Ledger
 from .pretend import KEY, PretendFal, PretendLab
 from .mend import cut_out
@@ -30,7 +30,7 @@ PLACE = {"kind": str, "unit": str, "action": str, "pose": str}
 #   pose     one change to the approved still. Always from the still, never from the pose before
 #   repair   one change under a mask, to a pose that was made
 #   paint    a painted picture by docs/ART_NORTH_STAR.md: a draft, a final or a repair (gate.py)
-#   still    bought only as a sheet of pixel drawings or a shape of an element (sheets.py), as one of two paintings of Kaeda (showcases.py), and as the twenty items of T-261 (items.py). No other kind may be bought
+#   still    bought only as a sheet of pixel drawings or a shape of an element (sheets.py), as one of two paintings of Kaeda (showcases.py), as the twenty items of T-261 (items.py), and as the three looks of T-262 (looks.py). No other kind may be bought
 #   pixels   a large picture turned into pixels with the colors of the still
 #   joints   where the joints of the still are, for poses by skeleton
 KINDS = {
@@ -279,7 +279,7 @@ class Studio:
             raise Refused(f"a {kind} is not bought any more: every paid picture goes the way of docs/ART_NORTH_STAR.md, as a job of the kind \"paint\" (R97). Another kind is opened in north_star.json, on main, after a ruling")
         if not self.pretend:
             self.main()
-            if kind == "still": (showcases if showcases.named(job) else items if items.named(job) else sheets).check(self, job)
+            if kind == "still": (showcases if showcases.named(job) else items if items.named(job) else looks if looks.named(job) else sheets).check(self, job)
         for name in ("tries", "tries_trial"):
             if type(LIMITS[name]) is not int or LIMITS[name] < 0: raise Refused(f"settings.json: {name} must be a whole number, 0 or more. It is {LIMITS[name]!r}")
         if "trial" not in job and LIMITS["trial_open"]: raise Refused('the trial of the ways is still open and everything counts against its limit: name what it is for, as "trial": "a"')
@@ -330,6 +330,7 @@ class Studio:
         if not self.pretend and kind_of(job) == "still" and "drawings" in job: rows.append(sheets.room(self, job))
         if not self.pretend and showcases.named(job): rows.append(showcases.room(self))
         if not self.pretend and items.named(job): rows.append(items.room(self))
+        if not self.pretend and looks.named(job): rows.append(looks.room(self))
         for spent, limit, what in rows:
             if spent + price > limit + 1e-9:
                 order = f". {held:.2f} USD of it are only held, the most those requests can have cost, until their bills are read: run.sh settle. The order that fits one dollar: nano first, then sunburst, then run.sh settle, then the next" if step and what == rows[-1][2] else ""
