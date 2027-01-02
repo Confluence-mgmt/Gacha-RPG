@@ -52,6 +52,12 @@ namespace Game.BattleOverlay
             set => _sparedCount = Math.Min(_sparedCount, value);
         }
 
+        /// <summary>Also leaves so much free around all that is spared now: whoever stands there may walk. Spared says how to forget it.</summary>
+        public void SpareAround(float by)
+        {
+            for (int i = 0, count = _sparedCount; i < count; i++) Spare(_spared[i].Grown(by));
+        }
+
         /// <summary>It would cover a face.</summary>
         public bool IsSpared(Box box)
         {
@@ -184,7 +190,7 @@ namespace Game.BattleOverlay
             _nearer = gap > 0 && (!IsPlaced || isAway || _nearer > 0) ? board.IntoGap(wants, gap, isAway ? 0 : _nearer) : 0;
             var air = _nearer > 0 ? Board.KeptAir : Board.Air / 2;
             var own = board.Inside(wants.Moved(0, _nearer));
-            if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, air, _goesBack)) return Take(board, own);
+            if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, air, _goesBack || _leavesFaces)) return Take(board, own);
             if (isAway && _goesBack)
             {
                 if (!board.IsFree(own, _nearer > 0 ? Board.TightAir : Board.Air, true)) _freeSince = now;
@@ -198,7 +204,8 @@ namespace Game.BattleOverlay
             var near = new Box(from.MiddleX - _aside - longer, from.MiddleY - _up, 2 * (_aside + longer), _up + _down);
             var at = board.Inside(wants.Moved(_x, _y));
             // A name stays close to him, and rather goes beside him or under his feet than far over his head: there it lay at the edge of the glass, and nobody knew whose it was.
-            var up = _leavesFaces ? Math.Min(_up, CloseUp) : _up;
+            // A sum (T-275) leaves faces too, and has the whole sky: it belongs to no place.
+            var up = _leavesFaces && _goesBack ? Math.Min(_up, CloseUp) : _up;
             var close = new Box(near.X, near.Y + _up - up, near.Width, near.Height - _up + up);
             if (IsPlaced && new Box(close.X, close.Y, close.Width, close.Height + lower).Holds(at.MiddleX, at.MiddleY) && board.IsFree(at, spares: _leavesFaces)) return Take(board, at);
             float x, y;

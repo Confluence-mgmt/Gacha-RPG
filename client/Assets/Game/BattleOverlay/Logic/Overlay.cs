@@ -295,13 +295,18 @@ namespace Game.BattleOverlay
             foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
             // Who gives way to whom: README.md. What stands still, the names of the enemies, the Arts Chain, great numbers, names of items, all other numbers.
             StandStill();
+            Numbers.Hold(_board, time);
             var faces = _board.Spared;
             SpareOverHeads();
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear, _board);
             _board.Spared = faces;
             Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On && !_loot.IsOn, Fight.IsOver);
             foreach (var tag in _tags) tag.GiveWayTo(Chain.Taken);
-            if (Chain.Taken is { } chain) _board.Take(chain);
+            if (Chain.Taken is { } chain)
+            {
+                Numbers.GiveWayTo(chain);
+                _board.Take(chain);
+            }
             _loot.Draw(seconds, Calm, Fight.Flashes);
             Numbers.Pass(_field, time, _ahead);
             Numbers.Put(_board, time, true);
