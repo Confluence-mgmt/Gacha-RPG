@@ -371,7 +371,10 @@ namespace Game.Home.Tests
             menu.Pass(1000);
             Assert.AreEqual("Starter missions", menu.Part("Title").Text);
             CollectionAssert.AreEqual(new[] { "Mission/story_first" }, menu.Ids.Where(i => i.StartsWith("Mission/", StringComparison.Ordinal)));
-            Assert.IsFalse(menu.Has("Main"), "Claim all takes more than this page shows");
+            Assert.AreEqual("1/10", menu.Part("Done/story_first").Text);
+            Assert.AreEqual("A task for you", menu.Part("Mission/story_first").Text, "one that nobody has words for");
+            Assert.IsFalse(menu.Has("Go/story_first"), "nobody knows where");
+            Assert.IsFalse(menu.Has("Main"), "nothing is ready");
             menu.Tap("Back");
             menu.Pass(1000);
             var one = menu.Player.Missions.Single(m => m.Repeat == MissionRepeat.Once);

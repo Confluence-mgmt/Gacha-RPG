@@ -204,6 +204,24 @@ namespace Game.SummonScreens.Tests
                 }
         }
 
+        /// <summary>The abilities of every hero, with his painting: each rule for a page looks at all of their names.</summary>
+        [Test]
+        public void PiecesForThePreviewOfEveryHero()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var unit in HeroArt.Painted.Append("u06"))
+                {
+                    var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, name + unit), glass, new[] { "Units", "Equip", "Shop", "Menu" }.Select(tab => new MenuPlace(tab, () => new Elsewhere())).ToArray());
+                    using var _1 = menu;
+                    SummonScreenTests.About(summon, unit);
+                    menu.Start();
+                    SummonScreenTests.ToBanner(menu, "ba_lim");
+                    menu.Tap("Next");
+                    menu.Pass(1000);
+                    menu.WritePieces("Banner-moves-" + unit, name);
+                }
+        }
+
         private static void Compare(PaperMenu menu, Glass glass, string name, (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] table)
         {
             var side = (glass.Width - 1080) / 2;

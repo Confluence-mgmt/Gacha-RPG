@@ -30,6 +30,8 @@ namespace Game.BattleOverlay.Tests
                 var desk = new Desk(Fights.Start(1), glass);
                 desk.Until(() => desk.Overlay.Bosses[0].AreRulesShown);
                 desk.Rest(1.5f); // the line of the way is gone, which stands where the ring belongs
+                desk.Until(() => desk.Group("Next blow").On); // and the large word, which hangs there too (T-274)
+                desk.Rest(.1f);
                 var side = (size.Width - 1080) / 2;
                 // What hangs at the top keeps its distance from the top, what stands at the bottom from the bottom.
                 void Stands(string what, Box box, float x1, float x2, float y1, float y2, bool atTop = false)

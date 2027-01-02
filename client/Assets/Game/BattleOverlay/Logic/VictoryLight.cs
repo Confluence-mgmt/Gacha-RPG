@@ -45,8 +45,12 @@ namespace Game.BattleOverlay
         public Group[] Rays => System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Append(_rays, _heart));
 
         /// <param name="since">Seconds since the word began, under 0 when it is not its time.</param>
-        public void Draw(float since, float calm)
+        /// <param name="lower">How far the word stands from where it was made.</param>
+        public void Draw(float since, float calm, float lower)
         {
+            _heart.Y = lower;
+            for (var i = 0; i < Count; i++) _rays[i].Y = lower;
+            for (var i = 0; i < RingCount; i++) _rings[i].Y = lower;
             var age = since - Begins;
             var isOn = since >= 0 && age >= 0 && age < Seconds;
             var strong = Math.Min(Soft(age / Grows), Soft((Seconds - age) / Goes));

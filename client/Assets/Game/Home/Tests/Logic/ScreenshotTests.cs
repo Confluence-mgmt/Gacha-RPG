@@ -135,11 +135,16 @@ namespace Game.Home.Tests
                 using var menu = new PaperMenu(glass, Everything().Append(new MenuPlace("World", _ => { }) { Missions = new[] { "stage_won" } }).ToArray());
                 menu.Player.Missions.Clear();
                 foreach (var m in PaperMenu.Config.Daily!.Missions.OrderBy(m => m.Id.StartsWith("first") ? 1 : 0))
-                    menu.Player.Missions.Add(new Contracts.MissionInfo { Id = m.Id, Goal = m.Goal ?? 1, Done = Math.Max(1, (m.Goal ?? 1) / 2), State = m.Goal > 1 ? Contracts.MissionProgress.Open : Contracts.MissionProgress.Ready, Rewards = m.Rewards.Select(r => new Contracts.ItemCount { Item = r.Id!, Count = r.Count }).ToArray() });
+                    menu.Player.Missions.Add(new Contracts.MissionInfo { Id = m.Id, Repeat = m.Period is { } every ? (Contracts.MissionRepeat)Enum.Parse(typeof(Contracts.MissionRepeat), every.ToString()) : default, Goal = m.Goal ?? 1, Done = Math.Max(1, (m.Goal ?? 1) / 2), State = m.Goal > 1 ? Contracts.MissionProgress.Open : Contracts.MissionProgress.Ready, Rewards = m.Rewards.Select(r => new Contracts.ItemCount { Item = r.Id!, Count = r.Count }).ToArray() });
                 menu.Start();
                 menu.Tap("Missions");
                 menu.Pass(1000);
                 menu.WritePieces("Missions-real", name);
+                menu.Tap("Back");
+                menu.Pass(1000);
+                menu.Tap("Starter");
+                menu.Pass(1000);
+                menu.WritePieces("Starter-real", name);
             }
             // Each of the ten: no button may lie over a face, a boot or a weapon.
             foreach (var (name, glass) in PaperMenu.Glasses)
