@@ -388,6 +388,13 @@ class Play(unittest.TestCase):
         left = self.cut(8)
         with open(left / "finds.txt", "ab") as book: book.write("Home: Glück".encode()[:-3])
         self.assertIn("Home: a cut word", self.rescue(left))
+        # Killed while it wrote its report: nothing is in it, or nobody ever gave it its name.
+        for name in ("report.txt", "report.txt.half"):
+            with self.subTest(name):
+                (left / "report.txt").unlink(); (left / name).write_text("")
+                self.assertIn("CUT OFF", self.rescue(left))
+        with unittest.mock.patch.object(play.os, "replace", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt): self.rescue(left)
+        self.assertIn("CUT OFF", (left / "report.txt").read_text(), "the one before stays whole until the new one is")
         for half in ("", '{"size": "108x1', "[]", '{"size": "108x192"}'):
             with self.subTest(half):
                 (left / "run.json").write_text(half)

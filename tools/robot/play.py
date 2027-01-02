@@ -145,8 +145,8 @@ def rescue(out):
 
 def rescued(out, run):
     """The report of rescue(), once the folder is ours."""
-    before = (out / "report.txt").read_text(encoding="utf-8", errors="replace") if (out / "report.txt").exists() else CUT
-    if CUT not in before: raise machines.Broken(f"the run in {out} came to its end, and its report stays as it is")
+    before = (out / "report.txt").read_text(encoding="utf-8", errors="replace") if (out / "report.txt").exists() else ""
+    if before.strip() and CUT not in before: raise machines.Broken(f"the run in {out} came to its end, and its report stays as it is")
     file, shown, why, long = None, [], [f"{CUT}: this run never came to its end, so only what stands here was looked at"], 0
     try:
         if (out / "silent.mp4").is_file(): films.join(out, run["hello"])
@@ -170,7 +170,9 @@ def report(out, size, script, hand, why, began, player=None, hello=None, shown=(
              *([f"{player.ms / 1000:.1f} s of the game{'' if began is None else f' in {time.monotonic() - began:.0f} s'}, drawn by {hello.get('device')}"] if player else []), *shown, *(["Film: film.mp4"] if film else []),
              "Pictures: pictures/, each tap: taps.txt, the app's log: app.log", "",
              f"Faults in the log: {len(faults)}", *("  " + fault[:300] for fault in faults[:40]), "", f"What the kit tells of the pages: {len(finds)}", *("  " + find for find in finds)]
-    (out / "report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    half = out / "report.txt.half"  # it gets its name when it is whole: a report that is there is one that was finished
+    half.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.replace(half, out / "report.txt")
     print("\n".join(lines[:12]) + f"\nrobot: {out}/report.txt", flush=True)
     return not why
 
