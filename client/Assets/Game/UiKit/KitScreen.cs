@@ -115,7 +115,7 @@ namespace Game.UiKit
         internal void Release(string id) => _live.LetGo(id, true);
 
         /// <summary>LiveScreen says what it is.</summary>
-        public System.Func<string, bool, bool>? MayPress { set => _live.MayPress = value; }
+        public System.Func<string, Touching, bool>? MayPress { set => _live.MayPress = value; }
 
         public bool Ready => _live.Built;
 

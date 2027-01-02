@@ -23,6 +23,9 @@ namespace Game.Menu
 
         private float _now, _tapped = float.NegativeInfinity, _counted = float.NegativeInfinity, _uncovered = float.NegativeInfinity;
 
+        /// <summary>The finger that came down last was heard.</summary>
+        private bool _isWork;
+
         public float Now => _now;
 
         public void Tick(float milliseconds) => _now += milliseconds;
@@ -30,11 +33,16 @@ namespace Game.Menu
         /// <summary>A window has gone, and what lay under it can be tapped again.</summary>
         public void Uncovered() => _uncovered = _now;
 
-        /// <summary>A finger came down on a button, whether it counts or not: who hammers on goes on being in a hurry.</summary>
-        public void Tapped(bool counts)
+        /// <summary>
+        /// A finger came down on a button, or lifted from it, whether it counts or not: who hammers on goes on being in a hurry. A button does what it does when the finger lifts, so what comes because of it comes
+        /// then, however long it was pressed.
+        /// </summary>
+        /// <param name="counts">This button takes a finger now.</param>
+        public void Tapped(Touching what, bool counts)
         {
             _tapped = _now;
-            if (counts) _counted = _now;
+            if (what == Touching.Down) _isWork = counts;
+            if (_isWork && counts) _counted = _now;
         }
 
         /// <param name="came">When this button came to stand there.</param>

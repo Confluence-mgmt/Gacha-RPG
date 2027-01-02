@@ -179,18 +179,19 @@ namespace Game.UiKit
 
         private Piece? Touched(string id) => _drawn[id].FirstOrDefault(p => p.Hit != null);
 
-        /// <summary>Whoever shows this screen may know better: false, and the finger that comes down here has pressed nothing. The second word is false when nobody presses and a test only asks. Null: every one counts.</summary>
-        public Func<string, bool, bool>? MayPress { get; set; }
+        /// <summary>Whoever shows this screen may know better: false, and the finger that comes down here has pressed nothing. It also hears when a finger lifts, whether that was a tap or not. Null: every one counts.</summary>
+        public Func<string, Touching, bool>? MayPress { get; set; }
 
         public bool Press(string id)
         {
-            if (MayPress?.Invoke(id, true) == false) return false;
+            if (MayPress?.Invoke(id, Touching.Down) == false) return false;
             _pressed[id] = _elements[id];
             return _stage.Press(id, _now);
         }
 
         public void LetGo(string id, bool inside)
         {
+            MayPress?.Invoke(id, Touching.Up);
             if (!_stage.Release(id, _now, inside)) return;
             var e = _elements[id];
             if (_pressed.TryGetValue(id, out var pressed) && !ReferenceEquals(pressed, e) && !pressed.SaysTheSame(e))
@@ -244,7 +245,7 @@ namespace Game.UiKit
             foreach (var id in Composer.Order(_layout.Elements).Select(e => e.Id))
             {
                 var e = _elements[id];
-                if (!Parts.Answers(e) || MayPress?.Invoke(id, false) == false) continue;
+                if (!Parts.Answers(e) || MayPress?.Invoke(id, Touching.None) == false) continue;
                 var at = Touched(id)?.Hit ?? _placing.Rect(e);
                 if (e.At == Placing.List)
                 {

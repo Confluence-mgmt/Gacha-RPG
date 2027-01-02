@@ -160,13 +160,24 @@ namespace Game.Menu.Tests
         public bool Tap(string id)
         {
             // Whoever taps here has looked first. Hurry is the one who has not.
-            for (var waited = 0f; waited < 1000 && Over(id)?.Live.MayPress?.Invoke(id, false) == false; waited += Picture) Pass(Picture);
+            for (var waited = 0f; waited < 1000 && Over(id)?.Live is { IsClosing: false } live && live.MayPress?.Invoke(id, Touching.None) == false; waited += Picture) Pass(Picture);
             return Hurry(id);
         }
 
         /// <summary>A finger that comes down now, whatever has just come to lie there (Haste). False: it has pressed nothing.</summary>
         public bool Hurry(string id)
         {
+            if (LastsMs > 0)
+            {
+                var counts = Over(id)?.Live.MayPress?.Invoke(id, Touching.None) != false;
+                if (!Down(id)) return false;
+                var held = Over(id);
+                var (place, layout, part) = (held?.Paint.Places.TryGetValue(id, out var box) == true ? box : default, held?.Layout.Name ?? "", held?.Live.Part(id));
+                Pass(LastsMs);
+                if (Twice != null && counts && part != null) _watched = (place, layout, part, Time);
+                Lift();
+                return counts;
+            }
             var screen = Over(id);
             if (screen == null || !screen.Live.Press(id)) return false;
             if (Twice != null && screen.Paint.Places.TryGetValue(id, out var at)) _watched = (at, screen.Layout.Name, screen.Live.Part(id), Time);
@@ -177,6 +188,9 @@ namespace Game.Menu.Tests
         /// <summary>After each tap, for as long as a second one of a quick finger can follow: what it would press there that the first did not mean, and no rule keeps it from.</summary>
         public static Action<string>? Twice { get; set; }
         private (Box At, string Page, Element Was, float Time)? _watched;
+
+        /// <summary>So long each tap presses. 0: no time at all, as most tests have it.</summary>
+        public static float LastsMs { get; set; }
 
         private void Watch()
         {
@@ -193,7 +207,7 @@ namespace Game.Menu.Tests
                     var e = s.Live.Part(id);
                     if (!Parts.Answers(e) || e.Id == "Shade") return;
                     var same = s.Layout.Name == w.Page && id == w.Was.Id && e.Means == w.Was.Means && (e.Text == w.Was.Text || e.Means != null);
-                    if (!same && id != MenuFrame.Back && s.Live.MayPress?.Invoke(id, false) != false) Twice!($"{w.Page}/{w.Was.Id}'{w.Was.Text}' => {s.Layout.Name}/{id}'{e.Text}' after {Time - w.Time:0}");
+                    if (!same && id != MenuFrame.Back && s.Live.MayPress?.Invoke(id, Touching.None) != false) Twice!($"{w.Page}/{w.Was.Id}'{w.Was.Text}' => {s.Layout.Name}/{id}'{e.Text}' after {Time - w.Time:0}");
                     return;
                 }
         }
@@ -444,7 +458,7 @@ namespace Game.Menu.Tests
                 else Live.Now += milliseconds;
             }
 
-            public Func<string, bool, bool>? MayPress { set => Live.MayPress = value; }
+            public Func<string, Touching, bool>? MayPress { set => Live.MayPress = value; }
             public void Change(string id, Action<Element> change) => Live.Change(id, change);
             public void Roll(string id, long from, long to) => Live.Roll(id, from, to);
             public void HandTo(IMenuScreen next)
