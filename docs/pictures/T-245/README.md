@@ -37,3 +37,18 @@ Share of points darker than 40 (goal: under 45 %) and mean brightness (goal: ove
 | Limit break | 63 / 59 / 64 %, 51 / 56 / 50 | 65 / 59 / 64 %, 50 / 56 / 50 |
 
 What keeps the rest dark is the panel of the kit (brightness 26) and, for an ascended hero, the dark red stage.
+
+## Enhancing as a small feast
+
+`feast.mp4` (4 s, at the speed of the game, small phone; left a limit break with five copies, right a hero who goes up four levels), `feast.jpg` (the same in eight pictures) and `feast-glasses.jpg` (tall phone and tablet).
+
+One story in 2.4 s. The material itself flies from its place to his feet (no trail crosses a face, on no glass), each with a star and a trail of its color. He takes it: a light and a ring in the color of his element, behind him, and a jump. The word stands over his
+head, and with it the bar gets full once for each level and every number counts up with what it wins in green. The gains of the values stay until the next tap; level and bar say after a second what the same again would bring, for
+the same books or stones lie ready again, and a copy never does. Only a tap after half a second of rest pays for them, so quick tapping pays once. A limit break and a step of the rank are a size larger, with rays behind him. A tap ends it. Less movement or fewer flashes: nothing flies, flashes or jumps, the
+word stands and the values count, 1.5 s.
+
+Two rounds of blind judges, before (main `22ecbbc0`) and after in changed order. The second: enhancing "clearly" (6 against 3.5), the limit break "very clearly" (6.5 against 2.5). From it came smaller stars, a lower end of the
+flight and the equipment limit that changes with the word: a third look preferred them (7 against 6, "clearly", and 7 against 6.5, "slightly"). After the review the flight ends lower still, and "breaks to go" waits for the bar; that is
+not judged. It does not reach our best pages (about 8): the figure is small and of pixels beside their paintings, and the flames are flat.
+
+The banner of the forge (`Art/Banners`, `banner_tools`): the key had taken a piece out of the fire, and its left half was black. A blind judge: 7 against 3, "very clear".

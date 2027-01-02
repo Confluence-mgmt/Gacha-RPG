@@ -368,6 +368,8 @@ namespace Game.SummonScreens
                 if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, (Plays ? 1276 : Bottom) - Top }); // it ends over the four buttons, on a small phone too. They take the page along themselves
             });
 
+            yield return Make.Part(slot + "Edge", "art", "top", (moves == null ? -(Wide - 1080) / 2 : 3000) + aside, Top, Wide, 64, e => (e.Art, e.Tint, e.Turn) = ("stage_fade", "night", 180));
+
             // The words stand at the very foot of the poster, so that all the rest is for the portal: it is the heart of this page.
             var poster = page is PosterPage;
             var promises = poster ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
@@ -436,9 +438,9 @@ namespace Game.SummonScreens
 
             // The words at the foot of the poster, as the reference has them: what is sure, and when.
             var lines = there ? promises : Array.Empty<string>();
-            // It rises softly out of the page, so nothing cuts him.
-            yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1090, Wide, Bottom - 1090, e => e.Art = "ground_fade");
-            yield return Make.Part(slot + "Band/Words", "art", "bottom", (poster ? 40 : 3000) + aside, wordsAt, 1000, 84 + 48 * Math.Max(1, lines.Length) + 14, e => (e.Art, e.Tint) = ("band", "shade"));
+            // It rises softly out of the dark of the page, so nothing cuts him, and the words stand where it is dark. The values have only the end of the picture to hide.
+            var fades = (poster ? 1.7f : .6f) * (Bottom - wordsAt);
+            yield return Make.Part(slot + "Band", "art", "bottom", (moves == null ? -(Wide - 1080) / 2 : 3000) + aside, Bottom - fades, Wide, fades, e => (e.Art, e.Tint) = ("stage_fade", "night"));
             yield return Make.Text(slot + "Title", "bottom", 40 + aside, wordsAt + 10, 1000, 72, poster && there ? Say.Banner(Desk, _info) : null, "title", "center");
             for (var i = 0; i < 4; i++)
                 yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, wordsAt + 84 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, "label", "center");

@@ -149,7 +149,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         _comfort = new(In("comfort.json"), Report);
         OptionsPage.Settings = () => _comfort;
         HomePage.Still = MenuDesk.Still = Units.GrowPage.Still = Units.TeamLife.Still = TownPage.Still = SessionPage.Still = RevealPopUp.Still = () => _comfort.ReducedShake;
-        RevealPopUp.Calm = () => _comfort.ReducedFlashes;
+        RevealPopUp.Calm = Units.GrowPage.Calm = () => _comfort.ReducedFlashes;
         LicencesPage.Read = Resource;
         SupportPage.Copy = RoomPlaces.Copy = text => Clipboard = text;
         RoomPlaces.Paste = () => Clipboard;

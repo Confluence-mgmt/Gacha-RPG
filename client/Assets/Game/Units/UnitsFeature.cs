@@ -13,6 +13,7 @@ namespace Game.Units
             foreach (var place in UnitPlaces.All()) MenuPlaces.Add(place);
             Typing.Start = Keys.Open;
             TeamStrip.Read(Resources.Load<TextAsset>(TeamStrip.Figures).text);
+            GrowPage.Calm = () => GameComfort.Settings.ReducedFlashes;
             GrowPage.Still = TeamLife.Still = () => GameComfort.Settings.ReducedShake;
         }
     }

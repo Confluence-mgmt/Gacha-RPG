@@ -46,6 +46,7 @@ namespace Game.Units
             }
         }
 
+        protected override bool IsGreat => true;
         public override string? Title => Desk.Words.Text(TextIds.Evolve);
         protected override string Does => Desk.Words.Text(Next == null ? TextIds.Evolve : TextIds.TierCall + Next.Call.ToString().ToLowerInvariant());
         protected override bool HasStep => Next != null;

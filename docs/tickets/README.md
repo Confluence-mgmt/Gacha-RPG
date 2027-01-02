@@ -250,7 +250,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | merged |
 | T-243 | The game answers at once and never stutters the first time | parallel | none | merged |
 | T-244 | Items look like themselves | serial | none | merged |
-| T-245 | The page of a hero tells who the hero is | serial | T-244, T-265, T-267, T-276 | todo |
+| T-245 | The page of a hero tells who the hero is | serial | T-244, T-265, T-267, T-276 | merged |
 | T-246 | The way to a fight looks like an adventure | serial | none | merged |
 | T-247 | Home and the first sight invite me in | serial | none | merged |
 | T-248 | Other players have a face | serial | T-265, T-272, T-279 | todo |
@@ -277,10 +277,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-270 | The first swipe after the card counts | serial | T-266 | merged |
 | T-271 | The town, and the length of a summon | serial | T-250, T-267 | merged |
 | T-272 | The pages Unity really draws | serial | none | merged |
-| T-273 | The pages are light and full | serial | T-250, T-271, T-276 | in flight |
+| T-273 | The pages are light and full | serial | T-250, T-271, T-276 | merged |
 | T-274 | A win feels like a win | serial | T-223 | in flight |
 | T-275 | No picture too many, and a heavy hit weighs | serial | T-270, T-264 | merged |
 | T-276 | The summon page shows him at once, and small finds of the fourth build | serial | none | in flight |
-| T-277 | A trial of paid sounds | serial | none | review |
+| T-277 | A trial of paid sounds | serial | none | merged |
 | T-278 | No tap on Home is lost | serial | T-250 | in flight |
 | T-279 | Tall phones | serial | T-273, T-245, T-274 | in flight |
