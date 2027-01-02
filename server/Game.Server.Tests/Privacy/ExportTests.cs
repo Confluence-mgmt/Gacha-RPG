@@ -119,23 +119,53 @@ public sealed class ExportTests : IClassFixture<PrivacyServer>
     }
 
     /// <summary>
-    /// Years of play: 200,000 lines in the history of the wallet, 60 MB. The app waits 10 seconds for it (NetTimes.OneTry). Measured with 600,000 on an idle machine: 3.7 seconds.
+    /// The app waits 10 seconds for it (NetTimes.OneTry). Measured on an idle machine with 600,000 lines in the history of the wallet, 176 MB: 3.7 seconds. Here are a twelfth of
+    /// them, so that a busy machine is not red: in those 10 seconds it may be ten times as slow.
     /// </summary>
     [Fact]
     public async Task ALargeAccountIsReadyBeforeTheAppGivesUp()
     {
         using var player = await _privacy.PlayerAsync();
-        await ExecuteAsync(_privacy.Server.Database,
-            """
-            INSERT INTO wallet_ledger (player_id, item, change, balance_after, reason, request_id)
-            SELECT @me, 'item_' || n % 40, 3, n, 'Battles.Finish', gen_random_uuid() FROM generate_series(1, 200000) n
-            """, ("me", player.Id));
+        await PlayedLongAsync(player, 50_000);
         var time = System.Diagnostics.Stopwatch.StartNew();
         var info = await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
         Assert.InRange(time.Elapsed.TotalSeconds, 0, 10);
-        Assert.InRange(info.Bytes, 50_000_000, int.MaxValue);
+        Assert.InRange(info.Bytes, 12_000_000, int.MaxValue);
         Assert.NotEmpty((await player.Privacy.GetExportPart(new() { Id = info.Id, Part = info.Parts - 1 })).Content);
     }
+
+    /// <summary>The work, without a clock: as many questions to the database for a long life as for a new account. One for each line would be too slow for years of play.</summary>
+    [Fact]
+    public async Task ALongLifeAsksTheDatabaseNoMoreOften()
+    {
+        using var old = await _privacy.PlayerAsync();
+        using var young = await _privacy.PlayerAsync();
+        await PlayedLongAsync(old, 2_000);
+        await using var source = NpgsqlDataSource.Create(_privacy.Server.Database);
+        await using var scope = _privacy.Server.Services.CreateAsyncScope();
+        var export = scope.ServiceProvider.GetRequiredService<DataExport>();
+        var (many, few) = (await AskedAsync(old), await AskedAsync(young));
+        Assert.Equal(few.Asked, many.Asked);
+        Assert.InRange(many.Bytes - few.Bytes, 400_000, int.MaxValue);
+
+        async Task<(int Asked, int Bytes)> AskedAsync(PrivacyPlayer player)
+        {
+            var asked = 0;
+            await using var connection = await source.OpenConnectionAsync();
+            var file = await export.MakeAsync(sql =>
+            {
+                asked++;
+                return new(sql, connection) { Parameters = { new("me", player.Id) } };
+            }, player.Id, _privacy.Now, default);
+            return (asked, file.Length);
+        }
+    }
+
+    private Task PlayedLongAsync(PrivacyPlayer player, int lines) => ExecuteAsync(_privacy.Server.Database,
+        $"""
+        INSERT INTO wallet_ledger (player_id, item, change, balance_after, reason, request_id)
+        SELECT @me, 'item_' || n % 40, 3, n, 'Battles.Finish', gen_random_uuid() FROM generate_series(1, {lines}) n
+        """, ("me", player.Id));
 
     /// <summary>
     /// The list of all fights gets a row for each fight of everybody and loses none. Who reads all of it for one player is too late one day, for every player at once. So each

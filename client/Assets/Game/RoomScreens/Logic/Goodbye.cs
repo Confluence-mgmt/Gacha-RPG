@@ -109,14 +109,14 @@ namespace Game.RoomScreens
             var hub = await RoomSession.Connect(_server, this);
             try
             {
-                var answer = await Hubs.InTimeAsync(hub.Join(RoomSession.Way(_config, "", null)));
+                var answer = await hub.AskAsync(line => line.Join(RoomSession.Way(_config, "", null)));
                 if (RoomSession.NotNow(answer)) throw NoAnswer();
                 if (answer.Refused != null) return; // the seat is gone already
                 if (await Task.WhenAny(_room.Task, Pause(AnswersWithinMs)) != _room.Task) throw NoAnswer();
                 var room = await _room.Task;
                 // Without a code: he had just sat down, so it is still the lobby, or a group of the search that begins as soon as he shows up. A fight is another room, perhaps from another phone.
                 if (_code == null ? room.Stage != RoomStage.Lobby && !(room.Stage == RoomStage.Countdown && room.Gathers) : room.Code != _code) return;
-                if (RoomSession.NotNow(await Hubs.InTimeAsync(hub.Leave(new RoomRequest { RequestId = Guid.NewGuid() })))) throw NoAnswer();
+                if (RoomSession.NotNow(await hub.AskAsync(line => line.Leave(new RoomRequest { RequestId = Guid.NewGuid() })))) throw NoAnswer();
             }
             finally { await RoomSession.EndAsync(hub); }
         }

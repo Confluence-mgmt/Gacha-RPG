@@ -32,7 +32,7 @@ public sealed class GoogleStore : IStore, IDisposable
     private static readonly (HttpStatusCode Status, string Reason)[] NoSuchToken =
         [(HttpStatusCode.BadRequest, "invalid"), (HttpStatusCode.NotFound, "purchaseTokenNotFound"), (HttpStatusCode.Gone, "purchaseTokenNoLongerValid")];
 
-    private readonly AndroidPublisherService google;
+    private readonly AndroidPublisherService google, pages;
     private readonly string package;
     private readonly TimeProvider clock;
     private readonly ILogger<GoogleStore> log;
@@ -40,7 +40,10 @@ public sealed class GoogleStore : IStore, IDisposable
     public GoogleStore(IOptions<GoogleSettings> settings, IOptions<PurchasesSettings> purchases, TimeProvider clock, ILogger<GoogleStore> log)
     {
         (package, this.clock, this.log) = (settings.Value.Package, clock, log);
-        google = new(GoogleWay.To(settings.Value, TimeSpan.FromSeconds(purchases.Value.StoreSeconds), AndroidPublisherService.Scope.Androidpublisher));
+        google = Within(purchases.Value.StoreSeconds);
+        pages = Within(purchases.Value.PageSeconds);
+
+        AndroidPublisherService Within(int seconds) => new(GoogleWay.To(settings.Value, TimeSpan.FromSeconds(seconds), AndroidPublisherService.Scope.Androidpublisher));
     }
 
     public PurchaseStore Store => PurchaseStore.Google;
@@ -86,7 +89,7 @@ public sealed class GoogleStore : IStore, IDisposable
     /// <returns>Each with a word of its own, which is the same when it is asked again, and whether it counts for the pause.</returns>
     public async Task<(List<(string Token, string Word, DateTimeOffset At, bool Asked)> Voided, string? Next)> VoidedAsync(DateTimeOffset from, DateTimeOffset to, string? page, CancellationToken cancel)
     {
-        var request = google.Purchases.Voidedpurchases.List(package);
+        var request = pages.Purchases.Voidedpurchases.List(package);
         (request.StartTime, request.EndTime, request.Type, request.Token, request.IncludeQuantityBasedPartialRefund) = (from.ToUnixTimeMilliseconds(), to.ToUnixTimeMilliseconds(), 0, page, true);
         var said = await AskAsync("list", request, cancel);
         var voided = new List<(string, string, DateTimeOffset, bool)>();
@@ -175,7 +178,11 @@ public sealed class GoogleStore : IStore, IDisposable
         }
     }
 
-    public void Dispose() => google.Dispose();
+    public void Dispose()
+    {
+        google.Dispose();
+        pages.Dispose();
+    }
 
     private Task<ProductPurchaseV2> LookAsync(string token, CancellationToken cancel) => AskAsync("look", google.Purchases.Productsv2.Getproductpurchasev2(package, token), cancel);
 

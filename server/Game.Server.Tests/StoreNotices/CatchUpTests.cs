@@ -163,6 +163,29 @@ public sealed class CatchUpTests(PostgresFixture postgres)
         await NoticeShop.HasAsync(buyer, 0, 0);
     }
 
+    /// <summary>
+    /// A page of refunds can take Google longer than a player waits at the shop, and nobody waits for it. Were it cut off like a purchase, a refund whose notice got lost would
+    /// never be found.
+    /// </summary>
+    [Fact]
+    public async Task ASlowPageOfRefundsIsWaitedFor()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres, ("Purchases:StoreSeconds", "1"));
+        using var buyer = await shop.Shop.BuyerAsync();
+        var token = await shop.PayGoogleAsync(buyer);
+        await buyer.DeliverAsync(token, PurchaseStore.Google);
+        shop.Google.Refund(token, shop.Now);
+        shop.Now += TimeSpan.FromHours(2);
+        shop.Google.Before = async (what, _) =>
+        {
+            if (what == "voided") await Task.Delay(2500);
+            return false;
+        };
+        await shop.CatchUp.RunOnceAsync(default);
+        await shop.SettleAsync();
+        await NoticeShop.HasAsync(buyer, 0, 0);
+    }
+
     /// <summary>Google forgets after 30 days. Somebody is called after 7 of them, each hour, and hears what is lost when it is too late.</summary>
     [Fact]
     public async Task WarnsBeforeTheStoreForgets()

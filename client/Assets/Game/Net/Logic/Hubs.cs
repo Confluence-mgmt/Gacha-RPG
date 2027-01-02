@@ -25,15 +25,15 @@ namespace Game.Net
         /// Connects, once. A live connection cannot renew a session that is over, so an ordinary question goes first: that one can.
         /// What comes out as RpcException: ServerFaults. In Unity, called from the main thread, the receiver hears everything there.
         /// </summary>
-        public static async Task<THub> ConnectAsync<THub, TReceiver>(this GameConnection server, TReceiver receiver, CancellationToken stop = default)
-            where THub : IStreamingHub<THub, TReceiver>
+        public static async Task<Live<THub>> ConnectAsync<THub, TReceiver>(this GameConnection server, TReceiver receiver, CancellationToken stop = default)
+            where THub : class, IStreamingHub<THub, TReceiver>
         {
             await server.Service<IPlayerService>().WithCancellationToken(stop).GetState();
             // Not disposed: the connection may still look at it.
             var given = CancellationTokenSource.CreateLinkedTokenSource(stop);
             try
             {
-                return await InTimeAsync(StreamingHubClient.ConnectAsync<THub, TReceiver>(server, receiver, Patience, MagicOnionClients.StreamingHubClientFactoryProvider, given.Token), late => late.DisposeAsync());
+                return Live.Over<THub, TReceiver>(await InTimeAsync(StreamingHubClient.ConnectAsync<THub, TReceiver>(server, receiver, Patience, MagicOnionClients.StreamingHubClientFactoryProvider, given.Token), late => late.DisposeAsync()));
             }
             catch (RpcException e) when (e.StatusCode == StatusCode.DeadlineExceeded)
             {
@@ -46,7 +46,7 @@ namespace Game.Net
         public static Func<TimeSpan, Task> Pause { get; set; } = time => Task.Delay(time);
 
         /// <summary>
-        /// Whatever is asked over a live connection is asked through this. An ordinary call has its time limit from GameConnection, here nobody else gives one: the beats of
+        /// Whatever is asked over a live connection is asked through this: Live.AskAsync. An ordinary call has its time limit from GameConnection, here nobody else gives one: the beats of
         /// Patience only show that the line is alive, and they go on when the server never answers the question. Then this ends like a call without an answer
         /// (ServerFault.NoAnswer), after as long as one try of those. Whether it happened nobody knows: the way back shows it.
         /// </summary>
