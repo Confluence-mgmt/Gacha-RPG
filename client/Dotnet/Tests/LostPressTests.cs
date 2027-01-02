@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Game.Equip;
 using Game.Home;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -12,6 +13,8 @@ using Game.RoomScreens.Tests;
 using Game.ShopScreens.Tests;
 using Game.Town;
 using Game.Town.Tests;
+using Game.Units;
+using Game.Units.Tests;
 using Game.UiKit;
 using Game.UiKit.Tests;
 using NUnit.Framework;
@@ -382,6 +385,55 @@ namespace Game.Client.Tests
             CollectionAssert.IsEmpty(heard);
         }
 
+        /// <summary>The same for a page: what it did before it left does not count twice.</summary>
+        [Test]
+        public void APageThatLeavesHearsNothing([Values(false, true)] bool buildsLater, [Values(0, 1, 5)] int pictures)
+        {
+            List<string> first = new(), second = new();
+            using var menu = new PaperMenu(HomePlaces.All()) { BuildsLater = buildsLater };
+            menu.Start();
+            var page = new Shop(first);
+            menu.Desk.Go(page);
+            menu.Pass(1000);
+            Assert.IsTrue(menu.Down("Card/0"));
+            page.More = true;
+            page.Anew();
+            menu.Desk.Go(new Shop(second));
+            menu.Pass(pictures * One);
+            menu.Lift();
+            menu.Pass(1000);
+            CollectionAssert.IsEmpty(first.Concat(second));
+        }
+
+        /// <summary>On the real page: "Sell" was pressed for one thing, and another is chosen too when the finger lifts.</summary>
+        [Test]
+        public void SellSellsWhatWasReadThere([Values(false, true)] bool isAnother)
+        {
+            using var menu = new PaperMenu(UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            menu.Start();
+            menu.Desk.Go(EquipPlaces.Sell);
+            menu.Pass(1000);
+            var cards = menu.Ids.Where(id => id.StartsWith("Card/", StringComparison.Ordinal) && !id[5..].Contains('/') && menu.Part(id).Tint != "off").ToArray();
+            foreach (var card in cards.TakeWhile(_ => menu.Part(MenuFrame.Main).Tint == "off"))
+            {
+                menu.Tap(card);
+                menu.Pass(500);
+            }
+            var page = menu.Desk.Page!;
+            Assert.IsTrue(menu.Down(MenuFrame.Main));
+            if (isAnother)
+            {
+                var sum = menu.Part("Sum/Count").Text;
+                foreach (var card in cards.Reverse().TakeWhile(_ => menu.Part("Sum/Count").Text == sum)) page.Tapped(card);
+                Assert.AreNotEqual(sum, menu.Part("Sum/Count").Text);
+            }
+            menu.Pass(3 * One);
+            menu.Lift();
+            menu.Pass(500);
+            Assert.AreEqual(isAnother, menu.Desk.PopUp == null);
+        }
+
         private sealed class Window : MenuPopUp
         {
             private readonly List<string> _heard;
@@ -501,7 +553,7 @@ namespace Game.Client.Tests
             CollectionAssert.IsEmpty(nobodys, "what stands at a numbered place has to say whose it is (Element.Means), or a press on it is lost when the page changes");
         }
 
-        private static string Says(Element e) => string.Join("|", e.Part, e.Of?.GetHashCode(), e.Target, e.Means, e.Text, e.Runs ? "" : e.Text2, e.Text3, e.Tag, e.Lives ? "" : e.Art, e.Icon, string.Join(",", e.Icons), e.On, e.Leads, e.Tint == "off");
+        private static string Says(Element e) => string.Join("|", e.Part, e.Target, e.Means, e.Text, e.Runs ? "" : e.Text2, e.Text3, e.Tag, e.Lives ? "" : e.Art, e.Icon, string.Join(",", e.Icons), e.On, e.Leads, e.Tint == "off");
 
         /// <summary>What only Unity compiles: the screen of the kit passes it on, and UI Toolkit sends all that the finger does to the element of the new page.</summary>
         [TestCase("Menu/KitGlass.cs", "public void HandTo(IMenuScreen next) => _screen.HandTo(((KitLayer)next)._screen);")]

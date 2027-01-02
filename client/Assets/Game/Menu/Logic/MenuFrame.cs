@@ -197,11 +197,11 @@ namespace Game.Menu
             return Of(popUp, parts);
         }
 
-        /// <summary>Each part knows whose it is: a finger that is down on it is not handed to another page, and not to the next hero.</summary>
+        /// <summary>Each part knows what its page is about: a finger that is down on it is not handed to the next hero.</summary>
         private static ScreenLayout Of(MenuPage page, List<Element> parts)
         {
             var target = page.Target;
-            foreach (var e in parts) (e.Of, e.Target) = (page, target);
+            foreach (var e in parts) e.Target = target;
             return new ScreenLayout(page.GetType().Name, parts);
         }
 

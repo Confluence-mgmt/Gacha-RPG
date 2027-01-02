@@ -135,7 +135,7 @@ namespace Game.Menu
         public void Change(Element part)
         {
             if (Leaving || !_parts.TryGetValue(part.Id, out var now)) return;
-            (part.Of, part.Target) = (now.Of, now.Target);
+            part.Target = now.Target;
             if (!Same(part, now)) Alter(part);
         }
 
