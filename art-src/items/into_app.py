@@ -1,5 +1,5 @@
 """Every picture of the app that is made out of the painted items (T-261). No model: cut by cut.py, colored, and badge, crown or sign laid on by code. A sheet that is not bought yet is left out, and its signs stay as they are.
-usage: app.py [folder]        writes into the app, or into a folder to look at first. Needs Git LFS, opencv, numpy and pillow: run it with the python of tools/art/post/run.sh"""
+usage: into_app.py [folder]        writes into the app, or into a folder to look at first. Needs Git LFS, opencv, numpy and pillow: run it with the python of tools/art/post/run.sh"""
 import json, sys
 from pathlib import Path
 
@@ -101,12 +101,18 @@ def button(one):
     x = np.arange(wide)[None]; corner = np.minimum(x, wide - 1 - x) + (high - 1 - y) < 20; a[corner] = 0; return Image.fromarray(a.clip(0, 255).round().astype("u1"), "RGBA")
 
 
+def painted():
+    """{thing: its picture} off every sheet that has passed."""
+    said = json.loads((ROOT / "art-src/items/words.json").read_text())["things"]; things = {}
+    for name, tried in SHEETS.items(): things.update(sheet(np.asarray(Image.open(ROOT / f"art-src/units/items/still/{name}/{tried}/generated.png").convert("RGB")).astype("f8"), list(said[name]))[1])
+    return things
+
+
 def made():
     """{file: picture} of all that the passed sheets give."""
-    said = json.loads((ROOT / "art-src/items/words.json").read_text())["things"]; things, kit, out = {}, tools(), {}
     import os
     here = os.getcwd(); os.chdir(ROOT)  # things.py looks for its signs from there
-    for name, tried in SHEETS.items(): things.update(sheet(np.asarray(Image.open(ROOT / f"art-src/units/items/still/{name}/{tried}/generated.png").convert("RGB")).astype("f8"), list(said[name]))[1])
+    things, kit, out = painted(), tools(), {}
     for thing, one in things.items():
         if thing in WORN: out[ITEMS / f"item_{WORN[thing]}.png"] = fitted(one, ITEM, 218); out[ITEMS / f"item_{WORN[thing]}_cut.png"] = button(one)
         elif thing in PLAIN: out[SIGNS / f"icon_{PLAIN[thing]}.png"] = fitted(one, SIZE, 184)

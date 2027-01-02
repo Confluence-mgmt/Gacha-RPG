@@ -12,7 +12,8 @@ tools/art/post/run.sh grid <large picture> --out <new folder>/still.png     read
 tools/art/post/run.sh compare --way "A=<pack>" --way "B=<pack>" --action skill --out <folder>     several ways beside each other
 tools/art/post/run.sh motion u01 --out <folder> [--parts <home of tools/motion>]                  the score sheets for the app, and their pictures
 tools/art/post/run.sh --cutouts [--write | --looked <name>]             nothing looks cut out and glued on (below)
-tools/art/post/run.sh --test                                            the tests
+tools/art/post/run.sh --test                                            the tests: every test_*.py in tests/, found by itself (every.py)
+tools/art/post/run.sh --test-pictures                                   those in tests/pictures/, which look at real pictures: git lfs pull first
 ```
 
 | Exit | Means | What to do |
