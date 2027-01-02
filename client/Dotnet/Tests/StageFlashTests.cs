@@ -21,6 +21,37 @@ namespace Game.Client.Tests
         private const float Picture = 1f / 60;
         private static readonly PaintedBook Book = PaintedStage.Book;
 
+        /// <summary>
+        /// Why a few rounds of taps are enough below: each tap sets up the same new stage, which knows nothing but how long the last light is ago. So twenty rounds are played, more than a minute, and each of them is the
+        /// second one again, picture for picture. Light that adds up, or a pause that gets shorter with each tap, is seen here.
+        /// </summary>
+        [Test]
+        public void EachRoundOfTapsIsTheSame([ValueSource(typeof(StageFightTests), nameof(StageFightTests.WithSheets))] string unit)
+        {
+            const int apart = 48; // pictures from one tap to the next, .8 s: some taps find it still dark, and some begin
+            var (stage, eye) = (StageFightTests.Of(unit), new PaintedEye(Book));
+            var films = new System.Collections.Generic.List<(float Light, float Cover, float Dark)[]>();
+            for (var round = 0; round < 20; round++)
+            {
+                var film = new System.Collections.Generic.List<(float, float, float)>();
+                foreach (var move in Moves)
+                {
+                    Assert.IsTrue(stage.Play(move, atOnce: true));
+                    for (var i = 0; i < apart; i++)
+                    {
+                        stage.Advance(Picture);
+                        eye.Look(stage.Effects.Under, stage.Effects.Over, stage.Layout, stage.Fight.Gate.View);
+                        film.Add((eye.Light.Sum(), eye.Cover.Sum(), stage.Show.Field.Sum(p => p.Alpha)));
+                    }
+                }
+                films.Add(film.ToArray());
+            }
+            stage.Stop();
+            Assert.That(films[1].Max(f => f.Light), Is.GreaterThan(1), "there was light to look at");
+            for (var round = 2; round < films.Count; round++)
+                for (var i = 0; i < films[1].Length; i++) Assert.AreEqual(films[1][i], films[round][i], $"round {round + 1}, picture {i}");
+        }
+
         /// <param name="seconds">From one tap to the next.</param>
         [Test]
         public void HoweverFastAFingerTaps([ValueSource(typeof(StageFightTests), nameof(StageFightTests.WithSheets))] string unit,

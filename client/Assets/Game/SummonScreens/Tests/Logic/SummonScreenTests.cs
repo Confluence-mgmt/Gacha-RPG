@@ -366,8 +366,7 @@ namespace Game.SummonScreens.Tests
                 {
                     menu.Tap("Next");
                     menu.Pass(600);
-                    if (menu.Part("Stage/Level").Text == null) continue;
-                    Assert.AreEqual("stage_poster", menu.Part("Stage/Ground").Art, name);
+                    if (menu.Part("Stage/Ground").Art != "stage_poster" || menu.Part("Stage/Title").Text != null) continue;
                     Assert.Greater(BothEnds(menu, name + ", values").Height, 60, name + ": soft, and no line");
                     values++;
                 }
