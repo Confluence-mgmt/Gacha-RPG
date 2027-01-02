@@ -68,7 +68,7 @@ namespace Game.Client.Tests
                         menu.Pass(One);
                         if (news > 0) changed++;
                         presses++;
-                        CollectionAssert.AreEqual(new[] { each == "Banner" ? "Offer" : each }, heard, $"{button}, pressed for {pictures} pictures until {menu.Time:0}, {news} new screens meanwhile");
+                        CollectionAssert.AreEqual(new[] { each == "Banner" ? "Offer" : each }, heard, $"{button}, pressed for {pictures} pictures, lifted at {menu.Time:0}, {news} new screens meanwhile");
                     }
             TestContext.Out.WriteLine($"{presses} presses of {buttons.Length} buttons, in {changed} of them the page was opened anew, {under} of the banner below");
             Assert.Greater(changed, presses / 10, "or it proves nothing");

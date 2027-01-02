@@ -149,7 +149,7 @@ namespace Game.Home.Tests
 
         private static void Send<T>(VisualElement menu, Vector2 at, EventType what) where T : PointerEventBase<T>, new()
         {
-            using var e = PointerEventBase<T>.GetPooled(new Event { type = what, mousePosition = at, button = 0, clickCount = 1 });
+            using var e = PointerEventBase<T>.GetPooled(new UnityEngine.Event { type = what, mousePosition = at, button = 0, clickCount = 1 });
             menu.panel.visualTree.SendEvent(e);
         }
 
