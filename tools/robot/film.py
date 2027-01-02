@@ -9,6 +9,7 @@ from pathlib import Path
 EARLY, LATE = 0.045, 0.080
 BEEP = 1000  # Hz, RobotRunner.cs
 LISTEN = 8000  # samples a second are enough to hear it
+PIECE = 2  # seconds: the pictures are written in whole pieces, so a run that is cut off loses no more than the last ones, and every piece before can be read
 
 
 class NoFilm(Exception): pass
@@ -20,6 +21,19 @@ def run(*command, **more):
     return done
 
 
+def join(folder, hello):
+    """Puts pictures and sound together. Returns the file."""
+    sound = ["-f", "f32le", "-ar", str(hello["rate"]), "-ac", str(hello["channels"]), "-i", folder / "sound.raw"]
+    run("ffmpeg", "-y", "-loglevel", "error", "-i", folder / "silent.mp4", *sound, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", folder / "film.mp4")
+    (folder / "silent.mp4").unlink(); (folder / "sound.raw").unlink()
+    return folder / "film.mp4"
+
+
+def length(film):
+    """Of its pictures, in seconds."""
+    return float(run("ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=duration", "-of", "csv=p=0", film).stdout)
+
+
 class Film:
     """Takes what comes through the two lines of the app until they close."""
     def __init__(self, folder, hello, pictures, sounds):
@@ -27,7 +41,8 @@ class Film:
         self.count, self.bytes, self.fault = 0, 0, None
         size = hello["width"] * hello["height"] * 3
         command = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{hello['width']}x{hello['height']}", "-r", f"{hello['pictures']:g}", "-i", "-",
-                   "-vf", "vflip,pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", str(self.folder / "silent.mp4")]
+                   "-vf", "vflip,pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                   "-g", str(round(hello["pictures"] * PIECE)), "-movflags", "+frag_keyframe+empty_moov+default_base_moof", "-flush_packets", "1", str(self.folder / "silent.mp4")]
         self.encoder = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
         self.threads = [threading.Thread(target=self.take, args=(what, line, size), daemon=True) for what, line in (("pictures", pictures), ("sound", sounds))]
         for thread in self.threads: thread.start()
@@ -53,10 +68,7 @@ class Film:
         said = self.encoder.stderr.read().decode(errors="replace").strip()
         self.encoder.stderr.close()
         if self.encoder.wait(600) or not self.count: raise NoFilm(f"ffmpeg made no film of {self.count} pictures. {said[-400:]}")
-        sound = ["-f", "f32le", "-ar", str(self.hello["rate"]), "-ac", str(self.hello["channels"]), "-i", self.folder / "sound.raw"]
-        run("ffmpeg", "-y", "-loglevel", "error", "-i", self.folder / "silent.mp4", *sound, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", self.folder / "film.mp4")
-        (self.folder / "silent.mp4").unlink(); (self.folder / "sound.raw").unlink()
-        return self.folder / "film.mp4"
+        return join(self.folder, self.hello)
 
     def lengths(self):
         """(seconds of pictures, seconds of sound) that the app gave."""
@@ -95,7 +107,7 @@ ENOUGH = 5  # seconds between the claps, or the film is too short to say anythin
 
 
 def heard(film, begin, end):
-    """(half seconds in which one hears something, all half seconds) of the game itself, between the two claps."""
+    """(half seconds in which one hears something, all half seconds) of the game itself, between these two seconds."""
     data = run("ffmpeg", "-loglevel", "error", "-ss", f"{begin:.3f}", "-t", f"{end - begin:.3f}", "-i", film, "-vn", "-ac", "1", "-ar", str(LISTEN), "-f", "f32le", "-").stdout
     sound, half = array.array("f", data[:len(data) // 4 * 4]), LISTEN // 2
     parts = [sound[at:at + half] for at in range(0, len(sound) - half + 1, half)]
@@ -103,11 +115,12 @@ def heard(film, begin, end):
 
 
 def proof(film, lengths, claps=2):
-    """(faults, what was measured) of a finished film."""
+    """(faults, what was measured) of a finished film. Of one that was cut off there are no lengths, and only the first clap."""
     faults, said = [], []
-    pictures, sound = lengths
-    said.append(f"{pictures:.2f} s of pictures, {sound:.2f} s of sound")
-    if abs(pictures - sound) > 0.05: faults.append(f"{pictures:.3f} s of pictures have {sound:.3f} s of sound")
+    if lengths:
+        pictures, sound = lengths
+        said.append(f"{pictures:.2f} s of pictures, {sound:.2f} s of sound")
+        if abs(pictures - sound) > 0.05: faults.append(f"{pictures:.3f} s of pictures have {sound:.3f} s of sound")
     seen = whites(film)
     if len(seen) < claps: faults.append(f"{len(seen)} white pictures of the clap are in the film, and not {claps}")
     for at in ([seen[0], seen[-1]] if len(seen) > 1 else seen):
@@ -116,8 +129,9 @@ def proof(film, lengths, claps=2):
         said.append(f"clap at {at:.2f} s: the sound comes {(beeps - at) * 1000:+.0f} ms after the picture")
         if not -EARLY <= beeps - at <= LATE: faults.append(said[-1])
     # The beep is ours. What counts is whether the game makes a sound.
-    if len(seen) > 1 and seen[-1] - seen[0] >= ENOUGH:
-        loud, all_parts = heard(film, seen[0] + 0.3, seen[-1] - 0.1)
+    end = seen[-1] - 0.1 if len(seen) > 1 else length(film) if seen and claps == 1 else 0
+    if seen and end - seen[0] >= ENOUGH:
+        loud, all_parts = heard(film, seen[0] + 0.3, end)
         said.append(f"the game itself is heard in {loud / 2:g} of {all_parts / 2:g} s")
         if not loud: faults.append("the game is silent: nothing is heard but our own beep")
     return faults, said

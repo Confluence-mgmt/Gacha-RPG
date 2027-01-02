@@ -266,7 +266,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-258 | An Arts answers at once and owns the glass | serial | T-217, T-221 | merged |
 | T-259 | Every hero really moves | serial | T-258 | merged |
 | T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | merged |
-| T-263 | Kaeda has three paintings of her own | serial | T-171, T-217, T-265 | in flight |
+| T-263 | Kaeda has three paintings of her own | serial | T-171, T-217, T-265 | merged |
 | T-264 | An Arts looks finished | serial | T-258, T-259, T-269 | in flight |
 | T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | merged |
 | T-266 | The first ten minutes without what a player trips over | serial | T-254, T-265 | merged |
@@ -279,3 +279,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-274 | A win feels like a win | serial | T-223 | review |
 | T-275 | No picture too many, and a heavy hit weighs | serial | T-270, T-264 | merged |
 | T-276 | The summon page shows him at once, and small finds of the fourth build | serial | none | in flight |
+| T-278 | No tap on Home is lost | serial | T-250 | in flight |
