@@ -11,6 +11,8 @@ ran '^Ran [1-9][0-9]* tests? in' bash tools/art/post/run.sh --test & post=$!
 ran '^Ran [1-9][0-9]* tests? in' bash tools/motion/run.sh --test & motion=$!
 # T-171: the poses of the mannequin by numbers. Its one test that draws needs Blender and says loudly that it is left out.
 ran '^Ran [1-9][0-9]* tests? in' bash tools/art/mannequin/run.sh --test & mannequin=$!
+# T-277: the tool that buys sounds, with a pretend seller.
+ran '^Ran [1-9][0-9]* tests? in' env -u FAL_KEY -u FAL_BILLING_KEY bash tools/sounds/trial/run.sh --test & sounds=$!
 code=0
-for one in $jobs $post $motion $mannequin; do wait "$one" || code=1; done
+for one in $jobs $post $motion $mannequin $sounds; do wait "$one" || code=1; done
 exit $code

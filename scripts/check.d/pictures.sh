@@ -5,9 +5,9 @@
 # Ends well only when each of them is really here.
 set -euo pipefail
 list=(
-  'client/Assets/Art/UiKit/Resources/**'   # 43 MB: KitTests, GalleryTests, PaintedTests, TeamStripTests
+  'client/Assets/Art/UiKit/Resources/**'   # 43 MB: KitTests, GalleryTests, PaintedTests, TeamStripTests, FilledPagesTests
   'client/Assets/Art/Banners/Resources/**' # 49 MB: BannerArtTests
-  'client/Assets/Art/Heroes/Resources/**'  # 28 MB: HeroArtTests, HeroRoomTests
+  'client/Assets/Art/Heroes/Resources/**'  # 28 MB: HeroArtTests, HeroRoomTests, FilledPagesTests
   'client/Assets/Art/Effects/Resources/**' # 12 MB: StagePictures, BorderTests
   'client/Assets/Art/Places/Resources/**'  # 8 MB: StagePictures
   'client/Assets/Art/Enemies/Resources/**' # 1 MB: StagePictures, WholeTests

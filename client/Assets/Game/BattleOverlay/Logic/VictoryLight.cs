@@ -13,7 +13,7 @@ namespace Game.BattleOverlay
         public const int Count = 8, RingCount = 2;
         public const float Begins = .42f, Seconds = 1.2f;
 
-        private const float Grows = .34f, Goes = .4f, Turns = 11, Wide = 190, Strongest = .8f, RingSeconds = .62f, RingApart = .2f, RingLarge = 1060;
+        private const float Grows = .34f, Goes = .4f, Turns = 11, Wide = 190, Strongest = .8f, RingSeconds = .62f, RingApart = .2f, RingLarge = 1300;
 
         private readonly Group[] _rays = new Group[Count], _rings = new Group[RingCount];
         private readonly Group _heart;
@@ -24,13 +24,13 @@ namespace Game.BattleOverlay
             var around = new Box(word.MiddleX - 1, word.MiddleY - 1, 2, 2);
             for (var i = 0; i < Count; i++)
             {
-                var high = i % 2 == 0 ? 860 : 640;
+                var high = i % 2 == 0 ? 1100 : 820;
                 _rays[i] = sheet.Add("Victory/Ray " + (i + 1), around);
                 _rays[i].Picture("", new Box(word.MiddleX - Wide / 2, word.MiddleY - high, Wide, high), "victory_ray", i % 2 == 0 ? "main" : "skill");
                 _rays[i].On = false;
             }
             // Where they come from: a soft gold light behind the word.
-            _heart = sheet.Add("Victory/Heart", new Box(word.MiddleX - 430, word.MiddleY - 210, 860, 420));
+            _heart = sheet.Add("Victory/Heart", new Box(word.MiddleX - 620, word.MiddleY - 260, 1240, 520));
             _heart.Picture("", _heart.Box, "gauge_light", "skill");
             _heart.On = false;
             for (var i = 0; i < RingCount; i++)
