@@ -109,6 +109,63 @@ namespace Game.UiKit
         /// </summary>
         [JsonProperty("turn")] public float Turn;
 
+        /// <summary>
+        /// Whose button this is, where its id says only a place: the card of an item is "Card/3" and sells this very item, whoever lies there next. Never seen. A page sets it for everything that stands at a
+        /// place and can be another one a moment later (SaysTheSame).
+        /// </summary>
+        [JsonIgnore] public string? Means;
+
+        /// <summary>What its page is about now: the hero, the team, how many. The menu sets it for everything on the page (MenuPage.Target).</summary>
+        [JsonIgnore] public string? Target;
+
+        /// <summary>
+        /// One thing can go from one of these places to the other by itself, as an offer of Home from the lower card to the upper one. The finger that is down on it follows what it Means, and presses it where
+        /// it is by then. Null: it follows nothing.
+        /// </summary>
+        [JsonIgnore] public string? Follows;
+
+        /// <summary>Its second line is a time that runs down: that changes by itself, and the button stays what it is.</summary>
+        [JsonIgnore] public bool Runs;
+
+        /// <summary>Its picture is one of several drawings of the same figure, which breathes. Means says who it is.</summary>
+        [JsonIgnore] public bool Lives;
+
+        /// <summary>
+        /// A finger that came down on the one and lifts from the other has pressed what it saw (T-278): the same id, target, words, price and picture, and it was no more dull than now. "Ready" that became
+        /// "Start" is another button.
+        /// </summary>
+        public bool SaysTheSame(Element other) => (Id == other.Id && (Means != null || !IsAPlace(Id)) || Means != null && Follows != null && Follows == other.Follows)
+            && Target == other.Target && Part == other.Part && Means == other.Means && Text == other.Text && (Runs && other.Runs || Text2 == other.Text2) && Text3 == other.Text3 && Tag == other.Tag
+            && (Lives && other.Lives || Art == other.Art) && Icon == other.Icon && Same(Icons, other.Icons) && On == other.On && Leads == other.Leads && Tint == "off" == (other.Tint == "off");
+
+        /// <summary>"Card/3", "Rule/1/Drop": a number between two lines says a place and not who stands there.</summary>
+        public static bool IsAPlace(string id)
+        {
+            var digits = 0;
+            for (var i = 0; i < id.Length; i++)
+            {
+                if (id[i] >= '0' && id[i] <= '9') digits++;
+                else if (id[i] == '/' || id[i] == ' ')
+                {
+                    if (digits > 0) return true;
+                }
+                else
+                {
+                    digits = 0;
+                    while (i + 1 < id.Length && id[i + 1] != '/' && id[i + 1] != ' ') i++;
+                }
+            }
+            return digits > 0;
+        }
+
+        private static bool Same(string[] a, string[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (var i = 0; i < a.Length; i++)
+                if (a[i] != b[i]) return false;
+            return true;
+        }
+
         public Box Rect => new Box(Numbers[0], Numbers[1], Numbers[2], Numbers[3]);
 
         public Element Copy() => (Element)MemberwiseClone();

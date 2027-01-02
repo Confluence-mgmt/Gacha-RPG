@@ -57,13 +57,13 @@ namespace Game.RoomScreens
             if (index < _rooms.Length)
             {
                 var room = _rooms[index];
-                (e.Icon, e.Text, e.Text2) = ("guild", Stages.Name(Desk, room.Stage), words.Text(TextIds.GuildRoom, ("players", room.Players), ("most", room.MostPlayers)));
+                (e.Means, e.Icon, e.Text, e.Text2) = (room.Code, "guild", Stages.Name(Desk, room.Stage), words.Text(TextIds.GuildRoom, ("players", room.Players), ("most", room.MostPlayers)));
             }
             else if (index - _rooms.Length < _friends.Length)
             {
                 var friend = _friends[index - _rooms.Length];
                 var line = _open.TryGetValue(friend.Id, out var open) ? words.Text(TextIds.FriendRoom, ("stage", Stages.Name(Desk, open.Stage))) : words.Text(TextIds.FriendOnline, ("rank", friend.Rank));
-                (e.Icon, e.Text, e.Text2) = ("friend", PlayerNames.Short(words, friend.Name, friend.Tag), PlayerNames.Line(words, line, friend.Name, friend.Tag));
+                (e.Means, e.Icon, e.Text, e.Text2) = (friend.Id.ToString(), "friend", PlayerNames.Short(words, friend.Name, friend.Tag), PlayerNames.Line(words, line, friend.Name, friend.Tag));
                 if (open != null) e.Text3 = words.Text(TextIds.Seats, ("players", open.Players), ("most", open.MostPlayers));
             }
             return e;

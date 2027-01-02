@@ -303,7 +303,7 @@ namespace Game.Results
                 yield return Make.Part(p.Id, "art", "top", p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height, e =>
                 {
                     (e.Art, e.Tint) = (p.Picture, p.Tint == "" ? null : p.Tint);
-                    if (p.Id == id) e.HitNumbers = new[] { at.X, at.Y, at.Width, at.Height };
+                    if (p.Id == id) (e.Means, e.HitNumbers) = (thing.Kind + " " + thing.Id, new[] { at.X, at.Y, at.Width, at.Height });
                 });
             yield return CountOn(id + "/Count", at, CountOf(thing));
         }
@@ -363,7 +363,7 @@ namespace Game.Results
                 {
                     var (thing, at) = (_beside[i], x + Edge + name + each * (i - from));
                     yield return Make.Part("More/" + i, "art", "bottom", at, BesideAt + 16, 72, 72, e =>
-                        (e.Art, e.Tint, e.HitNumbers) = ("icon_" + Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), new[] { at, BesideAt, each - 2, 104 }));
+                        (e.Means, e.Art, e.Tint, e.HitNumbers) = (thing.Id, "icon_" + Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), new[] { at, BesideAt, each - 2, 104 }));
                     yield return Make.Text("More/" + i + "/Count", "bottom", at + 78, BesideAt + 20, each - 80, 64, Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count, 100_000))), "number");
                 }
                 x += wide + Gap;

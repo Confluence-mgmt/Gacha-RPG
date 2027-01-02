@@ -485,6 +485,7 @@ namespace Game.UiKit
         private static void BannerCard(Pen p)
         {
             var b = p.Box;
+            if (p.E.Form == "waits") return; // beside the glass, until it is its turn: nothing is drawn of it
             if (p.E.Form == "place")
             {
                 PlaceBanner(p);

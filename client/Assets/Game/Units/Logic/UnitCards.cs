@@ -15,6 +15,7 @@ namespace Game.Units
         public static Element Small(MenuDesk desk, UnitInfo unit, string? flag = null) => new Element
         {
             Part = "unit-card",
+            Means = unit.Id.ToString(),
             Form = "list",
             Art = Face(unit.Unit),
             Icon = Things.ElementOf(desk.Config, unit.Unit),

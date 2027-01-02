@@ -51,7 +51,7 @@ namespace Game.SummonScreens
                 var element = Things.IsUnit(item.Id) ? Things.ElementOf(Desk.Config, item.Id) : "neutral";
                 yield return Make.Part(Card + item.Id, element == "neutral" ? "item-card" : "unit-card", "list", x + 40, y, 220, 220, e =>
                 {
-                    e.Tint = Reveal.TintOf(tier);
+                    (e.Means, e.Tint) = (item.Id, Reveal.TintOf(tier));
                     if (element == "neutral") e.Icon = Things.Icon(item.Id);
                     else (e.Icon, e.Art) = (element, Things.Face(item.Id));
                     if (_chosen == item.Id) e.State = State.Selected;

@@ -346,7 +346,7 @@ namespace Game.SummonScreens
             var element = Things.IsUnit(card.Id) ? Things.ElementOf(Desk.Config, card.Id) : "neutral";
             yield return Make.Part("Card/" + (i + 1), element == "neutral" ? "item-card" : "unit-card", "field", isHere ? x + (CardSize - size) / 2 : Away, y + (CardSize - size) / 2, size, size, e =>
             {
-                e.Tint = Reveal.TintOf(card.Tier);
+                (e.Means, e.Tint) = (card.Id, Reveal.TintOf(card.Tier));
                 if (element == "neutral") (e.Icon, e.Art) = (Things.Icon(card.Id), Things.OwnPicture(card.Id));
                 else (e.Icon, e.Art) = (element, Things.Face(card.Id));
                 if (card.IsNew) (e.Flag, e.FlagRole) = (words.Text(TextIds.New), "button"); // the quiet flag was not read among eleven
