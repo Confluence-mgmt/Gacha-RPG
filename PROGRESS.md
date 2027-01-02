@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-02T09:21Z | T-280 merged
+Heartbeat: 2027-01-02T09:39Z | 431 and 450 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,9 +21,9 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 | Work | Pull request | State |
 |---|---|---|
 | T-254 a robot plays the real app, film and sound | waits for a build with 431 in it; then the first fifteen minutes must be clean | builder ghTfmweVCHNvvoqCY |
-| T-264 an Arts looks finished | 431 in its last review at 230e7deb (gdyom); all limits hold. Then robot build, then the second part (dim paintings, effects by size of the target) | local worker, branch claude/T-264-step-b, reviewer gdyomScuFvn8moM99 |
+| T-264 an Arts looks finished | first part merged (431). Unity run and robot must prove it. Second part: overlaps of more teams, hounds and bosses at the edge, name bar, effects by size, dim paintings | local worker, new branch, reviewer gdyomScuFvn8moM99 |
 | T-281 small finds: no second tap hits what has just come (also the price of the next pack) | 448, red for words in tests, review itq6DfUnSXjZqXSRb | builder gh2ckLd7XJti15bCB |
-| Purchases: three crash tests were red by chance, no money lost | 450, review jg3RCB52x7WkkMy9w | builder kQihoUxCe3rutLL3w |
+| Purchases: crash tests | merged (450). Three missing tests follow (telling after a crash, two servers at once, notes of direct pulls) | builder kQihoUxCe3rutLL3w |
 | T-283 every thing shows its own picture in every list, and missing tests of 440 and 445 | new, own branch | builder jaGeXuWLAphtVBx7a |
 | Account deletion hung once in a test (server-6 of 2736d7cf) | cause being proven | kQihoUxCe3rutLL3w |
 | T-274, T-278, T-261 | merged (436, 428, 437, 445: old, polished and best have pictures of their own). Left of T-261: fragments of earth and light join the element test when those giants come | nobody |
