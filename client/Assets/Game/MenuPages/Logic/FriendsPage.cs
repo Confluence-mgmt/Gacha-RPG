@@ -19,7 +19,7 @@ namespace Game.MenuPages
         private protected override PrivacyDoor Door => PrivacyDoor.Friends;
 
         public override string? Title => Desk.Words.Text(TextIds.Friends);
-        public override string? LeadsTo => MenuFrame.LeadOr(Desk, "Join");
+        public override string? LeadsTo => "Join";
         public override string? TitleCount => _friends == null || Closed ? null : Desk.Words.Text(TextIds.Of, ("done", _friends.Friends.Length), ("goal", _friends.MostFriends));
         public override string? Main => Closed ? null : Desk.Words.Text(TextIds.AskFriend);
         public override bool MainReady => _friends != null && _friends.NextSendMs <= Desk.Now.ToUnixTimeMilliseconds();
@@ -50,6 +50,10 @@ namespace Game.MenuPages
             }
             if (Count == 0) yield return Nobody(First, TextIds.None + _tab);
             foreach (var e in _list.Parts(Count, Row, Pushed)) yield return e;
+            if (_tab != "friends" || Count == 0 || MenuFrame.LeadPlace(Desk, LeadsTo!) != null) yield break;
+            // Places that wait for a friend, as in the lists of heroes (T-280). They only show.
+            var free = (int)(MenuFrame.Under(Desk, this, _list.Bottom(Count)) / (166 * MostStretch));
+            for (var i = 0; i < free; i++) yield return Make.Part("Free/" + i, "art", "list", 60, _list.Bottom(Count) + 166 * i, 960, 150, e => (e.Art, e.Form) = ("row-off", "plate"));
         }
 
         private Element Row(int index)

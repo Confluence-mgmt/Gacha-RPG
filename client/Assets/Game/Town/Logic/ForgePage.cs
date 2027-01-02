@@ -17,7 +17,7 @@ namespace Game.Town
         private RecipeLook[]? _recipes;
 
         public override string? Title => Desk.Words.Text(TextIds.Forge);
-        public override string? LeadsTo => MenuFrame.LeadOr(Desk, TownPlaces.Alchemist);
+        public override string? LeadsTo => TownPlaces.Alchemist;
 
         public override IEnumerable<Element> Parts()
         {
@@ -30,6 +30,7 @@ namespace Game.Town
             }
             if (_recipes.Length == 0) yield return Make.Part("None", "empty-state", "list", 160, First + 100, 760, 460, e => (e.Icon, e.Text2) = ("blade", Desk.Words.Text(TextIds.NoRecipes)));
             foreach (var e in _list.Parts(_recipes.Length, Row, Pushed)) yield return e;
+            if (_recipes.Length > 0 && MenuFrame.LeadPlace(Desk, LeadsTo!) == null && Houses.Under(this, Desk, "town_forge", _list.Bottom(_recipes.Length)) is { } house) yield return house;
         }
 
         private Element Row(int index)

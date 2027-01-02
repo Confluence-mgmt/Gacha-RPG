@@ -85,6 +85,34 @@ namespace Game.Client.Tests
             CollectionAssert.IsEmpty(faults);
         }
 
+        /// <summary>What fills a page only shows: free places and houses take no finger, and go as soon as there is enough, or something to lead to.</summary>
+        [Test]
+        public void WhatFillsAPageIsNoButton([Values("units, six", "items, six", "friends, one", "forge, one", "alchemist, one")] string name)
+        {
+            using var menu = new PaperMenu(PaperMenu.Glasses[0].Glass, ScreenshotTests.Everything().Concat(TownPlaces.All()).GroupBy(p => p.Id).Select(g => g.First()).ToArray());
+            Serve(menu, name);
+            foreach (var u in menu.Player.Progress.Unlocks) u.Open = false;
+            if (name.EndsWith("six")) Keep(menu, 6);
+            menu.Start();
+            menu.Desk.Go(Pages[name](menu));
+            menu.Pass(1500);
+            string[] Fill() => menu.Ids.Where(i => i.StartsWith("Free/") || i == "House").ToArray();
+            Assert.IsNotEmpty(Fill());
+            foreach (var id in Fill()) Assert.IsFalse(Parts.CanBeTouched(menu.Part(id)), id);
+            if (name == "units, six")
+            {
+                Keep(menu, 60);
+                menu.Desk.Refresh();
+            }
+            else
+            {
+                foreach (var u in menu.Player.Progress.Unlocks) u.Open = true;
+                menu.Desk.Refresh();
+            }
+            menu.Pass(1000);
+            if (name != "forge, one" && name != "friends, one" || menu.Has("Lead")) Assert.IsEmpty(Fill());
+        }
+
         /// <summary>
         /// The page where one chooses what to use up: between its cards and its foot lies no hole. EmptyEnd cannot see that one, because the bar with plus and minus stands under it. What was tapped last is
         /// shown there, large, with its name and what it is for, and before the first tap it is the first thing there is.

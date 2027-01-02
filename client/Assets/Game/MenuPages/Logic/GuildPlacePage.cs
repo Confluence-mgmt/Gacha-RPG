@@ -29,7 +29,7 @@ namespace Game.MenuPages
         private bool Helps => Mine is { MyRole: GuildPlace.Leader } || Mine is { MyRole: GuildPlace.Officer };
 
         public override string? Title => Desk.Words.Text(TextIds.Guild);
-        public override string? LeadsTo => MenuFrame.LeadOr(Desk, "Join");
+        public override string? LeadsTo => "Join";
         public override string? TitleCount => Closed || !(Mine is { } mine) ? null : Desk.Words.Text(TextIds.Of, ("done", mine.Info.Members), ("goal", mine.Info.MostMembers));
         public override string? Main => Closed || _guild == null ? null : Mine == null ? Desk.Words.Text(TextIds.Found) : Helps ? Desk.Words.Text(TextIds.Invite) : null;
         public override bool MainReady => Mine != null || _guild == null || _guild.WaitUntilMs <= Desk.Now.ToUnixTimeMilliseconds();
@@ -73,6 +73,7 @@ namespace Game.MenuPages
             }
             if (Count == 0) yield return Nobody(WithoutFirst, Open == "find" && _foundFor == "" ? TextIds.NoGuildYet : TextIds.None + Open);
             foreach (var e in _without.Parts(Count, GuildRow, Pushed)) yield return e;
+            if (Count > 0 && MenuFrame.LeadPlace(Desk, LeadsTo!) == null && Houses.Under(this, Desk, "town_guild", _without.Bottom(Count)) is { } house) yield return house;
         }
 
         private (GuildInfo Guild, string Line) At(int index) => Open switch

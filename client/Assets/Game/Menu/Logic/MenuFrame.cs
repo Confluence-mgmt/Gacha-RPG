@@ -105,6 +105,10 @@ namespace Game.Menu
         /// <summary>The first of these that is open, and else the story: a page is no emptier for a new player than for one who has everything.</summary>
         public static string LeadOr(MenuDesk desk, params string[] to) => to.FirstOrDefault(t => LeadPlace(desk, t) != null) ?? Story;
 
+        /// <summary>How much of this glass is free between the end of a short list, as high as it may get, and the foot of the page. last: where the list ends as drawn.</summary>
+        public static float Under(MenuDesk desk, MenuPage page, float last) =>
+            AboveBack - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - desk.GlassHigh) - ListGrowsFrom - (last - ListGrowsFrom) * Math.Max(page.MostStretch, desk.Look.LetterScale);
+
         private const float LeadHigh = 234, LeadAir = 40, CardsLead = 720;
 
         /// <summary>Under rows so high in all a banner comes: they fill less than half of their room. However far down a picture above them pushes them, that room is measured from where a list begins without one.</summary>
