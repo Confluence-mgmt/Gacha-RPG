@@ -54,7 +54,7 @@ namespace Game.Impact
         private const float HighEnough = 1230;
 
         /// <summary>Nobody has struck with an Arts for so long: then all of them come back to their places.</summary>
-        private const float ComeBack = .35f, RoomToPass = 170;
+        private const float ComeBack = .35f, RoomToPass = 150;
 
         /// <summary>A giant needs more of the middle than anybody else.</summary>
         private const float ForAGiant = 30;
@@ -348,7 +348,8 @@ namespace Game.Impact
             _isCleared = _quiet <= 0 || (_isCleared && _quiet <= ComeBack);
             _hurries = _isCleared ? ComeBack : Math.Max(0, _hurries - seconds);
             var wing = Lead < 0 || !_seats[Lead].Casts ? _wing : isHers ? HerWing : Wing;
-            var isNew = wing != _wing;
+            var isOther = wing != _wing;
+            var isNew = isOther;
             _wing = wing;
             for (var i = 0; i < _seats.Length; i++)
             {
@@ -357,8 +358,31 @@ namespace Game.Impact
                 else isNew |= _seats[i].Wing == 0;
             }
             if (!isNew || !_isCleared) return;
+            if (!isOther && TakesWhatIsFree()) return;
             _shortest = float.PositiveInfinity;
             Try(0, 0, 0);
+        }
+
+        /// <summary>Whoever stands in the wing stays there, and who comes home takes the place that the next one has left: so nobody walks through those who wait.</summary>
+        private bool TakesWhatIsFree()
+        {
+            int came = -1, taken = 0;
+            for (var i = 0; i < _seats.Length; i++)
+            {
+                if (_fight.Figures[i].IsEnemy || IsOut(i)) continue;
+                if (_seats[i].Wing > 0) taken |= 1 << (_seats[i].Wing - 1);
+                else if (came >= 0) return false;
+                else came = i;
+            }
+            if (came < 0 || Bodies?.Of(came) != null) return false;
+            var best = float.PositiveInfinity;
+            for (var place = 0; place < _wing.Length; place++)
+            {
+                if ((taken >> place & 1) != 0) continue;
+                float aside = _right - _wing[place].X - _seats[came].X, up = _low - _wing[place].Up - _seats[came].Y, way = (aside * aside) + (up * up);
+                if (way < best) (best, _seats[came].Wing) = (way, place + 1);
+            }
+            return _seats[came].Wing > 0;
         }
 
         /// <param name="taken">A bit for each place in the wing.</param>
@@ -444,6 +468,8 @@ namespace Game.Impact
                 if (arts == isArts ? left >= soonest : isArts) continue;
                 (next, soonest, isArts) = (i, left, arts);
             }
+            // Between the blows of an Arts and between two of them nobody runs through with a plain attack: he strikes from his place.
+            if (!isArts && Lead >= 0 && figures[Lead].Unit.Alive && _seats[Lead].Casts) next = Lead;
             if (Lead >= 0 && figures[Lead].Unit.Alive)
             {
                 if (next == Lead) _leadStays = Stays;

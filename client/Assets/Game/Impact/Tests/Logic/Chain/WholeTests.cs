@@ -61,6 +61,32 @@ namespace Game.Impact.Tests
             Assert.That(count.Cut, Is.LessThanOrEqualTo(.1f), count.WhoIsCut);
         }
 
+        /// <summary>
+        /// Four abilities asked for at once, and everybody is asked in every second picture: also who leads, and who is on his way out or home. Three moments of it were the worst of a film: 3050, 5300 and 5550 ms after the
+        /// first flick at the giant, all four in one heap (T-264).
+        /// </summary>
+        [Test]
+        public void FourAtOnceAreNoHeap([Values("s1_4", ArtsStage.Giant)] string place, [Values("u01,u02,u04,u05", "u03,u07,u08,u14", "u08,u15,u02,u14")] string party)
+        {
+            Need();
+            var stage = new ArtsStage(place, 2, party: party.Split(','), height: 2400);
+            var glass = new Glass(stage.Fight, stage.Layout, Scale) { Hers = Hers.Value, Painted = new PlayedGlass(stage, place) };
+            for (var k = 0; k < 274; k++) stage.Next();
+            for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
+            var (count, moments, start) = (new Count { AsksAll = true }, new Count { AsksAll = true }, stage.Now);
+            for (var k = 0; k < 60 * 8; k++)
+            {
+                if (k % 15 == 0 && k < 60) stage.Flick(new[] { 3, 1, 2, 0 }[k / 15]);
+                stage.Next();
+                if (CastingTests.IsCovered(stage)) continue;
+                var ms = (stage.Now - start) * 1000;
+                if (k % 2 == 0) count.Look(stage, glass, $"{ms:0}", true);
+                if (new[] { 3050, 5300, 5550 }.Any(m => ms >= m && ms < m + (ArtsStage.Picture * 1000))) moments.Look(stage, glass, $"{ms:0}", true);
+            }
+            count.Say();
+            moments.Say();
+        }
+
         /// <summary>How far each one reaches behind him while he rests, in pixels of the art: Casting.Behind holds these numbers.</summary>
         [Test]
         public void EachOneStandsWhereHisDrawingHasRoom()
@@ -133,6 +159,9 @@ namespace Game.Impact.Tests
             private int _all, _good, _faces, _seen, _cut;
             private readonly Dictionary<string, int> _whoIsCut = new Dictionary<string, int>();
 
+            /// <summary>Also who leads and who is on the way.</summary>
+            public bool AsksAll { get; init; }
+
             public float Most { get; private set; }
             public float Face { get; private set; }
             public string Who { get; private set; } = "";
@@ -146,7 +175,7 @@ namespace Game.Impact.Tests
             public void Look(ArtsStage stage, Glass glass, string when, bool isPlayed)
             {
                 var figures = stage.Fight.Figures;
-                var there = Enumerable.Range(0, figures.Count).Where(i => stage.IsThere(i) && (figures[i].IsEnemy ? isPlayed && figures[i].Unit.Alive : !isPlayed || ((i != stage.Show.Casting.Lead || figures[i].Pose == Pose.Victory) && Math.Abs(figures[i].Goes) < .01f && !(stage.Motion.Of(i) is { Action: not Motion.MotionAction.Victory })))).ToArray();
+                var there = Enumerable.Range(0, figures.Count).Where(i => stage.IsThere(i) && (figures[i].IsEnemy ? isPlayed && figures[i].Unit.Alive : AsksAll || !isPlayed || ((i != stage.Show.Casting.Lead || figures[i].Pose == Pose.Victory) && Math.Abs(figures[i].Goes) < .01f && !(stage.Motion.Of(i) is { Action: not Motion.MotionAction.Victory })))).ToArray();
                 var shapes = there.ToDictionary(i => i, i => glass.ShapeOf(figures[i], stage.Bodies));
                 // Whoever is there, also who leads: a weapon that the edge of the glass cuts off.
                 for (var i = 0; i < figures.Count; i++)
