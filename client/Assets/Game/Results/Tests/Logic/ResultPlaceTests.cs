@@ -41,7 +41,7 @@ namespace Game.Results.Tests
             var (keeper, first, runs) = (AfterTheFight.Keeper, MenuPlaces.First, ByItself.Keeper);
             try
             {
-                foreach (var (name, glass) in PaperMenu.WithoutHigh)
+                foreach (var (name, glass) in PaperMenu.Glasses)
                 {
                     Draw(name, glass, true);
                     Draw(name, glass, false);
@@ -203,7 +203,7 @@ namespace Game.Results.Tests
         /// reached, with one open, and on a stage that has none.
         /// </summary>
         [Test]
-        public void HeEndsBehindOnePlate([Values(0, 1, 2)] int size)
+        public void HeEndsBehindOnePlate([Values(0, 1, 2, 3)] int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
             var left = (glass.Width - 1080) / 2;
@@ -242,7 +242,7 @@ namespace Game.Results.Tests
         /// can be said, on a stage with goals and on one without, with a new rank, and with the largest words.
         /// </summary>
         [Test]
-        public void NextLiesOnNothing([Values(0, 1, 2)] int size, [Values(1, 1.3f)] float letters, [Values] bool saysAll, [Values("s1_5", "fire_giant_first")] string stage)
+        public void NextLiesOnNothing([Values(0, 1, 2, 3)] int size, [Values(1, 1.3f)] float letters, [Values] bool saysAll, [Values("s1_5", "fire_giant_first")] string stage)
         {
             var before = KitFiles.LetterScale;
             try
@@ -282,7 +282,7 @@ namespace Game.Results.Tests
         /// a tablet that is turned do tell it (MenuDesk.OtherGlass): then each part stands where it stands when the page is opened there.
         /// </summary>
         [Test]
-        public void OnAnotherGlassItStandsAsIfOpenedThere([Values(1, 2)] int other, [Values] bool isDrops, [Values] bool isAsleep)
+        public void OnAnotherGlassItStandsAsIfOpenedThere([Values(1, 2, 3)] int other, [Values] bool isDrops, [Values] bool isAsleep)
         {
             Glass tall = PaperMenu.Glasses[0].Glass, low = PaperMenu.Glasses[other].Glass;
             var high = low.Height - low.Above - low.Below;
@@ -309,7 +309,7 @@ namespace Game.Results.Tests
 
         /// <summary>He comes in from the side. Who wants less shaking finds him in his place from the first picture on, and it is the same place.</summary>
         [Test]
-        public void HeStandsInHisPlaceAlsoWithoutMotion([Values(0, 1, 2)] int size)
+        public void HeStandsInHisPlaceAlsoWithoutMotion([Values(0, 1, 2, 3)] int size)
         {
             var still = DropsPage.Still;
             try

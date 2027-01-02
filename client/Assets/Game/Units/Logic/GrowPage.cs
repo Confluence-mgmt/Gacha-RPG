@@ -471,7 +471,9 @@ namespace Game.Units
         /// </summary>
         private IEnumerable<Element> Lights()
         {
-            var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet); // at his feet: from there the light takes it up, and no trail crosses a face, whoever he is and however short the phone
+            // It is measured from the foot of the page and he stands amid it: on a phone higher than drawn he is so much further up (T-279).
+            var above = Math.Max(0, Desk.GlassHigh - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow)) / 2;
+            var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet - above); // at his feet: from there the light takes it up, and no trail crosses a face, whoever he is and however short the phone
             for (var i = 0; i < _from.Length; i++)
             {
                 var burns = (_since - FireEvery * i) / FireFor;
