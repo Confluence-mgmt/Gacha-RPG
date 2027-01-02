@@ -243,7 +243,7 @@ namespace Game.UiKit
             var size = Target((string)value["fontSize"]!);
             var outline = (string?)own["outline"] ?? "";
             var role = new Role(size, Number(size), Family(Value(Target((string)value["fontFamily"]!))), (int)value["fontWeight"]!, (string)own["color"]!,
-                outline, outline == "" ? 0 : Number("outline." + ((string?)own["width"] ?? "text")), outline == "" ? 0 : Number("outline.shadow"), (bool?)own["slant"] ?? false,
+                outline, outline == "" ? 0 : Number("outline." + ((string?)own["width"] ?? "text")), outline == "" || (bool?)own["flat"] == true ? 0 : Number("outline.shadow"), (bool?)own["slant"] ?? false,
                 (string?)own["fall"] ?? "", (bool?)own["firm"] ?? false, (string?)own["mark"] ?? "");
             _ = Color(role.Color);
             if (outline != "") _ = Color(outline);

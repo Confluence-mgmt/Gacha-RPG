@@ -136,29 +136,29 @@ for n in ('popup','popup-raised'): save(n,window(256,256,4.6,7,2.6),44)
 save('window',window(256,256,3.4,2.6,1.7),40)
 # ---- tabs
 for n in ('tab-tab',): button(n,'#4257A0',RIM,width=2.6,cut=9,lights=(.17,.075,.12),drop=3)
-for n in ('tab_on','tab_on-chosen'): save(n,plate(96,96,glass(96,96,'#1F6CF0',.42,.155,.32),PALE,3.4,c=9),30)
+for n in ('tab_on','tab_on-chosen'): save(n,plate(96,96,glass(96,96,'#1F6CF0',.42,.138,.32),PALE,3.4,c=9),30)
 # ---- titles
 slant=lambda w,h:[(-12,0),(w,0),(w-42,h),(-12,h)]
 for n,c in {'title':HUE['panel'],**{'title-'+k:v for k,v in {**HUE,**OWN,'hue_fight':'#D0243A'}.items()},'title-title':HUE['panel']}.items():
-    save(n,plate(160,84,enamel(160,84,c,*pick((.15,.11,.045),(.132,.115,.05)),band=.05,edge=.7,line=0),pick(BRONZE,GOLD),4.2,poly=slant),(60,0))
+    save(n,plate(160,84,enamel(160,84,c,*pick((.15,.11,.045),(.112,.105,.05)),band=.02,edge=.7,line=0),pick(BRONZE,GOLD),4.2,poly=slant),(60,0))
 # ---- tags: a band with a folded end, lit like a button. It hangs over the edge of its part.
 tag=lambda w,h:[(0,0),(w,0),(w-15,h/2),(w,h),(0,h)]
 points=lambda w,h:[(20,0),(w-20,0),(w,h/2),(w-20,h),(20,h),(0,h/2)]
 FLAG=dict(danger='#F0281E',support='#F08A10',heal='#12A860',title='#4A6AC8',off='#6A6E7A',physical='#F0641E',defense='#1F7BEA',magic='#8A4CF0')
 GRAYS=[(0,'#FFFFFF'),(.47,'#DCDCDC'),(.48,'#B8B8B8'),(1,'#8E8E8E')];LIGHT=[(0,'#8A8A8A'),(.4,'#C8C8C8'),(.7,'#F4F4F4'),(1,'#FFFFFF')]
 def gray(w,h): b=grad(w*S,h*S,GRAYS);b.info=dict(edge=.8,line=.2,floor=.2,c='#FFFFFF');return b
-TAGL=(.145,.125,.06)
+TAGL=(.112,.106,.06)
 save('ribbon',plate(88,52,gray(88,52),LIGHT,2.4,poly=tag,drop=4),(22,0));save('band_points',plate(120,56,gray(120,56),LIGHT,2.6,poly=points,drop=4),(34,0))
 for k,c in FLAG.items():
-    e=lambda w,h: enamel(w,h,c,*TAGL,band=.05,edge=.55,line=0)
+    e=lambda w,h: enamel(w,h,c,*TAGL,band=.02,edge=.55,line=0)
     save('band_points-'+k,plate(120,56,e(120,56),GOLD,2.6,poly=points,drop=4),(34,0))
     if k not in ('title','off'): save('ribbon-'+k,plate(88,52,e(88,52),GOLD,2.6,poly=tag,drop=4),(22,0))
-    if k not in('off',): save('pill-'+k,plate(72,72,enamel(72,72,c,*pick((.14,.105,.05),(.122,.105,.055)),band=.04,edge=.5,line=0),pick(rim(c),GOLD),2.6,c=16),24)
+    if k not in('off',): save('pill-'+k,plate(72,72,enamel(72,72,c,*pick((.14,.105,.05),(.104,.096,.055)),band=.03,edge=.5,line=0),pick(rim(c),GOLD),2.6,c=16),24)
 for k,c in ELEMENT.items():
     save('pill-element_'+k,plate(72,72,enamel(72,72,c,.165,.11,.05,band=.02,edge=.5,line=0),rim(hot(c)),2.6,c=16),24)
     save('pill-deep_'+k,plate(72,72,enamel(72,72,c,.036,.026,.014,edge=.25,line=0),rim(c,.9),2.6,c=16),24)
 save('pill-well',plate(72,72,enamel(72,72,'#3A55B8',*pick((.030,.022,.012),(.040,.028,.013)),edge=.25,line=.22),rim('#5B74D0',pick(.7,1)),2.4,c=16),24)
-save('pill-chosen',plate(72,72,enamel(72,72,'#2F7BFF',.145,.12,.06,band=.05,edge=.5,line=0),GOLD,2.6,c=16),24)
+save('pill-chosen',plate(72,72,enamel(72,72,'#2F7BFF',.122,.108,.06,band=.03,edge=.5,line=0),GOLD,2.6,c=16),24)
 # ---- marks behind labels
 lean=lambda w,h:[(9,0),(w,0),(w-9,h),(0,h)]
 MARK=dict(hp='#1FA83C',atk='#F0401E',**{'def':'#1F7BEA'},count=pick('#1A2A66','#101C4E'),players='#8A4CF0')
@@ -222,7 +222,7 @@ def col(n,h): C[n]={'$value':{'colorSpace':'srgb','components':[round(float(v),4
 def brightest(name): # what hangs has a shadow under it, and its lower rim is no place for words
     a=np.asarray(Image.open(f'{OUT}/Pictures/{name}.png').convert('RGBA')).astype('f4');h,w=a.shape[:2];glows=name.startswith(('button-','back-','tab-tab','tab_on-chosen'));q=a[int(h*.42) if glows else h//8:int(h*(.80 if glows else .75 if name.split('-')[0] in ('ribbon','band_points') else .875)),w//3:w*2//3].reshape(-1,4);q=q[:,:3]*q[:,3:]/255+hexc('#9080B0')*(1-q[:,3:]/255);v=q/255;v=np.where(v<=.04045,v/12.92,((v+.055)/1.055)**2.4)@np.array([.2126,.7152,.0722]);return hexs(q[v.argmax()])
 top=lambda *ns: max((brightest(k) for k in ns),key=lum)
-P=dict(card=brightest('card-waiting'),row=top(*['row-'+k for k in HUE]),panel_=top(*['panel-'+k for k in HUE]),raised=brightest('popup-raised'),window=brightest('window'),tab=brightest('tab-tab'),well=brightest('pill-well'),chosen=brightest('tab_on-chosen'),title=top('title-title','pill-title','band_points-title'),**{k:brightest('title-'+k) for k in HUE},**{k:top('title-'+k,'pill-'+k) for k in OWN},**{'deep_'+k:brightest('pill-deep_'+k) for k in ELEMENT},bar=top('bar_top-bar','bar_bottom-bar'))
+P=dict(card=brightest('card-waiting'),row=top(*['row-'+k for k in HUE]),panel_=top(*['panel-'+k for k in HUE]),raised=brightest('popup-raised'),window=brightest('window'),tab=brightest('tab-tab'),well=brightest('pill-well'),chosen=top('tab_on-chosen','pill-chosen'),title=top('title-title','pill-title','band_points-title'),**{k:brightest('title-'+k) for k in HUE},**{k:top('title-'+k,'pill-'+k) for k in OWN},**{'deep_'+k:brightest('pill-deep_'+k) for k in ELEMENT},bar=top('bar_top-bar','bar_bottom-bar'))
 for k in ('danger','physical','heal','support','defense','magic','button','off'): P[k]=top(*[p+'-'+k for p in ('button','band_points','ribbon','pill') if os.path.exists(f'{OUT}/Pictures/{p}-{k}.png')])
 P['button']=max(P['button'],brightest('back-button'),key=lum)
 for k,h in dict(HUE,**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F7F3EB'),raised='#2A2450',well='#11131C',title='#3E5CB6',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallGold='#FF9A1C',gain='#94FABA',fallGain='#22D46A',fallMain='#7A2A00',edge='#A9A0C8').items(): col(k,h)
@@ -232,6 +232,7 @@ for n in ('title','section'): own(n,firm=True,fall='fallCream',width='word')
 for n in ('button','tab'): own(n,firm=True,fall='fallCool' if MORE else 'text')
 own('tabOn',firm=True,fall='fallGold')
 for n in ('number','numberBig'): own(n,firm=True,slant=True,fall='fallCream',outline='outline')
+own('number',flat=True) # no shadow under its outline: in a ranking each digit is a word, and each layer of it costs
 own('gain',firm=True,slant=True,fall='fallGain')
 if MORE:
     own('main',color='text',outline='outline',width='word',firm=True,fall='fallCream');own('mainSmall',color='text',outline='outline')
