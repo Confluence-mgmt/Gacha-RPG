@@ -184,7 +184,7 @@ namespace Game.Units.Tests
             menu.Pass(500);
             CollectionAssert.AreEqual(new long[] { 900, 0, 0, 0 }, Saved(menu, 1));
             // This app does not know him yet: a shadow on a platform without light, and no number that is not true.
-            Assert.AreEqual(("stand_nobody", "platform_free", "strip_wall_empty"), (menu.Part("Member/1/0").Art, menu.Pieces.Single(p => p.Id == "Member/1/0/Platform").Picture, menu.Part("Strip").Art));
+            Assert.AreEqual(("stand_nobody", "platform_free", "strip_wall_empty"), (TeamStripTests.Who(menu.Part("Member/1/0").Art!), menu.Pieces.Single(p => p.Id == "Member/1/0/Platform").Picture, menu.Part("Strip").Art));
             Assert.IsFalse(menu.Has("Power"));
             menu.Tap("Units_list");
             menu.Pass(1000);

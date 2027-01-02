@@ -20,7 +20,12 @@ namespace Game.Quests
         private readonly string _stage;
         private string? _config;
         private bool _free, _story;
+
+        /// <summary>So often the page asks whether there is a story by now: who answers looks through all scenes, and that is too much for each picture.</summary>
+        private const float Asks = 250;
+        private float _asked = Asks;
         private readonly TeamPower _power = new TeamPower();
+        private readonly TeamLife _life = new TeamLife();
 
         /// <summary>So long a team has to stand there before the server is asked how strong it is, as on the page of the teams: whoever turns through ten of them asks once.</summary>
         private const float Rests = 300;
@@ -72,9 +77,9 @@ namespace Game.Quests
             yield return Make.Part("Look", "icon-button", "top", 700, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "search"));
             if (_story) yield return Make.Part("Story", "icon-button", "top", 850, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "book"));
             var places = Places(number);
-            foreach (var e in Strip.Ground(Desk, places)) yield return e;
+            foreach (var e in Strip.Ground(Desk, places, _life)) yield return e;
             // Each team has figures of its own: so the next one comes in and does not only change.
-            for (var i = 0; i < Size; i++) yield return Strip.Member(Desk, "Member/" + number + "/" + i, places, "Team");
+            for (var i = 0; i < Size; i++) yield return Strip.Member(Desk, "Member/" + number + "/" + i, places, "Team", _life);
             yield return Make.Text("Team", "top", 96, Strip.Foot + 6, 280, 50, words.Text(TextIds.Team, ("number", number)), "section");
             if (Most > 1)
             {
@@ -133,6 +138,8 @@ namespace Game.Quests
         /// <summary>The free week can end, and the story can come, while the page stands there.</summary>
         public override void Tick(float milliseconds)
         {
+            if (_life.Tick(milliseconds))
+                foreach (var e in Strip.Living(Desk, _life, "Member/" + Number + "/", Places(Number), "Team")) Change(e);
             QuestFight.TellOfTheOld(Desk, this);
             if (_behind != null && Desk.PopUp == null && !Desk.Busy)
             {
@@ -147,6 +154,8 @@ namespace Game.Quests
                 _since = null;
                 Desk.Load(this);
             }
+            if ((_asked += milliseconds) < Asks) return;
+            _asked = 0;
             var now = (Stages.IsFree(Desk), QuestPlaces.ReadAgain?.Invoke(Desk, _stage) != null);
             if (now == (_free, _story)) return;
             (_free, _story) = now;
