@@ -12,9 +12,6 @@ first= second= third= sixth= seventh= eighth= ninth= tenth= eleventh= pictures= 
 for class in LicenceTests PublicLogTests StageFlashTests UnityTestsScriptTests; do # they wait for programs, and the flashes are computed meanwhile
   first+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
-for class in LostPressTests; do # a walk through pages, two minutes alone: beside fights it has a part with room
-  second+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
-done
 for class in EffectsTests ImpactTests LightLimitsTests ScreenshotTests; do # they play whole fights
   second+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
