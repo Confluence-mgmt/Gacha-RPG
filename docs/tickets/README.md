@@ -231,7 +231,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-223 | Chests that open | serial | T-206, T-235 | merged |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | merged |
-| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237, T-267 | todo |
+| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237, T-267, T-276 | todo |
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
 | T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
 | T-229 | The server's check has room again | parallel | T-209 | merged |
@@ -250,7 +250,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | merged |
 | T-243 | The game answers at once and never stutters the first time | parallel | none | merged |
 | T-244 | Items look like themselves | serial | none | merged |
-| T-245 | The page of a hero tells who the hero is | serial | T-244, T-265, T-267 | todo |
+| T-245 | The page of a hero tells who the hero is | serial | T-244, T-265, T-267, T-276 | todo |
 | T-246 | The way to a fight looks like an adventure | serial | none | merged |
 | T-247 | Home and the first sight invite me in | serial | none | merged |
 | T-248 | Other players have a face | serial | T-265, T-272 | todo |
