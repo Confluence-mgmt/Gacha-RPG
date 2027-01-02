@@ -121,7 +121,11 @@ namespace Game.Units
             if (WordStands)
             {
                 // Over his head, beside the values: it belongs to him.
-                yield return Make.Part("Word/Band", "art", "top", 560, 508, 516, 112, e => (e.Art, e.Tint) = ("band_points", "support"));
+                yield return Make.Part("Word/Band", "art", "top", 560, 508, 516, 112, e =>
+                {
+                    (e.Art, e.Tint) = ("band_points", "support");
+                    e.HitNumbers = new float[] { 560, 508, 516, 640 }; // a tap on the word or on him ends the show
+                });
                 yield return Word();
             }
             if (_saysFor <= 0 || _before != null && _phase == 0) yield break;
