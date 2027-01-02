@@ -26,3 +26,48 @@
 **Must-hold:** 2, 3, 5
 
 **Notes:** Found by the robot in the seventh build: two places for the whole game, day and dusk. Only chapter 1 is bought first; the rest after it has passed the judges.
+
+### The list: 30 stages, what they promise, and the places they need
+
+From the names and sentences of the stages (`strings`), the scenes (`story.en.json`) and the looks in `docs/CAMPAIGN.md`. A place is a middle layer of its own; sky and floor are shared where the story stays in one world. "Other light" is made by our code out of the same pictures and costs nothing.
+
+**Chapter 1, Karrow: midnight, lit by fire. Orange, soot black, gold**
+
+| Place | Stages | Promised | Within the place |
+|---|---|---|---|
+| **A. The camp before the wall** | 1 The Siege Camp, 2 The Red Road, 3 Under the Wall | Tents and siege engines, smoke over the city; a paved road; forty days of ladders at the foot of the wall | 2 redder, 3 darker and nearer, with the wall large |
+| **B. The broken gate** | 4 The Broken Gate, 5 The Captain of the Breach | A gate sixty meters high, split in two, burning between its towers | 5 with more fire |
+| **C. The burning street** | 6 Street of Ash, 7 The Burning Market, 8 The Last Barricade | Open doors, stalls and sacks, carts and a mill wheel nailed together | 6 ash and gray, 7 bright fire, 8 darker, mirrored |
+| **D. The citadel stairs** | 9 The Citadel Stairs, 10 Gorvane the Gatebreaker | Wide stairs, columns, the enemy's throne of this night | 10 with the fire behind him |
+
+**Chapter 2, the sea floor: green light from above. Dark teal, bone white, tarnished gold**
+
+| Place | Stages | Promised |
+|---|---|---|
+| **E. The road through the sea** | 1 The Road Through the Sea, 2 Walls of Water, 3 The Drowned Vanguard | Standing walls of water on both sides, fish behind them |
+| **F. The camp at the tide line** | 4 Camp of the Faithful, 5 The Anchor Knight, 7 The Tide Line | Wet tents, ropes, the shore where Oriel crawled out |
+| **G. The graveyard of ships** | 6 Graveyard of Ships, 8 The Leaning Cathedral | Thirty wrecks; behind them the church that lies on its side |
+| **H. The flooded nave** | 9 The Flooded Nave, 10 Saint Maelis | Tall windows, water on the floor, hymn books |
+
+**Chapter 3, the wood that ate a castle: cold morning fog. Deep green, black, blood red leaves**
+
+| Place | Stages | Promised |
+|---|---|---|
+| **I. The king's road** | 1 The King's Road, 2 The Witches' Clearing, 3 The Thorn Line | An old road between firs, a clearing, thorns |
+| **J. The hanging wood** | 4 The Hanging Wood, 5 The Antler Knight | Branches that lift empty armor |
+| **K. The eaten castle** | 6 The Eaten Wall, 7 The Red Court, 8 The Guard Without Blood | Walls gripped by roots, a court full of red leaves |
+| **L. The hall of roots** | 9 The Door of Roots, 10 Harrec, the Rooted King | A throne hall with the red tree growing out of it |
+
+**At the least: twelve places, four for each chapter.** The weakest join is stage 8 of chapter 2: the cathedral stands only in the distance there. A place of its own would be the thirteenth. Dusk and day of today stay for the arena, the daily stages, the giants and the raid.
+
+**What is ours already**
+
+| Picture | Use |
+|---|---|
+| `field_a_ground`, dark paving with glowing seams | The floor of B, C and D in other light. Free |
+| `field_a_mid2`, `field_a_far2`, `field_b_*` | Not for the story: fallen statue, crystals and floating islands belong to no stage of it |
+| `land_1`, `land_2`, `land_3`, the islands of the map | Too slanted for a field. They say what each world looks like, so each new place is held beside its own |
+
+**To buy for chapter 1: six pictures**, at 2K with the painter of today's places (.06 each): one night sky with smoke and the glow of the fire for all four, four middle layers, one floor of trodden earth for the camp. That is .36; with two tries for each .72, of the 1 dollar of R125. Chapters 2 and 3 need about seven each (.42), for no floor of ours fits them.
+
+**The dark enemies.** Black hounds and dark red shields would vanish in a black city. So the fire stays at the sides and high up, and behind the fighters lies a calm band of lighter, smoky gray violet, with the floor a step lighter than they are.
