@@ -52,6 +52,19 @@ namespace Game.Menu
         /// <summary>Not u14: nobody has cut a banner out of his figure yet.</summary>
         private static readonly HashSet<string> CutOut = new HashSet<string>(StringComparer.Ordinal) { "u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u15" };
 
+        /// <summary>What one knows a picture by, from its left end to its right one as parts of its width. Whoever shows it higher than it was painted, and so narrower, keeps that whole (Highest).</summary>
+        public static readonly IReadOnlyDictionary<string, (float From, float To)> MainParts = new Dictionary<string, (float, float)>(StringComparer.Ordinal)
+        {
+            ["banner_tools"] = (.47f, .87f), // bow, sword and shield
+            [Missions] = (.84f, .945f), // the lantern
+            [Join] = (.3f, .7f), // the fists
+            [Raid] = (.3f, .78f), // the face
+            [OfPlace(1, 1)] = (.48f, .73f), // the burning gate
+        };
+
+        /// <summary>So high may a picture get that fills so much width. All are painted three times as wide as high, and are cut alike at both ends.</summary>
+        public static float Highest(string art, float width) => MainParts.TryGetValue(art, out var main) ? width / (3 * 2 * Math.Max(main.To - .5f, .5f - main.From)) : float.MaxValue;
+
         /// <summary>Every name that anything here can answer. A test looks for the file of each.</summary>
         public static IEnumerable<string> All =>
             Enumerable.Range(1, Chapters).SelectMany(c => Enumerable.Range(1, Places).Select(p => OfPlace(c, p)))

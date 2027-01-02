@@ -59,6 +59,9 @@ namespace Game.Units
         private readonly bool _began;
         private Material? _last;
 
+        /// <summary>What was tapped last, also when it was put back or cannot be taken. Before that it is the first thing there is.</summary>
+        private Material? _seen;
+
         /// <param name="places">So many kinds or single things go in at once.</param>
         /// <param name="most">So many of one kind.</param>
         public MaterialPage(string title, string nothing, IEnumerable<Material> things, int places, long most, IReadOnlyDictionary<string, long> chosen, Action<Dictionary<string, long>> set)
@@ -68,9 +71,13 @@ namespace Game.Units
             _chosen = chosen.Where(c => _things.Any(t => t.Id == c.Key && t.Why == null)).ToDictionary(c => c.Key, c => c.Value);
             _began = _chosen.Count > 0;
             _last = _things.FirstOrDefault(t => !t.Single && _chosen.ContainsKey(t.Id));
+            _seen = _last ?? _things.FirstOrDefault(t => _chosen.ContainsKey(t.Id)) ?? _things.FirstOrDefault(t => t.Why == null) ?? _things.FirstOrDefault();
         }
 
         public override string? Title => _title;
+
+        /// <summary>Whoever has nothing is led to where one gets it.</summary>
+        public override string? LeadsTo => _things.Length == 0 ? MenuFrame.LeadOr(Desk, "Missions") : null;
 
         /// <summary>How many there are of the kind that is chosen, or could be.</summary>
         public override string? TitleCount => (_last ?? _things.FirstOrDefault(t => !t.Single)) is { } kind ? Desk.Words.Text(TextIds.Held, ("count", Written.Number(kind.Have))) : null;
@@ -81,8 +88,10 @@ namespace Game.Units
 
         public override IEnumerable<Element> Parts()
         {
-            if (_things.Length == 0) yield return Make.Part("Nothing", "empty-state", "top", 140, 640, 800, 420, e => (e.Icon, e.Text, e.Text2) = ("chest", Desk.Words.Text(TextIds.NoneYet), _nothing));
+            if (_things.Length == 0) yield return Make.Part("Nothing", "empty-state", Placing.List, 140, 685, 800, 470, e => (e.Icon, e.Text, e.Text2) = ("chest", Desk.Words.Text(TextIds.NoneYet), _nothing));
             foreach (var e in _list.Parts(_things.Length, Card, Pushed)) yield return e;
+            var counts = _last is { } kind && _chosen.ContainsKey(kind.Id);
+            foreach (var e in About(counts ? 1684 : MenuFrame.AboveBack - 20)) yield return e;
             if (!(_last is { } last) || !_chosen.TryGetValue(last.Id, out var count)) yield break;
             // The list ends above it: nothing under the bar takes a tap.
             yield return Make.Part("Amount", "panel", "bottom", 16, 1700, 1048, 160);
@@ -92,6 +101,35 @@ namespace Game.Units
             yield return Make.Part("More", "icon-button", "bottom", 566, 1718, 124, 124, e => e.Icon = "plus");
             yield return Make.Part("Ten", "second-button", "bottom", 708, 1718, 150, 124, e => e.Text = "+10");
             yield return Make.Part("Most", "second-button", "bottom", 876, 1718, 164, 124, e => e.Text = Desk.Words.Text(TextIds.Most));
+        }
+
+        private const float LeastAbout = 230, MostAbout = 960, TallAbout = 640;
+
+        /// <summary>Few cards leave half of the page free (T-280). There stands what was tapped last: its picture, its name, and what it is for or why it cannot be taken. foot: where it ends, as drawn.</summary>
+        private IEnumerable<Element> About(float foot)
+        {
+            if (_seen == null) yield break;
+            var rows = (_things.Length + 4) / 5;
+            var cards = 552 + GridPage.StepDown * (rows - 1) + GridPage.Size; // they hang at the top, and this stands at the foot: a shorter glass brings them together
+            var high = Math.Min(MostAbout, foot - cards - 24 - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - Desk.GlassHigh));
+            if (high < LeastAbout) yield break;
+            var (top, tall) = (foot - high, high >= TallAbout);
+            var size = tall ? Math.Min(520, high - 290) : Math.Min(340, high - 48);
+            var (x, y) = tall ? (540 - size / 2, top + 30) : (44f, top + (high - size) / 2);
+            yield return Make.Part("About", "panel", "bottom", 16, top, 1048, high);
+            yield return Make.Part("About/Picture", "art", "bottom", x, y, size, size, e => (e.Art, e.Tint) = Picture(_seen));
+            var words = _seen.Why ?? (_seen.Single ? Desk.Words.Text(TextIds.CopyAbout) : Things.About(Desk.Words, Desk.Config, _seen.Id));
+            var left = tall ? 60 : x + size + 32;
+            var (name, lines) = tall ? (y + size + 14, 150f) : (top + Math.Max(16, high / 2 - 110), 150f);
+            yield return Make.Text("About/Name", "bottom", left, name, 1040 - left - (tall ? 20 : 0), 64, _seen.Name, "section", tall ? "center" : "left");
+            yield return Make.Text("About/Words", "bottom", left, name + 68, 1040 - left - (tall ? 20 : 0), lines, words, "body", tall ? "center" : "left", true);
+        }
+
+        private static (string, string?) Picture(Material thing)
+        {
+            if (!thing.Single) return Things.Picture(thing.Id);
+            var card = thing.Card();
+            return card.Art is { } art ? (art, (string?)null) : ("icon_" + card.Icon, "sign");
         }
 
         public override void Tick(float milliseconds)
@@ -148,6 +186,7 @@ namespace Game.Units
 
         private void Take(Material thing)
         {
+            _seen = thing;
             if (thing.Why != null)
             {
                 Desk.Open(new MessagePopUp(thing.Name, thing.Why, Desk.Words.Text(TextIds.Shut)));

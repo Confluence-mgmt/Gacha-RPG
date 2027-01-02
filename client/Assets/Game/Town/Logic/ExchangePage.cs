@@ -72,6 +72,7 @@ namespace Game.Town
             foreach (var e in _list.Parts(open.Lines.Length, Row, Pushed)) yield return e;
             foreach (var (list, fill) in Columns)
                 foreach (var e in list.Parts(open.Lines.Length, fill, Pushed)) yield return e;
+            if (MenuFrame.LeadPlace(Desk, LeadsTo!) == null && Houses.Under(this, Desk, _ends ? "town_shrine" : "town_alchemist", _list.Bottom(open.Lines.Length), 822) is { } house) yield return house;
         }
 
         private (LongList List, Func<int, Element> Fill)[] Columns => new (LongList, Func<int, Element>)[]
