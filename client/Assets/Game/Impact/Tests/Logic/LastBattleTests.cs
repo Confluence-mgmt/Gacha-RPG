@@ -29,7 +29,7 @@ namespace Game.Impact.Tests
 
         private static void Play(float second, bool isTogether, int many = 2, int speed = 1)
         {
-            var (faults, held) = (new List<string>(), 0);
+            var (faults, held, inTime) = (new List<string>(), 0, 0);
             var whole = .85f / speed; // it goes by the time of the fight, as everything in it
             for (var comes = -.3f; comes < 1.7f; comes += .15f)
             {
@@ -38,12 +38,15 @@ namespace Game.Impact.Tests
                 while (fight.Clock.Speed != speed) fight.Clock.NextSpeed();
                 for (var i = 0; i < 60 * 240 && !fight.Moment.LeadsToTheLast; i++) screen.Next();
                 Assert.IsTrue(fight.Moment.LeadsToTheLast);
-                var due = fight.Moment.Since + 78 + comes * SimInfo.TicksPerSecond;
+                var begins = fight.Moment.Since + 90;
+                var due = begins - 12 + comes * SimInfo.TicksPerSecond;
                 for (var i = 0; i < 600 && fight.Clock.Time < due; i++) screen.Next();
                 var (from, runs, run, called) = (screen.Now, new List<float>(), 0f, new bool[many]);
                 // What is there already when the cut-in is called is no new beginning.
                 var wasThere = IsWord(screen);
                 var what = $"it comes {comes:0.00} s after the word, the next one {second:0.0} s later: ";
+                // By the time of the fight: when the last cut-in was there, and when the word.
+                var (quiet, word) = (due, due);
                 while (screen.Now < from + (many > 2 ? 12 : 9))
                 {
                     for (var k = 0; k < many; k++)
@@ -59,6 +62,8 @@ namespace Game.Impact.Tests
                     var isCutIn = (fight.Clock.Holds & Hold.CutIn) != 0;
                     var isPainted = fight.Gate.Hides(LightSheet.CutIn, LightBox.Everywhere) > .06f;
                     if (isTogether ? isPainted : isCutIn) held++;
+                    if (isPainted || isCutIn) quiet = fight.Clock.Time;
+                    if (isWord) word = fight.Clock.Time;
                     if (isCutIn && isWord) faults.Add(what + "the word stands over it");
                     if (on.Length > 0 && isPainted) faults.Add(what + on[0] + " lies over what it has painted");
                     if (isWord) run += Stage.Picture;
@@ -71,11 +76,17 @@ namespace Game.Impact.Tests
                 var seen = string.Join(", ", runs.Select(r => r.ToString("0.00")));
                 TestContext.Out.WriteLine(what + "seen for " + seen);
                 // Either it was there before and could be read, or it comes back whole. And it does not strike between two that follow each other at once.
-                if (comes < .8f && runs.LastOrDefault() < whole) faults.Add(what + "nobody can read it: " + seen);
+                // Only where that would be too late it is dropped: 3 s after the start it has stood whole, or it is not said any more.
+                var isLate = quiet + 18 + 1.55f * SimInfo.TicksPerSecond > begins + 90 - 3;
+                if (comes < .8f && !isLate && runs.LastOrDefault() < whole) faults.Add(what + "nobody can read it: " + seen);
+                if (word > begins + 90 + 1) faults.Add(what + $"it is said {(word - begins) / SimInfo.TicksPerSecond:0.0} s after the start");
+                inTime += isLate ? 0 : 1;
                 // One that is called when the word has just begun by itself cuts it short: nobody can know that.
                 if (comes >= 0 && second <= 1.2f && runs.Skip(wasThere ? 1 : 0).Any(r => r < whole)) faults.Add(what + "it flickers: " + seen);
             }
             Assert.Greater(held, 500, "there are cut-ins at all");
+            TestContext.Out.WriteLine($"in time {inTime}");
+            if (second <= 0) Assert.Greater(inTime, 4, "and it is not dropped where there was time");
             CollectionAssert.IsEmpty(faults.Distinct());
         }
     }
