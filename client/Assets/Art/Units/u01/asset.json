@@ -14,11 +14,36 @@
     "licence": "ours"
   },
   "showcases": {
-    "where": "Resources/Showcase/u01/showcase_arts_figure.png, its line in showcase.json. trueArts and superArts have no painting yet: the pictures that were made are refused (R95)",
-    "tool": "art-src/u01/showcase/app.py u01 arts figure art-src/units/u01/still/showcase_arts_cut/showcase_arts_cut.png .485 .19",
-    "sources": "art-src/units/u01/still/showcase_arts_cut, asset.json there: model, prompt, date, terms, cost. The picture the founder approved (R96)",
+    "where": "Resources/Showcase/u01/: showcase_arts_figure, showcase_true_figure, showcase_true_light, showcase_true_aura, their lines in showcase.json. superArts has no painting yet: the pictures that were made are refused (R95, T-263)",
+    "tool": "art-src/u01/showcase/app.py u01 arts figure art-src/units/u01/still/showcase_arts_cut/showcase_arts_cut.png .485 .19, and art-src/u01/showcase/bought.py true",
+    "sources": "art-src/units/u01/still/showcase_arts_cut, asset.json there: model, prompt, date, terms, cost. The picture the founder approved (R96). For trueArts art-src/units/u01/still/showcase_true_4/level-0-1/generated.png",
     "licence": "ours",
     "changed_by_a_person": "nothing",
-    "sha256": "6ce9539b66427275a146f576b7d308c4a4aa217f3eca9ae088a3f877c6472de3"
+    "sha256": {
+      "showcase_arts_figure": "6ce9539b66427275a146f576b7d308c4a4aa217f3eca9ae088a3f877c6472de3",
+      "showcase_true_figure": "6b8acaa5dc8705ac778f08c50755072eeeb18660e65351332685be29f89a7407",
+      "showcase_true_light": "9e5046cf3f8b1fbd4b43fa26ef0565da70db86abc09cdb98dbf5f34a32d7a17a",
+      "showcase_true_aura": "e4ff99f7d52769947236c99f704c707999ca5e381d4986a4caf919df2d1dfda9"
+    },
+    "true": {
+      "where": "showcase_true_figure, showcase_true_light, showcase_true_aura",
+      "tool": "art-src/u01/showcase/bought.py true",
+      "source": "art-src/units/u01/still/showcase_true_4/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost (R121)",
+      "foot": 0.73,
+      "measured": {
+        "of": {
+          "showcase_true_figure": "6b8acaa5dc8705ac778f08c50755072eeeb18660e65351332685be29f89a7407",
+          "showcase_true_light": "9e5046cf3f8b1fbd4b43fa26ef0565da70db86abc09cdb98dbf5f34a32d7a17a",
+          "showcase_true_aura": "e4ff99f7d52769947236c99f704c707999ca5e381d4986a4caf919df2d1dfda9"
+        },
+        "blue": 0,
+        "missing": 0,
+        "left over": 0,
+        "light hardest": 27,
+        "light stepped": 0.162,
+        "aura hardest": 33,
+        "aura stepped": 0.312
+      }
+    }
   }
 }

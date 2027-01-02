@@ -319,6 +319,8 @@ namespace Game.UiKit
                 _shown[id] = pose;
                 _surface.Pose(id, pose);
             }
+            // Said again with each picture until it is taken away, for whatever is put up or posed in between would be seen. A page that goes aside is still there.
+            if (_closedAt != null && _stage.Gone(_now) && _shown.Values.All(p => p.Alpha <= 0)) _surface.Vanish();
         }
     }
 }
