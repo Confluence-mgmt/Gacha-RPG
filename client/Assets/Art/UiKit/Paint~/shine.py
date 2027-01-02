@@ -109,15 +109,18 @@ def layers(w,h,c,cut,wide,high,head=(.104,.078),field=(.026,.015),strong=.12,bod
 def through(im,cut,c,r,k=.88):
     """Under the head the plate lets a little through."""
     a=np.asarray(im).copy();h,w=a.shape[:2];m=np.asarray(mask(w,h,cutc(w,h,r,c),ss=4)).astype('f4')/255*(np.arange(h)[:,None]>cut*h+2);a[...,3]=(a[...,3]*(1-m*(1-k))).round();return Image.fromarray(a)
-STATE=dict(heal='#149C68',title='#3458C8',button='#1F5CE0',danger='#D8242E',support='#D07A14',chosen='#D89A1C',gold='#C08A14',silver='#7C90B0',bronze='#A8582A')
+STATE=dict(heal='#149C68',title='#3458C8',button='#1F5CE0',danger='#D8242E',support='#4A34B8',chosen='#4A34B8',gold='#4A34B8',silver='#7C90B0',bronze='#A8582A')
 ELEMENT=dict(fire='#B01020',water='#1650C8',earth='#1C8A46',light='#A87420',dark='#6C34CC')
 OWN={'element_'+k:v for k,v in ELEMENT.items()}
 RIMW=3.6
-def row(c,cut=.47,**k): return through(plate(512,160,layers(512,160,c,cut,1040,160,**k),rim(dull(hot(c),.1),.95),RIMW,c=10),cut,10,RIMW+2)
-def box(c): return through(plate(128,128,layers(128,128,c,0,128,128,field=(.036,.018),body=.22),rim(dull(hot(c),.1),.85),RIMW,c=10),0,10,RIMW+2,.90)
+GILDED=('chosen','support','gold') # gold is brown when it is dark enough for white letters: so the plate is violet and its rim is the gold
+def row(c,cut=.515,edge=None,**k): return through(plate(512,160,layers(512,160,c,cut,1040,160,**k),edge or rim(dull(hot(c),.1),.95),RIMW,c=10),cut,10,RIMW+2)
+def box(c,field=(.036,.018),body=.22,edge=None): return through(plate(128,128,layers(128,128,c,0,128,128,field=field,body=body),edge or rim(dull(hot(c),.1),.85),RIMW,c=10),0,10,RIMW+2,.90)
 OFF=dict(head=(.075,.05),field=(.022,.014),strong=.75,body=.7)
-for n,c in {**HUE,**STATE}.items(): save('row-'+n,row(c,**(dict(head=(.058,.040),strong=.28) if n=='hue_fight' else {})),24) # a ranking has many of them: they stay quiet
-save('row',row(HUE['panel']),24);save('row-bar',row(HUE['panel'],cut=0),24);save('row-off',row('#5C6070',**OFF),24)
+for n,c in {**HUE,**STATE}.items():
+    k=dict(head=(.046,.033),strong=.36) if n=='hue_fight' else dict(edge=GOLD) if n in GILDED else {} # a ranking has many of them: they stay quiet
+    save('single-'+n,row(c,cut=1,**{'head':(.095,.050),**k}),24);save('row-'+n,row(c,**k),24)
+save('row',row(HUE['panel']),24);save('single',row(HUE['panel'],cut=1,head=(.095,.050)),24);save('single-off',row('#5C6070',cut=1,**OFF),24);save('row-bar',row(HUE['panel'],cut=0),24);save('row-off',row('#5C6070',**OFF),24)
 def head(c,**k): return plate(512,84,layers(512,84,c,1,1028,84,**k),rim(dull(c,.1),.3),1.2,c=6,out=.1)
 for n,c in {**HUE,**STATE,'off':'#5C6070'}.items():
     k=dict(head=(.075,.05),strong=.75) if n=='off' else {};save('head-'+n,head(c,**k),(24,12))
@@ -125,7 +128,7 @@ for n,c in {**HUE,**STATE,'off':'#5C6070'}.items():
 for n,c in OWN.items():
     save('head-'+n,head(c),(24,12));save('field-'+n,through(plate(128,160,layers(128,160,c,0,128,160),rim(dull(hot(c),.1),.95),RIMW,c=10),0,10,RIMW+2),24)
 save('head',head(HUE['panel']),(24,12));save('field',Image.open(f'{OUT}/Pictures/field-panel.png'),24)
-for n,c in {**HUE,**STATE,**OWN}.items(): save('panel-'+n,box(c),24)
+for n,c in {**HUE,**STATE,**OWN}.items(): save('panel-'+n,box(c,**(dict(field=(.025,.013),body=.34) if n in OWN else dict(edge=GOLD) if n in GILDED else {})),24) # a hero stands out from his own color
 save('panel',box(HUE['panel']),24);save('panel-bar',box(HUE['panel']),24)
 # ---- the frame of a window: as before, its ground is dusk and no longer brown
 def window(w,h,a_,b_,c_):
@@ -156,13 +159,13 @@ for k,c in FLAG.items():
     if k not in('off',): save('pill-'+k,plate(72,72,enamel(72,72,c,*pick((.14,.105,.05),(.098,.091,.055)),band=.02,edge=.5,line=0),pick(rim(c),GOLD),2.6,c=16),24)
 for k,c in ELEMENT.items():
     save('pill-element_'+k,plate(72,72,enamel(72,72,c,.165,.11,.05,band=.02,edge=.5,line=0),rim(hot(c)),2.6,c=16),24)
-    save('pill-deep_'+k,plate(72,72,enamel(72,72,c,.036,.026,.014,edge=.25,line=0),rim(c,.9),2.6,c=16),24)
+    save('pill-deep_'+k,plate(72,72,enamel(72,72,dull(c,.2),.026,.019,.011,edge=.25,line=0),rim(c,.9),2.6,c=16),24)
 save('pill-well',plate(72,72,enamel(72,72,'#3A55B8',*pick((.030,.022,.012),(.040,.028,.013)),edge=.25,line=.22),rim('#5B74D0',pick(.7,1)),2.4,c=16),24)
 save('pill-chosen',plate(72,72,enamel(72,72,'#2F7BFF',.122,.108,.06,band=.03,edge=.5,line=0),GOLD,2.6,c=16),24)
 # ---- marks behind labels
-lean=lambda w,h:[(9,0),(w,0),(w-9,h),(0,h)]
+lean=lambda w,h:[(6,0),(w,0),(w-6,h),(0,h)]
 MARK=dict(hp='#1FA83C',atk='#F0401E',**{'def':'#1F7BEA'},count=pick('#1A2A66','#101C4E'),players='#8A4CF0')
-for k,c in MARK.items(): save('mark-'+k,plate(72,44,enamel(72,44,c,*(pick((.17,.12,.06),(.20,.14,.06)) if k!='count' else (.030,.020,.012)),band=pick(.12,.24),edge=.5,line=0),pick(rim(c),BRIGHT if k!='count' else GOLD),2.0,poly=lean),(18,0))
+for k,c in MARK.items(): save('mark-'+k,plate(72,44,enamel(72,44,c,*((.13,.11,.06) if k!='count' else (.030,.020,.012)),band=.02,edge=.35,line=0),pick(rim(c),BRIGHT if k!='count' else GOLD),2.0,poly=lean),(18,0))
 # ---- the shield of everybody from the fourth place on
 def shield(w,h):
     o=[(w*.5,0),(w*.99,h*.10)];o+=[(w*(.99-.49*t**2.4),h*(.10+.90*t)) for t in np.linspace(.35,1,14)];return o+[(w-x,y) for x,y in o[::-1]]
@@ -180,11 +183,11 @@ def disc(name,c,r,size=400):
                 a=Image.new('RGBA',b.size);m=mask(*b.size,[((k/2+k*.39*math.cos(t*math.pi/90))*S,(k*.30+k*.21*math.sin(t*math.pi/90))*S) for t in range(180)],ss=1);g=np.zeros((b.size[1],b.size[0],4),'u1');g[...,:3]=255;g[...,3]=(np.clip(1-np.linspace(0,1,b.size[1])/.5,0,1)*255*pick(.45,.75))[:,None];lay(a,Image.fromarray(g),m);b.alpha_composite(a)
             p=plate(k,kk,b,r,k/17,poly=circle,drop=0 if dn else 10,down=dn,out=3);o=Image.new('RGBA',(size,size));o.alpha_composite(p,((size-k)//2,(size-k)//2+(10 if dn else 0)));save(name+('_down' if dn else ''),o,0)
     finally: metal.S=S=keep
-for k in ('button','support','heal'): disc('disc-'+k,BUTTON['heal' if k=='heal' else 'orange'],EDGE(0))
+for k in ('button','support','heal'): disc('disc-'+k,BUTTON[{'heal':'heal','support':'orange'}.get(k,'button')],EDGE(0))
 disc('disc-main',None,GOLD)
 # ---- the light of an element behind what is shown: nearly white in its middle, then its color, and it ends in steps too small to see (R120).
 n=640;y,x=np.mgrid[0:n,0:n].astype('f4');r=np.hypot(x-n/2+.5,y-n/2+.5)/(n/2);t=np.arctan2(y-n/2,x-n/2);rays=.5+.5*np.cos(t*14+.6*np.cos(t*3))
-fall=np.clip(1-r,0,1);a=fall**1.15*(1-pick(.30,.45)*rays*np.clip(r*2.2,0,1))*pick(.80,1.0);hot_=np.clip(fall*1.5-.35,0,1)[...,None]**1.5*pick(.55,.75);dust=np.random.default_rng(282).uniform(-.5,.5,(n,n))
+fall=np.clip(1-r,0,1);a=fall**1.15*(1-pick(.30,.45)*rays*np.clip(r*2.2,0,1))*pick(.62,.74);hot_=np.clip(fall*1.5-.35,0,1)[...,None]**1.5*pick(.55,.75);dust=np.random.default_rng(282).uniform(-.5,.5,(n,n))
 for k,c in dict(fire='#FF6A2A',water='#38C0FF',earth='#4CE070',light='#FFD040',dark='#C070FF').items():
     o=np.zeros((n,n,4),'f4');o[...,:3]=hexc(c)*(1-hot_)+255*hot_;o[...,3]=a*255+dust*(a>0);save('shine-element_'+k,Image.fromarray(o.clip(0,255).round().astype('u1')),0)
 if MORE: # the ground of the pages without a painting: dusk instead of soot, as quiet as before
@@ -224,12 +227,13 @@ def brightest(name): # what hangs has a shadow under it, and its lower rim is no
 top=lambda *ns: max((brightest(k) for k in ns),key=lum)
 P=dict(card=brightest('card-waiting'),row=top(*['row-'+k for k in HUE]),panel_=top(*['panel-'+k for k in HUE]),raised=brightest('popup-raised'),window=brightest('window'),tab=brightest('tab-tab'),well=brightest('pill-well'),chosen=top('tab_on-chosen','pill-chosen'),title=top('title-title','pill-title','band_points-title'),**{k:brightest('title-'+k) for k in HUE},**{k:top('title-'+k,'pill-'+k) for k in OWN},**{'deep_'+k:brightest('pill-deep_'+k) for k in ELEMENT},bar=top('bar_top-bar','bar_bottom-bar'))
 for k in ('danger','physical','heal','support','defense','magic','button','off'): P[k]=top(*[p+'-'+k for p in ('button','band_points','ribbon','pill') if os.path.exists(f'{OUT}/Pictures/{p}-{k}.png')])
+for k in MARK: P[k]=brightest('mark-'+k)
 P['button']=max(P['button'],brightest('back-button'),key=lum)
-for k,h in dict(HUE,**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F7F3EB'),raised='#2A2450',well='#11131C',title='#3E5CB6',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallGold='#FF9A1C',gain='#94FABA',fallGain='#22D46A',fallMain='#7A2A00',edge='#8880A8').items(): col(k,h)
+for k,h in dict(HUE,count='#101C4E',players='#8A4CF0',**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F7F3EB'),raised='#2A2450',well='#11131C',title='#3E5CB6',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallGold='#FF9A1C',gain='#94FABA',fallGain='#22D46A',fallMain='#7A2A00',edge='#8880A8').items(): col(k,h)
 def grow(a,b,**v): R[a]=json.loads(json.dumps(R.get(a) or R[b]));R[a]['$extensions']['game.uikit'].update(v)
 R=L['role'];own=lambda n,**v:R[n]['$extensions']['game.uikit'].update(v)
 for n in ('title','section'): own(n,firm=True,fall='fallCream',width='word')
-for n in ('button','tab'): own(n,firm=True,fall='fallCool' if MORE else 'text')
+for n in ('button','tab'): own(n,firm=True,fall='fallCream' if MORE else 'text')
 own('tabOn',firm=True,fall='fallGold')
 for n in ('number','numberBig'): own(n,firm=True,slant=True,fall='fallCream',outline='outline')
 own('number',flat=True) # no shadow under its outline: in a ranking each digit is a word, and each layer of it costs
@@ -237,8 +241,8 @@ own('gain',firm=True,slant=True,fall='fallGain')
 if MORE:
     own('main',color='text',outline='outline',width='word',firm=True,fall='fallCream');own('mainSmall',color='text',outline='outline')
     for n in ('body',): own(n,firm=True,outline='outline')
-for n in ('hp','atk','def'): own(n,color='text',mark=n,firm=True)
-grow('flag','number',color='text',slant=False,firm=True,fall='text');grow('count','label',color='text',mark='count',firm=True);grow('players','label',color='text',mark='players',firm=True)
+for n in ('hp','atk','def'): own(n,color='text',mark=n)
+grow('flag','number',color='text',slant=False,firm=True,fall='text');grow('count','label',color='text',mark='count');grow('players','label',color='text',mark='players')
 for g,d in (('slice',0),('sliceDown',1)):
     for n,v in SL.items():
         if g=='slice' or v[0]!=v[1]: L[g][n]={'$value':{'value':v[d],'unit':'px'}}

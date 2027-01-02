@@ -145,7 +145,7 @@ namespace Game.UiKit
         private static readonly HashSet<string> Plates = new HashSet<string>(StringComparer.Ordinal)
         {
             "button", "button_down", "button_flat", "main", "main_down", "main_flat", "back", "back_down", "back_flat", "tab", "tab_on", "title", "title_down", "flag", "flag_down",
-            "pill", "pill_down", "band_points", "speech", "speech_down", "ribbon", "item", "call",
+            "pill", "pill_down", "band_points", "speech", "speech_down", "ribbon", "item", "call", "mark",
         };
 
         /// <summary>The color that words on a plate of this color stand against: the one nearest to the words, for a painted plate has more than one.</summary>
@@ -177,6 +177,7 @@ namespace Game.UiKit
             ["card"] = "card",
             ["row"] = "row",
             ["head"] = "row",
+            ["single"] = "row",
             ["field"] = "panel_",
             ["panel"] = "panel_",
             ["window"] = "window",

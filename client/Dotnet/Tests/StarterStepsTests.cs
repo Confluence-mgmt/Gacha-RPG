@@ -76,7 +76,7 @@ namespace Game.Client.Tests
             using var menu = Menu(false);
             Assert.AreEqual("first_enhance", Rows(menu).Last());
             Assert.AreEqual("off", menu.Desk.Page!.Parts().Single(e => e.Id == "Go/first_enhance").Tint);
-            Assert.AreEqual("support", menu.Desk.Page!.Parts().Single(e => e.Id == "Go/first_road").Tint);
+            Assert.AreEqual("defense", menu.Desk.Page!.Parts().Single(e => e.Id == "Go/first_road").Tint);
         }
     }
 }

@@ -232,7 +232,7 @@ namespace Game.UiKit.Tests
             Assert.That(pages.Length, Is.GreaterThan(50));
             CollectionAssert.IsEmpty(pages.Where(p => Ours.HueOf(p) == ""), "pages without a line under 'page' in look.json");
 
-            string Row(string page) => Page(page, Part("R", "list-row", 60, 500, 960, 140, e => e.Text = "A row"))[0].Picture;
+            string Row(string page) => Page(page, Part("R", "list-row", 60, 500, 960, 140, e => (e.Text, e.Text2) = ("A row", "Its line")))[0].Picture;
             var kinds = pages.Select(Ours.HueOf).Distinct().ToArray();
             Assert.That(kinds.Length, Is.InRange(5, 9));
             foreach (var kind in kinds)

@@ -565,7 +565,8 @@ namespace Game.UiKit
         {
             var e = p.E;
             var b = p.Box;
-            p.Plate("row", p.Hue);
+            // With a line of its own under it the name stands on the head of the row. One line alone has the row in one color: nothing runs behind its letters.
+            p.Plate(e.Text2 != null || e.Text == "" && b.Height >= 100 ? "row" : "single", p.Hue);
             var left = 24f;
             if (e.Art != null || e.Icon != null)
             {
@@ -712,8 +713,8 @@ namespace Game.UiKit
                 return;
             }
             var word = cut < 0 ? e.Text! : e.Text!.Substring(0, cut);
-            float high = Math.Min(b.Height, 44), wide = cut < 0 ? Math.Min(b.Width - 2, 84) : 34 + word.Length * 15.5f, number = cut < 0 ? 0 : 14 + (e.Text!.Length - cut - 1) * 24;
-            var x = e.Align == "right" ? b.Width - wide - number : 0;
+            float high = Math.Min(b.Height, 44), wide = cut < 0 ? Math.Min(b.Width + 10, 88) : 34 + word.Length * 15.5f, number = cut < 0 ? 0 : 14 + (e.Text!.Length - cut - 1) * 24;
+            var x = e.Align == "right" ? b.Width - wide - number : cut < 0 ? -8 : 0;
             var plate = b.Part(x, (b.Height - high) / 2, wide, high);
             p.Picture("/Under", plate, mark, "", "art");
             p.Word(cut < 0 ? "" : "/Label", plate, word, role);

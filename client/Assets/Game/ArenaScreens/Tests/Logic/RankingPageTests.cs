@@ -858,7 +858,7 @@ namespace Game.ArenaScreens.Tests
                 Assert.AreEqual(Menu.Place("Rows/Rating").Right, ratings[0][0].Box.Right, 3);
                 Assert.AreEqual((2582 + more).ToString("N0", System.Globalization.CultureInfo.InvariantCulture), Number("Rating/0"));
                 Even(Enumerable.Range(0, 6).Select(i => Digits("Place/" + i)));
-                Even(new[] { "Near/0/Place", "Me/Place", "Near/2/Place" }.Select(Digits));
+                Even(new[] { "Near/0/Place", "Near/2/Place" }.Select(Digits)); // on smaller shields than his own (T-282)
             }
 
             // From the right to the left.
