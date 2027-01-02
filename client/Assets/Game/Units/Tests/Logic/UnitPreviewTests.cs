@@ -17,7 +17,7 @@ namespace Game.Units.Tests
         public static void Many(FakePlayer player)
         {
             player.WithUnits().WithGear().WithItems();
-            var kinds = new[] { "u01", "u02", "u04", "u05", "u06" };
+            var kinds = new[] { "u01", "u02", "u04", "u05", "u08" };
             for (var i = 0; i < 60; i++) player.Units.Add(new UnitInfo { Id = 1000 + i, Unit = kinds[i % 5], Tier = i % 5, Level = 5 + i % 40, Luck = 5, Breaks = i % 5, Locked = i % 7 == 0 });
             player.Wears(101, 0, 301);
             player.Wears(101, 1, 305);
@@ -84,20 +84,53 @@ namespace Game.Units.Tests
                     menu.Pass(1000);
                     menu.Tap("Units_list");
                     menu.Pass(1000);
-                    menu.Desk.Go(new UnitPage(101));
+                    menu.Desk.Go(new UnitPage(101, new long[] { 101, 102, 104 })); // with the arrows, as from the list
                     menu.Pass(1000);
                     menu.WritePieces("Unit-" + unit, name);
                     var picture = menu.Place("Picture/101");
                     var ground = menu.Place("Ground");
                     Assert.AreEqual(unit == "u06" ? 720 / 864f : 1050 / 1694f, picture.Width / picture.Height, .003f, name + " " + unit);
                     Assert.AreEqual(ground.Y + HeroArt.FootLine * ground.Height, unit == "u06" ? picture.Bottom : picture.Y + HeroArt.FootLine * picture.Height, unit == "u06" ? 14 : 1f, name + " " + unit); // the shadow has a frame of its own, and stands a little further back on the stone of a short glass
-                    // He is there to be seen: on every glass at least his right half stands free, from head to foot.
-                    for (var i = 0; i < 3; i++)
-                        if (menu.Has("Passive/" + i)) Assert.That(menu.Place("Passive/" + i).Right, Is.LessThan(picture.MiddleX + (glass.Width > 1080 ? 20 : 0)), name + " " + unit);
-                    Assert.That(menu.Place("Arts").Y, Is.GreaterThan(ground.Y + HeroArt.FootLine * ground.Height), name + " " + unit + ": his feet");
+                    // A finger that turns him does not take what the arrows beside him are for (T-279).
+                    var turns = menu.Pieces.Single(p => p.Id == "Picture/101").Hit!.Value;
+                    // And it is felt at the same height of him on each glass.
+                    Assert.AreEqual(414 / 1050f, (turns.Y - ground.Y) / ground.Height, .04f, name + " " + unit + ": where the finger that turns him is felt");
+                    foreach (var arrow in new[] { "Before", "Next" })
+                    {
+                        var hit = menu.Pieces.Single(p => p.Id == arrow).Hit!.Value;
+                        Assert.IsTrue(turns.X >= hit.Right || turns.Right <= hit.X || turns.Y >= hit.Bottom || turns.Bottom <= hit.Y, name + " " + unit + ": " + arrow + " under the finger that turns him");
+                    }
+                    // He is there to be seen, from head to foot: no box lies over his feet, and the edge of the glass cuts neither him nor his ground (T-245).
+                    Assert.IsTrue(ground.X >= 0 && ground.Right <= menu.Width && picture.X >= 0 && picture.Right <= menu.Width + (unit == "u06" ? 40 : 0), name + " " + unit + ": within the glass"); // the frame of the shadow has clear sides
+                    foreach (var box in menu.Ids.Where(id => id.StartsWith("Passive/", StringComparison.Ordinal) || id.StartsWith("Worn", StringComparison.Ordinal) || id.StartsWith("Arts", StringComparison.Ordinal)))
+                        Assert.That(menu.Place(box).Y, Is.GreaterThanOrEqualTo(ground.Bottom), name + " " + unit + ": " + box + " lies over his feet");
+                    // The head of a painting lies in its middle half: no panel reaches there.
+                    Assert.That(menu.Place("Values").Right, Is.LessThan(picture.X + .25f * picture.Width), name + " " + unit + ": the values stand beside his head");
                     foreach (var i in new[] { 0, 1, 2 })
                         Assert.That(menu.Place("Value/" + i + "/Worn").Right, Is.LessThanOrEqualTo(picture.X + (unit == "u06" ? 56 / 720f : 30 / 1050f) * picture.Width + 3), name + " " + unit);
                 }
+        }
+
+        /// <summary>However high a phone is: the glass cuts nothing of him or his ground, and the finger that turns him does not reach the arrows (T-279, review of cc6323ae).</summary>
+        [Test]
+        public void HeStandsWholeOnEveryHeight([Values("u01", "u06")] string unit)
+        {
+            for (var high = 2340; high <= 2640; high += 20)
+            {
+                using var menu = new PaperMenu(new Glass(1080, high, 90, 60), Places());
+                Many(menu.Player);
+                menu.Player.Units.Single(u => u.Id == 101).Unit = unit;
+                menu.Start();
+                menu.Desk.Go(new UnitPage(101, new long[] { 101, 102, 104 }));
+                menu.Pass(1000);
+                var (ground, turns) = (menu.Place("Ground"), menu.Pieces.Single(p => p.Id == "Picture/101").Hit!.Value);
+                Assert.IsTrue(ground.X >= 0 && ground.Right <= menu.Width && ground.Bottom <= menu.Place("Passive/0").Y, high + ": " + ground);
+                foreach (var arrow in new[] { "Before", "Next" })
+                {
+                    var hit = menu.Pieces.Single(p => p.Id == arrow).Hit!.Value;
+                    Assert.IsTrue(turns.X >= hit.Right || turns.Right <= hit.X || turns.Y >= hit.Bottom || turns.Bottom <= hit.Y, high + ": " + arrow + " under the finger that turns him, " + turns);
+                }
+            }
         }
 
         /// <summary>T-218: the strip in each of its colors, with every figure on its platform, and a team that is empty. The second one has the largest weapons beside each other.</summary>
@@ -105,7 +138,7 @@ namespace Game.Units.Tests
         public void TeamsOfEveryColor()
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
-                foreach (var (screen, tier, units) in new[] { ("water", 3, new[] { "u02", "u08", "u03", "u06" }), ("earth", 2, new[] { "u07", "u10", "u14", "u04" }), ("light", 1, new[] { "u14", "u05", "", "u01" }), ("dark", 3, new[] { "u15", "u03", "u08", "u10" }), ("ascended", 4, new[] { "u01", "u15", "u07", "u05" }), ("empty", 0, new string[0]) })
+                foreach (var (screen, tier, units) in new[] { ("water", 3, new[] { "u02", "u08", "u03", "u14" }), ("earth", 2, new[] { "u07", "u10", "u14", "u04" }), ("light", 1, new[] { "u14", "u05", "", "u01" }), ("dark", 3, new[] { "u15", "u03", "u08", "u10" }), ("ascended", 4, new[] { "u01", "u15", "u07", "u05" }), ("empty", 0, new string[0]) })
                 {
                     using var menu = new PaperMenu(glass, Places());
                     menu.Player.WithUnits();

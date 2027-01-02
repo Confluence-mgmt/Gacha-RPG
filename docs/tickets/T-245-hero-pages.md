@@ -12,16 +12,16 @@
 
 **Stays out of:** any purchase, rules of growth
 
-**Blocked by:** T-244, T-265, T-267
+**Blocked by:** T-244, T-265, T-267, T-276
 
 **Done when:**
 1. Names of Skill, Arts, True Arts and Super Arts stand beside their plates -> `UnitPageTests.EveryAbilityHasItsName`; Ascended is a red plate (find 5)
 2. Faces fill their cells in lists, level on the dark foot (find 16)
-3. No light behind a painted hero ends in a straight edge, on any page -> `HeroLightTests.FadesToNothing` (find 17)
-4. Growing pages and teams use their room (finds 20 and 21)
+3. ~~No light behind a painted hero ends in a straight edge, on any page (find 17)~~ Done by T-265: the light was made again and reaches nothing long before the frame ends; all eleven pictures are fully clear at their border (measured 1 January). Held by `CutOutTests.NothingIsOverALimit`, so no second test
+4. Teams use their room (find 21). ~~Growing pages (find 20)~~ Done by T-250: bar and material follow the values, and on a tall glass the figure stands further to the front (`TeamStrip.Stage`, "amid")
 5. The person's list of 28 December for the team page holds: red for Ascended, level, light of the element, Material list, Crests, Sell -> report with pictures
 6. Fresh blind judges (pictures only, before and after in changed order): after is better on every changed page, at least 12 of 14 or only an artist's skin missing
-7. The team strip lives on all three pages that show it: each hero plays the idle it has in the fight, started a little apart; a hero without one rises and sinks by 2 pixels; off with the calm setting -> `TeamStripTests.NobodyStandsStill` (`docs/tickets/round-2-feel.md`, find 1); values that may still grow pulse (find 14)
+7. The team strip lives on all three pages that show it: each hero plays the idle it has in the fight, started a little apart; a hero without one rises and sinks by 2 pixels; off with the calm setting -> `TeamStripTests.NobodyStandsStill` (`docs/tickets/round-2-feel.md`, find 1); values that may still grow pulse (find 14). Kaeda takes the two of her four that have her standing pose. At least 8 % of the glass is another within 2 s (`docs/pictures/T-245`)
 
 **Must-hold:** 1, 3, 5, 7
 
@@ -29,5 +29,5 @@
 
 ## Left over from T-244
 
-- The old sword sign still stands for copies on the page of a limit break, in the reveal of a summon, in drops, gifts and the tutorial. Use the pictures of T-244 (`Things`) in all of them.
-- The banner of the forge has torn flames and a black left half.
+- (1 January: gone from every page of Equip, Units and the forge. Left are the gifts and missions of Home, Results and the reveal, which belong to T-273, T-274 and T-276.) The old sword sign still stands for copies on the page of a limit break, in the reveal of a summon, in drops, gifts and the tutorial. Use the pictures of T-244 (`Things`) in all of them.
+- ~~The banner of the forge has torn flames and a black left half.~~ Cut anew from the same picture, `docs/pictures/T-245/README.md`.

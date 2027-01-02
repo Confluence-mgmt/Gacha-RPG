@@ -136,14 +136,14 @@ namespace Game.Results.Tests
             Assert.IsFalse(_menu.Has("Drop/0"));
             Assert.AreEqual("x34", _menu.Part("Total/xp_big").Text);
             _menu.Pass(3000);
-            Assert.AreEqual("x800", _menu.Part("Drop/0").Text);
-            Assert.AreEqual("x2", _menu.Part("Drop/1").Text);
-            Assert.AreEqual("x3", _menu.Part("Luck/0").Text);
+            Assert.AreEqual("x800", _menu.Part("Drop/0/Count").Text);
+            Assert.AreEqual("x2", _menu.Part("Drop/1/Count").Text);
+            Assert.AreEqual("x3", _menu.Part("Luck/0/Count").Text);
             Assert.IsNull(((DropsPage)_menu.Desk.Page!).Now);
             Assert.AreEqual("x39", _menu.Part("Total/xp_big").Text);
             _menu.Pass(300);
             Tap("Drop/1");
-            StringAssert.Contains(PaperMenu.Words.Text("home.about.xp"), _menu.Part("Box").Text2, "what it is for");
+            StringAssert.Contains(PaperMenu.Words.Text("home.about.xp_big"), _menu.Part("Box").Text2, "what it is for");
             Tap("Close");
             Tap("Drop/2");
             Assert.AreEqual(PaperMenu.Words.Name("item.eq_yoke_hammer"), _menu.Part("Box").Text);
@@ -412,7 +412,7 @@ namespace Game.Results.Tests
             Assert.Greater(given["crystals"], crystals);
             Assert.IsNull(QuestFight.Now);
             Tap(EndPage.Anywhere);
-            Assert.AreEqual("x800", Opened("Drop/0"));
+            Assert.AreEqual("x800", Opened("Drop/0/Count"));
 
             // The app is closed while the drops stand there: they were not put away, so they come once more, and nothing is given.
             SecondLogin();
@@ -556,7 +556,7 @@ namespace Game.Results.Tests
             Assert.IsNull(_menu.Desk.PopUp);
             Assert.IsTrue(_menu.Desk.Page is ResultPage);
             ToTheDrops();
-            Assert.AreEqual("x800", Opened("Drop/0"));
+            Assert.AreEqual("x800", Opened("Drop/0/Count"));
             Tap("Ok");
             Assert.IsTrue(_menu.Desk.Page is StageListPage);
             Assert.AreEqual(1, _calls.Finished.Count);
@@ -928,8 +928,8 @@ namespace Game.Results.Tests
             Fight(Easy);
             ToTheDrops();
             Assert.IsTrue(_menu.Has("Drop/None"));
-            Assert.AreEqual("x12", Opened("Luck/0"));
-            Assert.AreEqual("x12", _menu.Part("Luck/1").Text);
+            Assert.AreEqual("x12", Opened("Luck/0/Count"));
+            Assert.AreEqual("x12", _menu.Part("Luck/1/Count").Text);
             Assert.IsFalse(_menu.Has("Luck/2"));
         }
 

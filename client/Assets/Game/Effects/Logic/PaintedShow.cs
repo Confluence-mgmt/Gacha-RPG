@@ -47,6 +47,7 @@ namespace Game.Effects
             (_fight, _motion, _bodies, _book) = (fight, motion, bodies, book);
             _heroes = fight.Figures.Count;
             _still = new (float, float)[_heroes];
+            _gone = new (SheetPlay?, MotionAction, double)[_heroes, 2];
         }
 
         // Only the heroes of one player are painted, for four of them at once are too much for a phone (T-239): one's own, or if none of those has a sheet, those of the first friend who has.
@@ -103,6 +104,9 @@ namespace Game.Effects
 
         internal void IsLetThrough(LightMap on, LightMap? behind) => _limit.IsLetThrough(on, behind);
 
+        /// <summary>So much of the fire is away while a large picture stands before it (EffectShow.Hush).</summary>
+        internal float Hush { private get; set; }
+
         internal void Forget()
         {
             _limit.Forget();
@@ -157,9 +161,11 @@ namespace Game.Effects
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
+            var glows = 0;
             for (var i = 0; i < _count; i++)
             {
-                if (!Has(i, out var quad)) continue;
+                if (!Has(i, out var quad) || (quad.Cell == EffectCell.Leaf && !HasItsFire(_wanted[i].Blow))) continue;
+                if (quad.Cell == EffectCell.Shine && quad.Width * quad.Height > layout.Width * layout.FieldHeight / 2 && ++glows > MostGlows) continue;
                 if ((quad.IsBetween ? roomOver-- : roomUnder--) <= 0 || _coming == MostPieces) continue;
                 (quad.IsBetween ? over : under).Add(quad);
                 if (quad.Painted.Page == 0) continue; // sparks never stay
@@ -219,12 +225,31 @@ namespace Game.Effects
             map.See(_fight.Gate.View);
         }
 
+        /// <summary>
+        /// A blow without an Arts that a cut-in has covered is over: its fire there again, whole and a second later, would be one more flash that answers nothing. What is laid after it comes as always,
+        /// and the fire of an Arts plays on.
+        /// </summary>
+        /// <returns>The second of the sheet before which everything has gone. Below 0: nothing has.</returns>
+        private double GoneBefore(SheetPlay play)
+        {
+            if (play.Action is >= MotionAction.Arts and <= MotionAction.SuperArts) return -1;
+            var which = play.IsLeaving ? 1 : 0;
+            ref var gone = ref _gone[play.Figure, which];
+            if (play.IsLeaving && _gone[play.Figure, 0].Of == play) gone = _gone[play.Figure, 0];
+            if (gone.Of != play || gone.Action != play.Action || play.Seconds < gone.At) gone = (play, play.Action, -1);
+            if (Hush >= 1) gone.At = play.Seconds;
+            return gone.At;
+        }
+
+        private readonly (SheetPlay? Of, MotionAction Action, double At)[,] _gone;
+
         private void Draw(SheetPlay play, int figure)
         {
             var effects = play.Sheet.Effects;
             var him = _fight.Figures[figure];
             _figure = figure;
             _element = him.Unit.Config.Element;
+            var gone = GoneBefore(play);
             // The film shows a hero, who looks to the left.
             _way = him.IsEnemy ? -1 : 1;
             // What burns already stays before what comes: else each blow of a row would darken the one before it, and that is a flash more.
@@ -249,7 +274,7 @@ namespace Game.Effects
 
             void Lay(EffectLine line, Layer layer)
             {
-                if (line.Layer != layer) return;
+                if (line.Layer != layer || line.At <= gone) return;
                 var stays = (float)StaysFor(effects, line);
                 _isInARow = IsInARow(effects, line);
                 _isBehindHim = IsACut(line) && PassesBehindHim(effects, line);
@@ -257,11 +282,15 @@ namespace Game.Effects
                 var late = line.Hit < 0 || line.What == "cut" ? 0 : (float)(play.Seconds - play.SecondsAt(him.Late));
                 if (!play.Shows(line, out var age, late + (line.What == "embers" ? .4f * (float)line.Lasts : stays))) return;
                 if (late > 0) age = Math.Max(Math.Min(age, Math.Max(IsACut(line) ? Drawn : 0, (float)(play.Sheet.Hits[line.Hit] - line.At) + Struck)), age - late);
+                _blow = (figure * LinesAtMost) + line.Hit;
                 _glow = line.What == "comet" ? 1 - (CometCools * Part((age - (float)line.Lasts) / Fades * 2)) : 1;
                 Draw(play, him, line, AgeOf(line, age, stays));
                 _glow = 1;
             }
         }
+
+        private const int LinesAtMost = 1000;
+        private int _blow;
 
         /// <summary>A row has at most so many glows, for the order in which they are laid.</summary>
         private const int Glows = 4;
@@ -396,7 +425,7 @@ namespace Game.Effects
             var place = _fight.PlaceSeen(_layout, him);
             var shot = _bodies.Of(him.Unit.Index);
             float x = place.X, ground = place.FeetY, y = ground;
-            (_scale, _strength, _isBetween) = (1, Math.Max(0, 1 - ((1 - play.Strength) * GoesOut)), line.Layer >= Layer.Mid);
+            (_scale, _strength, _isBetween) = (1, Math.Max(0, 1 - ((1 - play.Strength) * GoesOut)) * (1 - Hush), line.Layer >= Layer.Mid);
             switch (line.From)
             {
                 case Origin.Enemy:
@@ -939,6 +968,7 @@ namespace Game.Effects
         {
             if (wide < 1 || high < 1 || _count == _wanted.Length) return;
             ref var wanted = ref _wanted[_count];
+            wanted.Blow = _blow;
             var isGold = _element == Element.Fire;
             if (_plays >= Crowd) (light, core, cover) = (light / _plays, core / _plays, cover / _plays); // over each other they are as bright as one
             if (_isBetween && cover == 0) (light, core) = (light * Over(x, y), core * Over(x, y));
@@ -1018,7 +1048,7 @@ namespace Game.Effects
                         for (var x1 = firstX; x1 <= lastX; x1++) Lay(Cut(x1, y1), x1, y1);
                 }
 
-            int Parts(float size) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size / grid.Wide / (_plays >= Crowd ? 1.25f : 1))));
+            int Parts(float size) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size / grid.Wide / (_plays > Crowd ? 2 : _plays == Crowd ? 1.25f : 1))));
 
             Point At(float across, float down)
             {
@@ -1057,7 +1087,8 @@ namespace Game.Effects
                     ref var last = ref _cut[Math.Min(corners - 1, i + 2)];
                     ref var p = ref quad.Painted;
                     (p.Page, p.Light, p.Glow, wanted.Picture) = (picture.Page, light, _glow, picture);
-                    (p.A, p.B, p.C, p.D) = (Corner(_cut[0].Across, _cut[0].Down), Corner(_cut[i].Across, _cut[i].Down), Corner(_cut[i + 1].Across, _cut[i + 1].Down), Corner(last.Across, last.Down));
+                    wanted.Blow = _blow;
+                    (p.A, p.B, p.C, p.D) = (OnTheSeam(_cut[0]), OnTheSeam(_cut[i]), OnTheSeam(_cut[i + 1]), OnTheSeam(last));
                     wanted.There = (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4;
                     if (wanted.There <= .004f) continue;
                     wanted.IsDrawn = form is Form.SlashA or Form.SlashB;
@@ -1112,6 +1143,16 @@ namespace Game.Effects
                 return Part((float)(((isA ? .5 : 0) + ((age + .017) / .055 * (isA ? 5.6 : 6)) - angle) * 3));
             }
 
+            // Two pieces meet on the line between two places. Worked out for each of them it is not quite the same line, and the field showed through as a row of dashes (T-264).
+            PaintedCorner OnTheSeam(in Point at)
+            {
+                var corner = Corner(at.Across, at.Down);
+                float seamX = (float)Math.Round(at.X), seamY = (float)Math.Round(at.Y);
+                if (Math.Abs(at.X - seamX) < NearASeam) corner.X = grid.Left + (grid.Wide * seamX);
+                if (Math.Abs(at.Y - seamY) < NearASeam) corner.Y = grid.Top + (grid.High * seamY);
+                return corner;
+            }
+
             PaintedCorner Corner(float across, float down)
             {
                 float pixelX = picture.Left + (across * (picture.Right - picture.Left)), pixelY = picture.Top + (down * (picture.Bottom - picture.Top)), strong = alpha;
@@ -1119,8 +1160,8 @@ namespace Game.Effects
                 if (form == Form.Cone)
                 {
                     float up = Part((.95f - shareY) / .93f), aside = Math.Max(-1, Math.Min(1, (shareX - .5f) / .42f));
-                    // The column is wider than the cone: it goes out at the two sides and is not cut off there.
-                    strong *= Part((up - .02f) / .08f) * Part((1 - Math.Abs(aside)) / .25f);
+                    // The column is wider than the cone: it goes out at the two sides and is not cut off there, and not over so short a way that one sees a straight line (T-264).
+                    strong *= Part((up - .02f) / .08f) * Part((1 - Math.Abs(aside)) / .5f);
                     (pixelX, pixelY) = (720 * (1 - up), 310 + (aside * (26 + (284 * (float)Math.Pow(up, .8)))));
                 }
                 float moveX = (pixelX - (pointX * frameWide)) * one * mirror, moveY = (pixelY - (pointY * frameHigh)) * one * tall;
@@ -1147,7 +1188,7 @@ namespace Game.Effects
         private const float Beside = 2;
 
         /// <summary>In shares of a place: what is less is not laid.</summary>
-        private const float SmallestPiece = .002f;
+        private const float SmallestPiece = .002f, NearASeam = .001f;
 
         private readonly Point[] _whole = new Point[4];
         private Point[] _cut = new Point[12], _spare = new Point[12];
@@ -1207,6 +1248,19 @@ namespace Game.Effects
 
         /// <summary>Thinner than this a line would be none.</summary>
         private const float Thinnest = .3f;
+
+        /// <summary>The white of the blade belongs to its fire. Where the last gate holds that back, a pale blade would hang over him alone (T-264).</summary>
+        private const float BurnsWithACut = .25f;
+
+        /// <summary>Glows as large as half of the field. A phone pays for each of them as for all the fire, and where one goes and the next one comes the fourth is not missed.</summary>
+        private const int MostGlows = 3;
+
+        private bool HasItsFire(int blow)
+        {
+            for (var i = 0; i < _count; i++)
+                if (_wanted[i].Blow == blow && _wanted[i].Quad.Painted.Page > 0 && _wanted[i].There * _limit.Share(i) >= BurnsWithACut) return true;
+            return false;
+        }
 
         /// <summary>As much of it as may be.</summary>
         private bool Has(int item, out EffectQuad quad)
@@ -1275,6 +1329,9 @@ namespace Game.Effects
         {
             /// <summary>Of a painted piece: from which it is cut.</summary>
             public PaintedPicture Picture;
+
+            /// <summary>Of whom and of which of his hits it is.</summary>
+            public int Blow;
 
             public EffectQuad Quad;
             public float Rim, Body, RimLight, BodyLight;

@@ -210,6 +210,7 @@ namespace Game.Menu
             if (_over) return;
             _shown?.Tick(milliseconds);
             if (_over) return;
+            OtherGlass();
             if (_shown != null) MenuFrame.Tick(this, _shown);
             AskEarly();
             foreach (var (popUp, layer, _) in _popUps.ToArray())
@@ -643,6 +644,20 @@ namespace Game.Menu
             }
             _toAsk = Way.Now;
         }
+
+        /// <summary>A phone was unfolded, or a window pulled larger: what stands there is asked for its parts once more, because some are as large as the glass has room (T-272).</summary>
+        private void OtherGlass()
+        {
+            var size = (_glass.Width, _glass.High);
+            if (size == _size) return;
+            var first = _size == default;
+            _size = size;
+            if (first) return;
+            if (_shown != null) ShowAgain(_shown);
+            foreach (var (popUp, _, _) in _popUps.ToArray()) ShowAgain(popUp);
+        }
+
+        private (float Width, float High) _size;
 
         /// <summary>
         /// The next page asks the server with the first picture after the tap, so the old one leaves while the server works. Not in the tap itself: whoever calls Go or Back may hand the page

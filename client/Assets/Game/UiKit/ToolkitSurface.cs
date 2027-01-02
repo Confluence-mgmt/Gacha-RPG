@@ -152,6 +152,7 @@ namespace Game.UiKit
                 var at = At(e);
                 // Held, so that a finger that slides off is still ours. In a list it may want to move the list instead.
                 if (list == null) hand.CapturePointer(e.pointerId);
+                node.Pointer = e.pointerId;
                 touch.Down(at.x, at.y);
             });
             hand.RegisterCallback<PointerMoveEvent>(e =>
@@ -159,6 +160,8 @@ namespace Game.UiKit
                 var at = At(e);
                 // To the side it is ours, also in a list: then the list gets no more of it.
                 if (touch.Move(at.x, at.y) && list != null && touch.Sideways && !hand.HasPointerCapture(e.pointerId)) hand.CapturePointer(e.pointerId);
+                // It was taken over from another screen and held for that, and wants to move the list now.
+                else if (list != null && !touch.IsDown && hand.HasPointerCapture(e.pointerId)) hand.ReleasePointer(e.pointerId);
             });
             hand.RegisterCallback<PointerUpEvent>(e =>
             {
@@ -171,10 +174,23 @@ namespace Game.UiKit
                 if (list != null && !hand.HasPointerCapture(e.pointerId)) touch.Cancel();
             });
             node.Holder.Add(hand);
+            node.Hand = hand;
+        }
+
+        /// <summary>Held, also in a list: the finger came down on another element, and no event of it would find this one by itself once it has moved.</summary>
+        public void Hold(string part, IKitSurface before)
+        {
+            if (!(before is ToolkitSurface other) || !other._nodes.TryGetValue(part, out var from) || from.Pointer is not { } pointer) return;
+            var node = _nodes[part];
+            node.Pointer = pointer;
+            node.Hand!.CapturePointer(pointer);
         }
 
         /// <summary>A finger that is down on one of them stays with it until it lifts: it is held (CapturePointer).</summary>
         public void LetThrough() => _root.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
+
+        /// <summary>Here nothing can come back: Dispose takes all of it out in one go.</summary>
+        public void Vanish() { }
 
         public void Light(string part, Box place) => Lay(_nodes[part].Ring!, place, _nodes[part].Box);
 
@@ -427,6 +443,10 @@ namespace Game.UiKit
             public VisualElement Drawing { get; }
             public Dictionary<string, VisualElement> Drawn { get; } = new Dictionary<string, VisualElement>();
             public VisualElement? Ring { get; set; }
+            public VisualElement? Hand { get; set; }
+
+            /// <summary>The finger that came down here last.</summary>
+            public int? Pointer { get; set; }
             public IReadOnlyList<Piece> Pieces { get; set; } = Array.Empty<Piece>();
             public List<(VisualElement Element, Color Color)> Painted { get; } = new List<(VisualElement, Color)>();
         }

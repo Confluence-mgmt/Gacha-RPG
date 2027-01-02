@@ -14,7 +14,10 @@ namespace Game.Units
     /// </summary>
     public sealed class UnitsPage : MenuPage
     {
+        public override bool HasScene => true;
+
         private readonly TeamPower _power = new TeamPower();
+        private readonly TeamLife _life = new TeamLife();
         private int _number;
 
         /// <summary>So long he has to rest on a team before the server is asked how strong it is. Whoever goes through ten teams quickly would ask eighty times.</summary>
@@ -27,6 +30,8 @@ namespace Game.Units
         /// <summary>The team that is shown, from 1.</summary>
         public int Number => _number;
 
+        public override string? Target => _number.ToString();
+
         private int Most => Desk.Config.Box?.Teams ?? 1;
 
         public override IEnumerable<Element> Parts()
@@ -36,12 +41,12 @@ namespace Game.Units
             var number = Math.Max(1, _number);
             var team = TeamOf(Desk, number);
             var strip = TeamStrip.OverConsole;
-            foreach (var e in strip.Ground(Desk, team)) yield return e;
+            foreach (var e in strip.Ground(Desk, team, _life)) yield return e;
             yield return TeamPower.Name(Desk, number);
             foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++)
                 // Each team has cards of its own: so the next one comes in and does not only change.
-                yield return strip.Member(Desk, "Member/" + number + "/" + i, team, "Team");
+                yield return strip.Member(Desk, "Member/" + number + "/" + i, team, "Team", _life);
             yield return Arrow("Before", "icon_before", 27, 0);
             yield return Arrow("Next", "icon_next", 1000, 956);
             for (var i = 1; i <= Most; i++)
@@ -56,7 +61,7 @@ namespace Game.Units
             yield return Make.Part("Keep", "second-button", "bottom", 734, 1346, 310, 112, e => (e.Tint, e.Text) = (TeamStrip.Plain, words.Text(TextIds.SaveTitle)));
             yield return Button(UnitPlaces.Enhance, "second-button", 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up", TeamStrip.Main);
             yield return Button(UnitPlaces.Evolve, "second-button", 558, 1499, 486, 177, TextIds.Evolve, TextIds.EvolveLine, "star", TeamStrip.Main);
-            yield return Button(UnitPlaces.Break, "second-button", 36, 1705, 491, 176, TextIds.Break, TextIds.BreakLine, "summon", TeamStrip.Main);
+            yield return Button(UnitPlaces.Break, "second-button", 36, 1705, 491, 176, TextIds.Break, TextIds.BreakLine, "limit", TeamStrip.Main);
             yield return Button(UnitPlaces.List, "second-button", 558, 1705, 486, 176, TextIds.List, null, "units");
             // As in the reference: the list of materials, and to sell. Units cannot be sold (R61), items can.
             if (MenuPlaces.Find("Items") != null) yield return Button("Items", "second-button", 40, 1912, 277, 108, TextIds.Items, null, null, TeamStrip.Quiet);
@@ -127,6 +132,8 @@ namespace Game.Units
 
         public override void Tick(float milliseconds)
         {
+            if (_life.Tick(milliseconds))
+                foreach (var e in TeamStrip.OverConsole.Living(Desk, _life, "Member/" + Math.Max(1, _number) + "/", TeamOf(Desk, Math.Max(1, _number)), "Team")) Change(e);
             if (_since == null || (_since += milliseconds) < Rests) return;
             _since = null;
             Desk.Load(this);

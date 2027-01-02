@@ -364,6 +364,7 @@ namespace Game.Quests.Tests
             Tap("Stage/s2_4");
             Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp);
             Assert.AreEqual("Crystals: 1,460", _menu.Part("Row/refill").Text3);
+            Assert.AreEqual("energy", _menu.Part("Row/refill").Icon, "as on the page of the items");
             StringAssert.Contains("119", _menu.Part("About").Text);
             Tap("Close");
             Assert.IsTrue(_menu.Has("Stage/s2_4"));
@@ -654,6 +655,47 @@ namespace Game.Quests.Tests
         }
 
         /// <summary>All names of the calendar and what they bring, all shrines, and all chapters with their goals.</summary>
+        /// <summary>T-273: clouds go over the sky behind it, slowly and one way. With less movement they stand.</summary>
+        [Test]
+        public void CloudsGoOverTheSkyOfExploring()
+        {
+            using var menu = new PaperMenu(ScreenshotTests.Everything());
+            _ = new QuestCalls(menu.Player, PaperMenu.Config);
+            menu.Start();
+            menu.Desk.Go("Exploring");
+            menu.Pass(1000);
+            float Left() => menu.Moved().Single(p => p.Id == "Cloud/2").Box.X;
+            var ids = menu.Pieces.Select(p => p.Id).ToList();
+            Assert.Less(ids.IndexOf("Cloud/4"), ids.FindIndex(id => id.StartsWith("Pages/", StringComparison.Ordinal)), "behind everything that one reads");
+            var at = Left();
+            menu.Pass(1000);
+            Assert.That(Left() - at, Is.InRange(20f, 70f), "units in a second");
+            MenuDesk.Still = () => true;
+            try
+            {
+                menu.Pass(100);
+                at = Left();
+                menu.Pass(2000);
+                Assert.AreEqual(at, Left(), "less movement");
+            }
+            finally { MenuDesk.Still = null; }
+            // The title is drawn before them, so none may come there, on any glass.
+            foreach (var glass in PaperMenu.Glasses.Select(g => g.Glass).Append(new Glass(1080, 2400, 90, 60)))
+            {
+                using var other = new PaperMenu(glass, ScreenshotTests.Everything());
+                _ = new QuestCalls(other.Player, PaperMenu.Config);
+                other.Start();
+                other.Desk.Go("Exploring");
+                other.Pass(1000);
+                var title = other.Place("Title");
+                foreach (var cloud in other.Pieces.Where(p => p.Id.StartsWith("Cloud/", StringComparison.Ordinal)))
+                {
+                    Assert.IsTrue(cloud.Box.Bottom <= title.Y || cloud.Box.Y >= title.Bottom, cloud.Id + " comes over the title on " + glass.Height);
+                    Assert.AreEqual(864 / 387f, cloud.Box.Width / cloud.Box.Height, .01f, cloud.Id + " is not pulled");
+                }
+            }
+        }
+
         [Test]
         public void TheWordsOfEachBannerFit()
         {

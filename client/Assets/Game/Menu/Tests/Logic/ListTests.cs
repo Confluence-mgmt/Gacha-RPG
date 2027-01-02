@@ -38,7 +38,7 @@ namespace Game.Menu.Tests
         private static bool IsThere(PaperMenu menu, string id) => BoxOf(menu, id).Bottom > 0;
 
         [Test]
-        public void TheEndIsSoft([Values(0, 1, 2)] int glass)
+        public void TheEndIsSoft([Values(0, 1, 2, 3)] int glass)
         {
             using var menu = Open(20, glass);
             Box foot = BoxOf(menu, "List/Foot edge"), row = BoxOf(menu, "Row/0");
@@ -127,8 +127,36 @@ namespace Game.Menu.Tests
             public override IEnumerable<Element> Parts() => Enumerable.Range(0, Rows).Select(i => Make.Part("Row " + i, "list-row", "list", 60, 512 + 200 * i, 960, 180, e => e.Text = "row"));
         }
 
+        /// <summary>T-273: few rows get higher until the page is full, by a third at most. A long list stays as drawn, and so does a button on a row.</summary>
         [Test]
-        public void AtRestItEndsWithAWholeRowAndAnArrow([Values(0, 1, 2)] int glass)
+        public void AFewRowsFillThePage([Values(0, 1, 2, 3)] int glass, [Values(2, 5, 20)] int rows)
+        {
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Few", () => new Few(rows)));
+            menu.Start();
+            Assert.IsTrue(menu.Desk.Go("Few"));
+            menu.Pass(1000);
+            float high = BoxOf(menu, "Row 0").Height, step = BoxOf(menu, "Row 1").Y - BoxOf(menu, "Row 0").Y;
+            Assert.AreEqual(200 / 180f, step / high, .01f, "the gaps grow with the rows");
+            Assert.AreEqual(100, BoxOf(menu, "Button 0").Height, .5f);
+            Assert.AreEqual(BoxOf(menu, "Row 1").MiddleY, BoxOf(menu, "Button 1").MiddleY, .5f);
+            Assert.That(high, rows == 2 ? Is.EqualTo(180 * 1.35f).Within(.5f) : rows == 20 ? Is.EqualTo(180).Within(.5f) : Is.InRange(180f, 180 * 1.35f));
+            if (rows < 20) Assert.LessOrEqual(BoxOf(menu, "Row " + (rows - 1)).Bottom, BoxOf(menu, "Back").Y);
+        }
+
+        private sealed class Few : MenuPage
+        {
+            private readonly int _rows;
+            public Few(int rows) => _rows = rows;
+            public override string Title => "Few";
+            public override IEnumerable<Element> Parts() => Enumerable.Range(0, _rows).SelectMany(i => new[]
+            {
+                Make.Part("Row " + i, "list-row", "list", 60, 512 + 200 * i, 960, 180, e => (e.Form, e.Text) = ("button", "row")),
+                Make.Part("Button " + i, "second-button", "list", 800, 552 + 200 * i, 180, 100, e => e.Text = "Go"),
+            });
+        }
+
+        [Test]
+        public void AtRestItEndsWithAWholeRowAndAnArrow([Values(0, 1, 2, 3)] int glass)
         {
             using var menu = Open(20, glass);
             bool Seen(string id) => menu.Moved().Any(p => p.Id == id);
@@ -158,10 +186,10 @@ namespace Game.Menu.Tests
 
         /// <summary>A long list draws only the rows in sight. Its window is as high as before when the page is drawn anew at its end, where others are in sight (review of 55118eaa: it grew by 33).</summary>
         [Test]
-        public void TheWindowStaysWhenThePageIsDrawnAnew([Values(4, 20, 61, 100, 333)] int count, [Values(0, 1, 2)] int glass)
+        public void TheWindowStaysWhenThePageIsDrawnAnew([Values(4, 20, 61, 100, 333)] int count, [Values(0, 1, 2, 3)] int glass)
         {
             Cards.Count = count;
-            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
             menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(1000);
@@ -181,10 +209,10 @@ namespace Game.Menu.Tests
 
         /// <summary>The arrow says that something follows. Empty space is nothing.</summary>
         [Test]
-        public void NoArrowOverEmptySpace([Values(20, 61, 100)] int count, [Values(0, 1, 2)] int glass)
+        public void NoArrowOverEmptySpace([Values(20, 61, 100)] int count, [Values(0, 1, 2, 3)] int glass)
         {
             Cards.Count = count;
-            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
             menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(1000);

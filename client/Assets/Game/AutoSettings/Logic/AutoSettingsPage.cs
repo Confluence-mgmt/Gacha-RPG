@@ -19,6 +19,8 @@ namespace Game.AutoSettings
     /// </summary>
     public sealed class AutoSettingsPage : MenuPage
     {
+        public override bool HasScene => true;
+
         private static readonly (AutoMode Mode, string Id, string Word)[] Modes = { (AutoMode.On, "On", TextIds.On), (AutoMode.BossOnly, "Boss", TextIds.Boss), (AutoMode.Off, "Off", TextIds.Off) };
 
         /// <summary>What a tablet has more than a phone, up to the widest that is still easy to read. The panels and all that can be tapped get it.</summary>
@@ -276,7 +278,7 @@ namespace Game.AutoSettings
             for (var i = 0; i < _book.Arts.Count; i++)
             {
                 var kind = _book.Arts[i];
-                yield return Make.Part("Kind/" + (int)kind, "tab", "list", End - 26 - (wide + 12) * (count - i) + 12, y, wide, 124, e => (e.Text, e.Role, e.State) = (ActionWords(ActionSlot.Arts + (int)kind), "label", kind == now ? State.Selected : State.Normal));
+                yield return Make.Part("Kind/" + (int)kind, "tab", "list", End - 26 - (wide + 12) * (count - i) + 12, y, wide, 124, e => (e.Means, e.Text, e.Role, e.State) = (kind.ToString(), ActionWords(ActionSlot.Arts + (int)kind), "label", kind == now ? State.Selected : State.Normal));
             }
         }
 
@@ -290,22 +292,23 @@ namespace Game.AutoSettings
             yield return Make.Text(id + "/Number", "list", Side + 26, y + 16, 166, 40, words.Text(TextIds.RuleOf, ("number", at + 1)), "smallQuiet");
             yield return Make.Text(id + "/When", "list", Side + 26, y + 54, 166, 52, words.Text(TextIds.When), "label");
             var single = rule.Condition == AutoCondition.EnemyBroken; // it has no number, so there is no choice for one
-            foreach (var e in Opens(id + "/If", from, y + 11, single ? wide : first, words.Text(TextIds.If + KitWords.Key(rule.Condition)))) yield return e;
+            var whose = rule.Condition + " " + rule.Value + " " + rule.Action; // a rule can go, and the next one stands here then
+            foreach (var e in Opens(whose, id + "/If", from, y + 11, single ? wide : first, words.Text(TextIds.If + KitWords.Key(rule.Condition)))) yield return e;
             if (!single)
-                foreach (var e in Opens(id + "/Value", from + first + 12, y + 11, wide - first - 12, ValueWords(rule.Condition, rule.Value))) yield return e;
+                foreach (var e in Opens(whose, id + "/Value", from + first + 12, y + 11, wide - first - 12, ValueWords(rule.Condition, rule.Value))) yield return e;
             yield return Make.Text(id + "/Use", "list", Side + 26, y + 191, 166, 52, words.Text(TextIds.Use), "label");
-            foreach (var e in Opens(id + "/Do", from, y + 155, wide, ActionWords(rule.Action))) yield return e;
-            yield return Make.Part(id + "/Drop", "tab", "list", RuleButtons, y + 11, 124, 124);
+            foreach (var e in Opens(whose, id + "/Do", from, y + 155, wide, ActionWords(rule.Action))) yield return e;
+            yield return Make.Part(id + "/Drop", "tab", "list", RuleButtons, y + 11, 124, 124, e => e.Means = whose);
             yield return Make.Part(id + "/Drop/Sign", "art", "list", RuleButtons + 32, y + 43, 60, 60, e => (e.Art, e.Tint) = ("icon_close", "sign"));
             // At the top there is no way up, but the button keeps its place.
-            yield return Make.Part(id + "/Up", "tab", "list", RuleButtons, y + 155, 124, 124, e => e.Tint = at == 0 ? "off" : null);
+            yield return Make.Part(id + "/Up", "tab", "list", RuleButtons, y + 155, 124, 124, e => (e.Means, e.Tint) = (whose, at == 0 ? "off" : null));
             yield return Arrow(id + "/Up/Sign", RuleButtons + 35, y + 185, 54, 63, -90, at == 0 ? "off" : "sign");
             if (rests != null) yield return Make.Text(id + "/Rests", "list", Side + 26, y + 284, Wide - 52, 42, words.Text(rests), "smallQuiet");
         }
 
-        private IEnumerable<Element> Opens(string id, float x, float y, float wide, string text)
+        private IEnumerable<Element> Opens(string whose, string id, float x, float y, float wide, string text)
         {
-            yield return Make.Part(id, "tab", "list", x, y, wide, 124); // plain: the jewels are for the panels and for the buttons at the foot
+            yield return Make.Part(id, "tab", "list", x, y, wide, 124, e => e.Means = whose); // plain: the jewels are for the panels and for the buttons at the foot
             yield return Make.Text(id + "/Word", "list", x + 22, y + 36, wide - 84, 52, text, PlayerNames.Role(Desk.Look, text, wide - 84, "label", "small"));
             yield return Arrow(id + "/Sign", x + wide - 58, y + 44, 32, 37, 90, "ready");
         }

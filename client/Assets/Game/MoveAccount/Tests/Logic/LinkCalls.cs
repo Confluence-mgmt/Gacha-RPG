@@ -126,7 +126,7 @@ namespace Game.MoveAccount.Tests
         public string? GoOnRefused { get; set; }
         public bool Younger { get; set; }
 
-        public AccountCard Mine { get; set; } = new AccountCard { Tag = 111111, Rank = 7, CrystalsPaid = 460, CrystalsFree = 1000, HasBought = true, Units = Units("u05", "u06"), LastPlayedMs = 1_798_200_000_000 };
+        public AccountCard Mine { get; set; } = new AccountCard { Tag = 111111, Rank = 7, CrystalsPaid = 460, CrystalsFree = 1000, HasBought = true, Units = Units("u05", "u08"), LastPlayedMs = 1_798_200_000_000 };
         public AccountCard Other { get; set; } = new AccountCard { Tag = 4242, Name = "Luna", Rank = 42, CrystalsPaid = 0, CrystalsFree = 12_340, Units = Units("u01", "u02", "u04"), LastPlayedMs = 1_797_000_000_000, Linked = new[] { LoginProvider.Apple } };
 
         public static AccountUnit[] Units(params string[] ids) => ids.Select(id => new AccountUnit { Unit = id, Tier = 4, Level = 60 }).ToArray();

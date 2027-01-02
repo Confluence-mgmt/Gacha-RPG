@@ -414,12 +414,15 @@ namespace Game.ArenaScreens.Tests
                 _app.Dispose();
                 _app = new ArenaApp(glass);
                 Go();
-                var rows = name == "tall" ? 3 : 2;
+                var rows = name == "high" ? 4 : name == "tall" ? 3 : 2;
                 var window = Menu.Pieces.First(p => p.Id == "Row/0").Window!.Value;
                 Assert.GreaterOrEqual(window.Bottom, Menu.Place("Row/" + (rows - 1)).Bottom, name);
                 Assert.LessOrEqual(window.Bottom, Menu.Place("Row/" + rows).Y, name);
-                Assert.AreEqual(rows == 3, Menu.Has("Near/2/Row"), name);
+                Assert.AreEqual(rows > 2, Menu.Has("Near/2/Row"), name);
             }
+            _app.Dispose();
+            _app = new ArenaApp(PaperMenu.Glasses.Single(g => g.Name == "small").Glass);
+            Go();
             Assert.IsFalse(Menu.Has("Near/2/Row"));
             Menu.High = 2100;
             Menu.Pass(100);

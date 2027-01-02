@@ -52,6 +52,7 @@ namespace Game.Equip
 
         public ItemListPage(ItemsFor what) => _for = what;
 
+        public override string? LeadsTo => _for == ItemsFor.Look ? "Missions" : null; // what one does to get more
         public override string? Title => Desk.Words.Text(_for switch { ItemsFor.Enhance => TextIds.Enhance, ItemsFor.Break => TextIds.Break, _ => TextIds.List });
 
         protected override void Chosen(int index)

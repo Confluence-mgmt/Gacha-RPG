@@ -195,7 +195,7 @@ namespace Game.FirstSession
         protected override IEnumerable<Element> Thing()
         {
             yield return Make.Part("Panel", "panel", "bottom", 60, 1420, 960, 414);
-            if (_items.Length > 0) yield return Make.Part("Books", "item-card", "bottom", 92, 1462, 230, 192, e => (e.Icon, e.Text, e.Tint) = (Things.Icon(_items[0].Item), Text(TextIds.LevelUses, ("count", Written.Number(_items.Sum(i => i.Count))), ("have", Written.Number(_have))), "support"));
+            if (_items.Length > 0) yield return Make.Part("Books", "item-card", "bottom", 92, 1462, 230, 192, e => (e.Means, e.Icon, e.Text, e.Tint) = (_items[0].Item, Things.Icon(_items[0].Item), Text(TextIds.LevelUses, ("count", Written.Number(_items.Sum(i => i.Count))), ("have", Written.Number(_have))), "support"));
             yield return Make.Text("Level/Name", "bottom", 350, 1444, 640, 60, Text(TextIds.LevelOf), "section", "center");
         }
 
@@ -265,7 +265,7 @@ namespace Game.FirstSession
             yield return Make.Part("Card", "item-card", "bottom", 92, 1462, 230, 192, e =>
             {
                 // The same picture as in the loot and in the fight. Its level stands on it, and a finger on it tells the exact numbers.
-                (e.Art, e.Icon, e.Tint, e.Text) = (Things.OwnPicture(item.Item.Item), UnitPage.ItemIcon(item.Type), ItemCards.Word(item.Type), Text(Units.TextIds.Level, ("level", item.Item.Level)));
+                (e.Means, e.Art, e.Icon, e.Tint, e.Text) = (item.Item.Id.ToString(), Things.OwnPicture(item.Item.Item), UnitPage.ItemIcon(item.Type), ItemCards.Word(item.Type), Text(Units.TextIds.Level, ("level", item.Item.Level)));
             });
             yield return Make.Text("Item/Name", "bottom", 350, 1450, 644, 64, Things.Name(Desk.Words, item.Item.Item), "section");
             yield return Make.Part("Item/Stars", "star-row", "bottom", 350, 1520, 38 * item.Stars, 38, e => e.Count = e.Max = item.Stars);

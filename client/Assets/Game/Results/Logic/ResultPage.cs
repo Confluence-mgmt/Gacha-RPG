@@ -66,12 +66,20 @@ namespace Game.Results
         private IEnumerable<Element> Alone()
         {
             var words = Desk.Words;
-            yield return Place(Won);
+            var ground = Place(Won);
+            if (!IsWaiting) Scene.Lay(ground); // also where it was lost: it was there that they stood
+            yield return ground;
+            if (Won)
+            {
+                foreach (var e in Scene.Air()) yield return e;
+                if (Hero is { } winner) foreach (var e in Winner(winner)) yield return e;
+            }
             var title = _over?.Title ?? _reply?.Result switch { null => TextIds.Title, BattleResult.Won => TextIds.Title, BattleResult.Lost => TimeWasOver ? TextIds.TimeOver : TextIds.Lost, _ => TextIds.NotCounted };
             yield return Make.Part("Head", "name-plate", "top", 284, 400, 512, 84, e => (e.Text, e.Role, e.Tint) = (words.Text(title), "title", "title"));
-            foreach (var e in Strip("Stage", 536, 60, Stages.Name(Desk, Fight.Stage))) yield return e;
-            yield return Make.Text("Time/Word", "top", 250, 626, 330, 64, words.Text(TextIds.Time), "section");
-            yield return Make.Text("Time", "top", 580, 626, 250, 64, Clock(Fight.End.Ticks), "section", "right");
+            foreach (var e in Strip("Stage", Won ? 496 : 536, 60, Stages.Name(Desk, Fight.Stage))) yield return e;
+            // Beside the hero who won it, or in the middle of a page that has none.
+            yield return Make.Text("Time/Word", "top", Won ? 50 : 250, Won ? 590 : 626, 330, 64, words.Text(TextIds.Time), "section");
+            yield return Make.Text("Time", "top", Won ? 50 : 580, Won ? 650 : 626, 250, 64, Clock(Fight.End.Ticks), "section", Won ? "left" : "right");
             foreach (var e in Won ? Gains(_reply!) : IsWaiting ? Waits() : Says()) yield return e;
         }
 
@@ -81,6 +89,15 @@ namespace Game.Results
             {
                 Cues.Say(Cue.Count);
                 RunTo(_ran + milliseconds);
+            }
+            if (Won && _run == null && Scene.Passes(milliseconds) && !Runs)
+            {
+                for (var i = 0; i < WonGround.Count; i++) Change(Scene.Spark(i));
+                if (Hero is { } hero)
+                {
+                    Change(Shine());
+                    Change(Breathing(hero));
+                }
             }
             if (!IsWaiting)
             {
@@ -301,71 +318,115 @@ namespace Game.Results
         {
             var words = Desk.Words;
             var share = Math.Min(1, _ran / Long);
-            // The page fills its glass (find 18 of the second round): on a tall one there is more air between the rows, on a small one all of it stands closer.
-            var low = Desk.IsLow;
-            // With many notes the numbers move up, so that the last line does not reach Next. Counted from the first picture on, also what is said only when the numbers stand: nothing jumps.
+            // All of it stands on the foot of the glass, and above it there is room for the hero. Counted from the first picture on, also what is said only when the numbers stand: nothing jumps.
             var lines = Notes(reply, true).Sum(n => 1 + n.Length / LetterOfALine);
-            var full = lines > LinesBelow;
-            foreach (var e in Goals(low || full ? 142 : 168)) yield return e;
-            var (y, step, bar) = low ? full ? (1290f, 92f, 1556f) : (1300f, 104f, 1606f) : full ? (1306f, 128f, 1716f) : (1410f, 138f, 1850f);
-            if (Hero is { } hero) yield return Standing(hero, 40, y - 10, low ? full ? 266 : 300 : full ? 410 : 430);
+            var goods = Drops.OfEvents(reply, Desk.Config).Take(1).ToArray();
+            var bar = NextAt - Math.Max(1, lines) * NoteLine - 86 - (lines > 0 ? 2 * NoteEdge + 20 : 0);
+            var y = bar - NumberStep * (goods.Length > 0 ? 2 : 1) - 8;
+            var hasGoals = Stages.Row(Desk, Fight.Stage)?.Story?.Goals is { Count: > 0 };
+            // Where much is said and the glass is low the goals make room: they would cover him from his chest down.
+            (_goalHigh, _goalStep) = Desk.IsLow && lines > 2 ? (GoalHigh * .7f, GoalStep * .7f) : (GoalHigh, GoalStep);
+            var top = hasGoals ? y - _goalStep * 4 - 8 : y;
+            // He ends behind one plate: between single rows slivers of his coat and his fire showed.
+            if (Hero != null) yield return Make.Part("Floor", "panel", "top", 10, top - 12, 1060, bar - top + 8);
+            if (hasGoals) foreach (var e in Goals(top)) yield return e;
             var gold = QuickAnswer.Of(reply).Gold; // the very number that the fight has counted, with what sold copies brought
-            foreach (var e in Sum("Gold", y, words.Text(TextIds.Gold), gold, share)) yield return e;
+            foreach (var e in Sum("Gold", 50, y, words.Text(TextIds.Gold), gold, share)) yield return e;
             if (reply.Rank is { } rank)
             {
-                foreach (var e in Sum("Xp", y += step, words.Text(TextIds.Xp), rank.Gained, share)) yield return e;
+                foreach (var e in Sum("Xp", 550, y, words.Text(TextIds.Xp), rank.Gained, share)) yield return e;
                 yield return Rank(rank, share, bar);
             }
             // The goods of an event have no row in the recording. They stand with what else came in.
-            foreach (var goods in Drops.OfEvents(reply, Desk.Config).Take(1))
-                foreach (var e in Sum("Event/" + goods.Id, y += step, Things.Name(words, goods.Id), goods.Count, share)) yield return e;
-            if (lines > 0) yield return Make.Text("Notes", "top", 90, bar + 86, 900, (low ? 1878 : 2130) - bar - 86, string.Join("\n", Notes(reply)), low && full ? "small" : "label", "center", true);
+            foreach (var thing in goods)
+                foreach (var e in Sum("Event/" + thing.Id, 300, y + NumberStep, Things.Name(words, thing.Id), thing.Count, share)) yield return e;
+            // On a plate of their own, and off the word that goes on: small letters straight on the painting were hard to read.
+            if (lines > 0) yield return Make.Part("Notes/Plate", "panel", "top", 60, bar + 82, 960, lines * NoteLine + 2 * NoteEdge);
+            if (lines > 0) yield return Make.Text("Notes", "top", 90, bar + 82 + NoteEdge, 900, lines * NoteLine, string.Join("\n", Notes(reply)), "small", "center", true);
             yield return Make.Text("Next", "bottom", 700, 2130, 250, 72, words.Text(TextIds.Next), "title", "right");
             yield return Make.Part("Next/Sign", "art", "bottom", 960, 2136, 60, 60, e => (e.Art, e.Tint) = ("icon_next", "ready"));
         }
 
         /// <summary>Whether a goal is reached only the server says, so until his answer they show the shapes of what will come.</summary>
-        private IEnumerable<Element> Goals(float step)
+        private IEnumerable<Element> Goals(float y)
         {
             var goals = Stages.Row(Desk, Fight.Stage)?.Story?.Goals;
             if (goals == null) yield break;
             var his = Stages.Known(Desk, Fight.Stage);
-            var y = 722f;
             var all = _known;
+            var sign = Math.Min(70, _goalHigh - 10);
             foreach (var goal in goals)
             {
                 var info = _known ? his?.Goals.FirstOrDefault(g => g.Id == goal.Id) : null;
                 var done = info?.Done == true;
                 all &= done;
-                yield return Make.Part("Goal/" + goal.Id + "/Sign", "art", "top", 160, y + 8, 112, 112, e => (e.Art, e.Tint) = (done ? "icon_done" : "icon_open", done ? "star" : "faded"));
-                yield return Make.Part("Goal/" + goal.Id, "list-row", "top", 290, y, 660, 128, e => e.Form = "button");
-                // Words of our own: a row keeps its right end free for a button, and a long goal needs that room.
+                yield return Make.Part("Goal/" + goal.Id, "list-row", "top", 50, y, 980, _goalHigh, e => e.Form = "button");
+                yield return Make.Part("Goal/" + goal.Id + "/Sign", "art", "top", 101 - sign / 2, y + (_goalHigh - sign) / 2, sign, sign, e => (e.Art, e.Tint) = (done ? "icon_done" : "icon_open", done ? "star" : "faded"));
                 var gets = info?.Rewards ?? goal.Gets.Select(g => new ItemCount { Item = g.Id ?? "", Count = g.Count });
-                yield return Words("/Asks", 10, 60, "body", Stages.Asks(Desk, goal));
-                yield return Words("/Gets", 70, 44, "quiet", string.Join(", ", gets.Select(g => Stages.Thing(Desk, g.Item, g.Count))));
-                Element Words(string id, float down, float high, string role, string text) => Make.Part("Goal/" + goal.Id + id, "text", "top", 314, y + down, 612, high, e =>
-                    (e.Text, e.Role, e.Align, e.State) = (text, role, "left", _known ? State.Normal : State.Loading));
-                y += step;
+                yield return Words("/Asks", 156, 610, "body", "left", Stages.Asks(Desk, goal));
+                yield return Words("/Gets", 770, 236, "quiet", "right", string.Join(", ", gets.Select(g => Stages.Thing(Desk, g.Item, g.Count))));
+                Element Words(string id, float x, float wide, string role, string align, string text) => Make.Part("Goal/" + goal.Id + id, "text", "top", x, y + (_goalHigh - 64) / 2, wide, 64, e =>
+                    (e.Text, e.Role, e.Align, e.State) = (text, role, align, _known ? State.Normal : State.Loading));
+                y += _goalStep;
             }
             if (!all) yield break;
-            yield return Make.Part("All/Sign", "art", "top", 160, y + 4, 112, 112, e => (e.Art, e.Tint) = ("icon_star", "star"));
-            yield return Make.Part("All", "list-row", "top", 290, y + 8, 660, 104, e => (e.Form, e.Text, e.Tint) = ("button", Desk.Words.Text(TextIds.AllGoals), "title"));
+            yield return Make.Part("All", "list-row", "top", 50, y, 980, _goalHigh, e => (e.Form, e.Tint) = ("button", "title"));
+            yield return Make.Part("All/Sign", "art", "top", 101 - sign / 2, y + (_goalHigh - sign) / 2, sign, sign, e => (e.Art, e.Tint) = ("icon_star", "star"));
+            yield return Make.Text("All/Words", "top", 156, y + (_goalHigh - 64) / 2, 800, 64, Desk.Words.Text(TextIds.AllGoals), "body");
         }
 
         /// <summary>What counts is larger than the words beside it.</summary>
-        private IEnumerable<Element> Sum(string id, float y, string text, long number, float share)
+        private IEnumerable<Element> Sum(string id, float x, float y, string text, long number, float share)
         {
-            yield return Make.Part(id + "/Strip", "art", "top", 330, y, 700, 88, e => (e.Art, e.Tint) = ("band", "shade"));
-            yield return Make.Text(id + "/Word", "top", 380, y, 330, 88, text);
-            yield return Make.Text(id, "top", 700, y, 290, 88, Up(number, share), "numberBig", "right");
+            yield return Make.Part(id + "/Strip", "art", "top", x, y, 480, 84, e => (e.Art, e.Tint) = ("band", "shade"));
+            yield return Make.Text(id + "/Word", "top", x + 24, y, 230, 84, text);
+            yield return Make.Text(id, "top", x + 230, y, 226, 84, Up(number, share), "numberBig", "right");
         }
 
         /// <summary>Who did the most damage in the fight. Null: the phone does not know any more, as after another one finished it.</summary>
         private string? Hero => Fight.Units.Length == 0 ? null : Fight.Units.OrderByDescending(u => u.Sums.ElementAtOrDefault((int)BattleOverlay.Count.Dealt)).First().Unit;
 
-        private static Element Standing(string unit, float x, float y, float height)
+        private WonGround? _ground;
+        private WonGround Scene => _ground ??= new WonGround(Desk.Config, Fight.Stage);
+
+        /// <summary>Of the glass that is ours, where the word Next begins, as low as the glass is: everything stands on it.</summary>
+        private float NextAt => 2130 + (Desk.GlassHigh > 0 ? Desk.GlassHigh : 2100) - 2100;
+
+        private float _goalHigh = GoalHigh, _goalStep = GoalStep;
+
+        private const float GoalHigh = 88, GoalStep = 96, NumberStep = 92, NoteLine = 38, NoteEdge = 12;
+
+        /// <summary>
+        /// The one who won it: nearly half of the glass high, before a slow light, and he breathes. He comes in with a step and a little too far, as somebody who is pleased. The rows at the foot lie over his
+        /// legs, never over his face.
+        /// </summary>
+        private IEnumerable<Element> Winner(string unit)
         {
-            var (left, top, width, high) = HeroArt.Stand(unit, x, y, height * 1050 / 1694, height);
+            yield return Shine();
+            yield return Breathing(unit);
+        }
+
+        private const float HeroAt = 660, ComesMs = 420, BreathMs = 3800, Rises = .014f;
+
+        private Element Shine()
+        {
+            var size = 800 + 30 * (float)Math.Sin(Scene.Here * Math.PI * 2 / 5300);
+            return Make.Part("Hero/Light", "art", "top", HeroAt - size / 2, 1000 - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("burst", "skill", Scene.Here * .004f));
+        }
+
+        private Element Breathing(string unit)
+        {
+            var high = .5f * (Desk.GlassHigh > 0 ? Desk.GlassHigh + 240 : 2340);
+            var comes = DropsPage.Still?.Invoke() == true ? 1 : Math.Min(1, Scene.Here / ComesMs);
+            var back = comes - 1;
+            var side = 420 * (1 - (1 + 2.4f * back * back * back + 1.4f * back * back)); // a little too far, and back
+            var tall = high * (1 + Rises * (1 - (float)Math.Cos(Scene.Here * Math.PI * 2 / BreathMs)) / 2);
+            return Standing(unit, HeroAt + side - high * 1050 / 1694 / 2, 548 + high - tall, tall, high);
+        }
+
+        private static Element Standing(string unit, float x, float y, float height, float? of = null)
+        {
+            var (left, top, width, high) = HeroArt.Stand(unit, x, y, (of ?? height) * 1050 / 1694, height);
             return Make.Part("Hero", "art", "top", left, top, width, high, e => e.Art = Things.Figure(unit));
         }
 
@@ -385,8 +446,8 @@ namespace Game.Results
 
         private static float Part(RankProgress rank) => rank.Need > 0 ? Math.Min(1, (float)((double)rank.Xp / rank.Need)) : 1;
 
-        /// <summary>So many lines of notes have room below the rank, and so many letters at least a line.</summary>
-        private const int LinesBelow = 4, LetterOfALine = 62;
+        /// <summary>So many letters at least has a line of the notes.</summary>
+        private const int LetterOfALine = 68;
 
         /// <param name="all">Also what is said only when the numbers have run up.</param>
         private IEnumerable<string> Notes(FinishBattleReply reply, bool all = false)

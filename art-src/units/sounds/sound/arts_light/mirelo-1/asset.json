@@ -1,0 +1,46 @@
+{
+  "schema": "asset.v1",
+  "unit": "sounds",
+  "kind": "sound",
+  "cue": "arts_light",
+  "file": {
+    "name": "generated.wav",
+    "sha256": "7a5170dab21f8bbfa6f20907e9f7fc3dfa1271d95adb327f63e69f20f9321412",
+    "bytes": 588994,
+    "channels": 2,
+    "rate": 48000,
+    "bits": 24,
+    "seconds": 2.0
+  },
+  "provider": "fal.ai",
+  "model": "mirelo-ai/sfx2.1/text-to-audio",
+  "maker": "Mirelo SFX 2.1",
+  "sent": {
+    "prompt": "One single impact of holy light in a fantasy game: a hard bright crack at the very start, a deep heavy body right with it, then a wide burning shimmer like white fire that falls apart into fine glowing dust. Dry and close.",
+    "num_samples": 1,
+    "upload_audio_format": "wav",
+    "negative_prompt": "bell, chime, harp, coin, music, melody, voice, speech, second hit",
+    "duration": 2
+  },
+  "bought_on": "2027-01-02T03:32:15Z",
+  "licence": [
+    {
+      "page": "https://mirelo.ai/terms",
+      "of": "Last updated: 2026-12-25",
+      "says": "To the extent any intellectual property rights arise in the Output, such rights shall vest exclusively in you."
+    },
+    {
+      "page": "https://mirelo.ai/terms",
+      "of": "Last updated: 2026-12-25",
+      "says": "You are permitted to use the Output outside of the Services in accordance with the rights granted to you in these Terms."
+    }
+  ],
+  "reservation": "c3fe8e9435b64d7f8018a5b4378e54b2",
+  "cost": {
+    "usd": 0.04,
+    "state": "list_price"
+  },
+  "trial": "T-277",
+  "about": "Made by a model, for the trial of T-277. Not in the app",
+  "seed": 3760230922
+}

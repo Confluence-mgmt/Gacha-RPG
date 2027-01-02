@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Game.Config;
 using Game.Contracts;
 using Game.Menu;
+using Game.UiKit;
 using Element = Game.UiKit.Element;
 using State = Game.UiKit.State;
 
@@ -25,6 +26,9 @@ namespace Game.Units
             ("arts", u => u.Arts, Tier.Star3), ("true_arts", u => u.TrueArts, Tier.Awakened), ("super_arts", u => u.SuperArts, Tier.Awakened),
         };
 
+        /// <summary>The room for the words of a passive.</summary>
+        public const float PassiveWide = 928;
+
         private readonly long[] _all;
         private int _at, _kind;
         private GrowthInfo? _growth;
@@ -40,8 +44,13 @@ namespace Game.Units
         public override MenuFoot Foot => MenuFoot.Nothing;
         public override bool HasTopBar => false;
 
+        /// <summary>The place of Home: who stands here is shown off, and a dark ground took the light from him.</summary>
+        public override string? Ground => BrightGround;
+
         /// <summary>It stands lower than on the other pages: there are no tabs.</summary>
         public override bool HasBack => false;
+
+        public override string? Target => _all[_at].ToString();
 
         private UnitInfo? Unit => _growth?.Unit.Id == _all[_at] ? _growth.Unit : Desk.Player.Unit(_all[_at]);
 
@@ -68,24 +77,31 @@ namespace Game.Units
             var row = UnitCards.Row(Desk, unit.Unit);
             var growth = _growth?.Unit.Id == unit.Id ? _growth : null;
             var worn = _slots?.UnitId == unit.Id ? _slots : null;
-            // The lit ground under the feet; it stays when the next unit comes in.
-            yield return Make.Part("Ground", "art", "between", 415, 360, 669, 1080, e => (e.Art, e.Held) = ("home_ground", true));
-            // As high as the glass leaves room: on a short one he is smaller, and the boxes lie less over his legs.
-            // A picture for each unit, so that the next one comes in and does not only change.
-            var (left, top, wide, high) = HeroArt.Stand(unit.Unit, 415, 360, 669, 1080);
+            // The lit ground under the feet; it stays when the next unit comes in. All of it lies over the boxes and within the glass, and so do his feet.
+            // On a higher glass than drawn they keep their size and stand lower: larger ones would run over its edge and behind the values (T-279).
+            const float Right = 1071, Largest = 1050, Shape = 651 / Largest;
+            var more = Math.Max(0, Desk.GlassHigh - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow));
+            float from = 246 + more, tall = Largest - more, broad = tall * Shape, side = Right - (Largest * Shape + broad) / 2;
+            yield return Make.Part("Ground", "art", "between", side, from, broad, tall, e => (e.Art, e.Held) = ("home_ground", true));
+            // As high as the glass leaves room. A picture for each unit, so that the next one comes in and does not only change.
+            var (left, top, wide, high) = HeroArt.Stand(unit.Unit, side, from, broad, tall);
             yield return Make.Part("Picture/" + unit.Id, "art", "between", left, top, wide, high, e => // in the shape of the paintings, and right of the values
             {
-                (e.Art, e.Swipe) = (Things.Figure(unit.Unit), "Unit");
+                (e.Means, e.Art, e.Swipe) = (unit.Id.ToString(), Things.Figure(unit.Unit), "Unit");
                 // Between the arrows, and clear of everything else that a finger may mean.
-                e.HitNumbers = new float[] { 130, 660, 820, 420 };
+                // On a higher glass than drawn the picture grows by so much around its middle, and the finger's place lies as much lower as he does.
+                float grows = (high + more) / high, edge = left + (wide - wide * grows) / 2;
+                e.HitNumbers = new[] { left + (130 - edge) / grows, top + (660 + more - top) / grows, 820 / grows, 420 / grows };
             });
+            yield return Make.Part("Values", "panel", "top", 12, 334, 452, 300);
             yield return Make.Part("Plate", "art", "top", 0, 240, 645, 86, e => (e.Art, e.Tint) = ("title", "title"));
             yield return Make.Part("Element", "element-badge", "top", 34, 250, 66, 66, e => e.Icon = Things.ElementOf(Desk.Config, unit.Unit));
             yield return Make.Text("Name", "top", 114, 243, 400, 48, UnitCards.Name(Desk, unit), "label");
             yield return Make.Part("Stars", "star-row", "top", 112, 290, 170, 30, e => (e.Count, e.Max) = (Math.Min(5, unit.Tier + 3), 5));
             yield return Make.Part("Star", "art", "top", 528, 247, 68, 68, e => (e.Art, e.Tint) = ("icon_star", "star"));
             yield return Make.Text("Star/Now", "top", 528, 255, 68, 54, unit.Breaks.ToString(), "onStar", "center");
-            yield return Make.Text("Tier", "top", 46, 344, 420, 54, UnitCards.TierName(Desk, unit.Tier), "label");
+            yield return Make.Part("Tier", "name-plate", "top", 30, 344, 200, 54, e => (e.Text, e.Role, e.Tint) = (UnitCards.TierName(Desk, unit.Tier), "small", unit.Tier >= (int)Tier.Ascended ? "danger" : "title"));
+            if (row != null) yield return Make.Part("Role", "name-plate", "top", 236, 344, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(UnitCards.RoleOf + KitWords.Key(row.Role)), "small", "title"));
             yield return Make.Text("Level", "top", 46, 416, 220, 62, words.Text(TextIds.Level, ("level", unit.Level)), "section");
             yield return Make.Part("Luck", "name-plate", "top", 236, 420, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.LuckOf, ("luck", unit.Luck)), "small", "title"));
             var values = new (string Name, int? Value, int Boost, int Worn)[]
@@ -102,28 +118,32 @@ namespace Game.Units
             }
             if (_all.Length > 1)
             {
-                yield return Arrow("Before", "icon_before", "top", 46, 836, 0);
-                yield return Arrow("Next", "icon_next", "top", 980, 836, 956);
+                yield return Arrow("Before", "icon_before", "top", 46, 720, 0);
+                yield return Arrow("Next", "icon_next", "top", 980, 720, 956);
             }
 
             var passives = row?.Passives ?? Array.Empty<string>();
             for (var i = 0; i < Math.Min(3, passives.Count); i++)
             {
-                var y = 1187 + 100 * i;
-                yield return Make.Part("Passive/" + i, "name-plate", "bottom", 0, y, 740, 88);
-                yield return Make.Part("Passive/" + i + "/Icon", "art", "bottom", 24, y + 12, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "ready"));
-                yield return Make.Text("Passive/" + i + "/Words", "bottom", 100, y + 4, 624, 80, KitWords.Sentences(words, KitWords.Lines(words, Desk.Config, passives[i])), "small", "left", true);
+                var y = 1300 + 92 * i;
+                yield return Make.Part("Passive/" + i, "name-plate", "bottom", 20, y, 1040, 86);
+                yield return Make.Part("Passive/" + i + "/Icon", "art", "bottom", 40, y + 11, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "ready"));
+                // One sentence has room in one line and stands in the middle of its plate; of two, each has its own (UnitPageTests.EachPassiveFitsItsPlate).
+                var says = KitWords.Lines(words, Desk.Config, passives[i]).Select(line => KitWords.Sentences(words, new[] { line })).ToArray();
+                yield return Make.Text("Passive/" + i + "/Words", "bottom", 118, y + 3, PassiveWide, 80, string.Join("\n", says), "small", "left", says.Length > 1);
             }
-            yield return Make.Part("Worn", "panel", "bottom", 20, 1492, 735, 204);
             for (var i = 0; i < 3; i++)
             {
+                // Beside each other, as on the page where he puts them on.
+                var x = 20 + 350 * i;
+                yield return Make.Part("Worn/" + i, "panel", "bottom", x, 1578, 340, 118);
                 if (worn == null || i >= worn.Slots.Length) continue;
-                var (slot, y) = (worn.Slots[i], 1501 + 62 * i);
+                var slot = worn.Slots[i];
                 var type = slot.Type.ToString().ToLowerInvariant();
                 var shut = SlotStars.Lock(Desk, unit, slot, i)?.Short;
-                yield return Make.Part("Worn/" + i + "/Icon", "art", "bottom", 40, y + 4, 52, 52, e => (e.Art, e.Tint) = shut != null ? ("icon_lock", null) : slot.Item != null && Things.OwnPicture(slot.Item.Item.Item) is { } own ? (own, null) : ("icon_" + ItemIcon(slot.Type), type));
-                yield return Make.Text("Worn/" + i + "/Name", "bottom", 106, y, 460, 60, shut ?? (slot.Item == null ? words.Text(TextIds.SlotEmpty, ("stars", slot.Stars)) : Things.Name(words, slot.Item.Item.Item)), slot.Item == null ? "quiet" : "label");
-                if (slot.Item != null) yield return Make.Text("Worn/" + i + "/Level", "bottom", 566, y, 170, 60, words.Text(TextIds.Level, ("level", slot.Item.Item.Level)), "small", "right");
+                yield return Make.Part("Worn/" + i + "/Icon", "art", "bottom", x + 14, 1601, 72, 72, e => (e.Art, e.Tint) = shut != null ? ("icon_lock", null) : slot.Item != null && Things.OwnPicture(slot.Item.Item.Item) is { } own ? (own, null) : ("icon_" + ItemIcon(slot.Type), type));
+                yield return Make.Text("Worn/" + i + "/Name", "bottom", x + 94, slot.Item == null ? 1590 : 1586, 238, slot.Item == null ? 94 : 54, shut ?? (slot.Item == null ? words.Text(TextIds.SlotEmpty, ("stars", slot.Stars)) : Things.Name(words, slot.Item.Item.Item)), slot.Item == null ? "quiet" : "small", "left", shut != null);
+                if (slot.Item != null) yield return Make.Text("Worn/" + i + "/Level", "bottom", x + 94, 1638, 232, 48, words.Text(TextIds.Level, ("level", slot.Item.Item.Level)), "small");
             }
 
             var (name, of, needs) = Kinds[_kind];
@@ -205,6 +225,8 @@ namespace Game.Units
             yield return Make.Part(id, "panel", "bottom", 40, y + 14, 1012, 178);
             yield return Make.Part(id + "/Kind", "name-plate", "bottom", 18, y, 250, 56, e => (e.Text, e.Role, e.Tint) = (kind, "label", id == "Arts" ? "physical" : "title"));
             if (skill == null) yield break;
+            // Its own name, as the fight calls it out.
+            if (Desk.Words.HasName("skill." + skill)) yield return Make.Text(id + "/Name", "bottom", 284, y + 12, 400, 52, Desk.Words.Name("skill." + skill), "button");
             yield return Make.Text(id + "/Head", "bottom", 560, y + 18, 440, 44, KitWords.Head(Desk.Words, Desk.Config, skill), "label", "right");
             var lines = KitWords.Sentences(Desk.Words, KitWords.Lines(Desk.Words, Desk.Config, skill));
             yield return Make.Text(id + "/Words", "bottom", 64, y + 62, 884, 124, closed == null ? lines : closed + " " + lines, closed == null ? "small" : "quiet", "left", true);

@@ -105,8 +105,8 @@ namespace Game.RoomScreens
             if (room.Kind == RoomKind.Public && room.Stage != RoomStage.Results || IsFight(room)) yield return RoomPlaces.Boss();
             for (var number = 0; number < Most; number++)
                 foreach (var e in Column(room, number)) yield return e;
-            // While the seconds count it stands below them on their strip: the answer to a report may come only then.
-            var (at, top) = room.Stage == RoomStage.Countdown ? ("middle", 1246) : ("top", 1172);
+            // While the seconds count it stands below them on their strip: the answer to a report may come only then. And below "Here we go": on a tall phone both would lie in one place.
+            var (at, top) = room.Stage == RoomStage.Countdown || room.Stage == RoomStage.Starting ? ("middle", 1246) : ("top", 1172);
             var news = Make.Text("News", at, 40, top, 1000, 52, _news ?? Waits(room), "section", "center");
             if (room.Stage != RoomStage.Countdown) yield return news;
             if (IsWithoutHealer(room)) yield return Make.Part("NobodyHeals", "name-plate", "bottom", 490, 1520, 570, 72, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.NobodyHeals), "section", "danger"));
@@ -138,7 +138,7 @@ namespace Game.RoomScreens
                     }
                 }
                 else if (room.Stage == RoomStage.Lobby)
-                    yield return Make.Part("Free/" + number, "icon-button", "top", x, 386, Wide, 339, e => (e.Icon, e.Text, e.Tint) = ("plus", words.Text(TextIds.Invite), "tab"));
+                    yield return Make.Part("Free/" + number, "icon-button", "top", x, 386, Wide, 339, e => (e.Means, e.Icon, e.Text, e.Tint) = ("free", "plus", words.Text(TextIds.Invite), "tab"));
                 yield break;
             }
             var you = number == room.You;
@@ -148,6 +148,7 @@ namespace Game.RoomScreens
             {
                 if (units.Length > 0) (e.Form, e.Art, e.Icon, e.Text) = ("team", Things.Figure(units[0].Unit), Things.ElementOf(Desk.Config, units[0].Unit), words.Text(TextIds.Level, ("level", units[0].Level)));
                 else (e.Icon, e.Text, e.Tint) = ("units", words.Text(TextIds.Chooses), "tab");
+                e.Means = seat.Tag + (units.Length > 0 ? " " + units[0].Unit : "");
                 if (number == room.Host) (e.Flag, e.FlagTint) = (words.Text(TextIds.Host), "support");
                 if (crossed) e.HitNumbers = new float[] { x, 490, Wide, 235 }; // below the room of the cross
             });
@@ -165,7 +166,7 @@ namespace Game.RoomScreens
             // What somebody says stands below his name: never over a figure.
             if (_session.Phrases.LastOrDefault(p => p.Seat == number && p.Age < Said.ShownMs) is { } said)
                 yield return said.Phrase < RoomPlaces.Stickers
-                    ? Make.Part("Says/" + number, "sticker", "top", x + Wide / 2 - 52, 852, 104, 104, e => (e.Icon, e.Tint) = RoomPlaces.Sticker(said.Phrase))
+                    ? Make.Part("Says/" + number, "sticker", "top", x + Wide / 2 - 52, 852, 104, 104, e => (e.Means, (e.Icon, e.Tint)) = (seat.Tag.ToString(), RoomPlaces.Sticker(said.Phrase)))
                     : Make.Part("Says/" + number, "name-plate", "top", x, 852, Wide, 76, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.Phrase + said.Phrase), "section", "raised"));
             // Nor do these lie under the strip.
             for (var i = 1; i < units.Length && room.Stage != RoomStage.Countdown && room.Stage != RoomStage.Starting; i++)
@@ -173,7 +174,7 @@ namespace Game.RoomScreens
                 var (unit, at) = (units[i], i - 1);
                 yield return Make.Part("More/" + number + "/" + i, "unit-card", "top", x + 22 + 112 * (at % 2), 959 + 112 * (at / 2), 100, 100, e =>
                 {
-                    (e.Art, e.Icon) = (Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit));
+                    (e.Means, e.Art, e.Icon) = (seat.Tag + " " + unit.Unit, Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit));
                     // They stand close to each other. What a finger has goes on to the outside, and none takes anything of another one.
                     e.HitNumbers = new[] { x + 4 + 124 * (at % 2), 941 + 124 * (at / 2), 124, 124 };
                 });
@@ -182,6 +183,7 @@ namespace Game.RoomScreens
                 yield return Make.Part("Remove/" + number, "icon-button", "top", x + Wide - 70, 392, 64, 64, e =>
                 {
                     (e.Form, e.Icon, e.Tint) = ("round", "close", "danger");
+                    e.Means = seat.Tag.ToString(); // another one on this seat is not sent away
                     // It ends where the glass does, and the card takes no tap here.
                     e.HitNumbers = new[] { x + Wide - 119, 362, 124, 124 };
                 });
@@ -199,7 +201,7 @@ namespace Game.RoomScreens
             var words = Desk.Words;
             if (_session.Fight?.Info.Units.FirstOrDefault(u => u.PlayerSlot == lent.Seat) is { } unit)
                 yield return Make.Part("Lent/" + lent.Seat, "unit-card", "top", x, 386, Wide, 339, e =>
-                    (e.Form, e.Art, e.Icon, e.Text, e.Text2) = ("team", Things.Figure(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit), words.Text(TextIds.Borrowed), lent.Name == "" ? "#" + PlayerNames.Digits(lent.Tag) : PlayerNames.Plain(lent.Name)));
+                    (e.Means, e.Form, e.Art, e.Icon, e.Text, e.Text2) = (lent.Tag + " " + unit.Unit, "team", Things.Figure(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit), words.Text(TextIds.Borrowed), lent.Name == "" ? "#" + PlayerNames.Digits(lent.Tag) : PlayerNames.Plain(lent.Name)));
             yield return Make.Part("Player/" + lent.Seat, "name-plate", "top", x, 729, Wide, 49, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.SeatOther, ("seat", lent.Seat + 1), ("tag", PlayerNames.Digits(lent.Tag))), "label", "off"));
         }
 
@@ -238,13 +240,13 @@ namespace Game.RoomScreens
                 for (var i = 0; i < RoomPlaces.Stickers; i++)
                 {
                     var phrase = i;
-                    yield return Make.Part("Phrase/" + i, "sticker", "bottom", 56 + 200 * (i % 5), 1674 + 178 * (i / 5), 164, 161, e => (e.Icon, e.Tint) = RoomPlaces.Sticker(phrase));
+                    yield return Make.Part("Phrase/" + i, "sticker", "bottom", 56 + 200 * (i % 5), 1674 + 178 * (i / 5), 164, 161, e => (e.Means, (e.Icon, e.Tint)) = (phrase.ToString(), RoomPlaces.Sticker(phrase)));
                 }
             else if (_drawer == "Say/words")
                 for (var i = RoomPlaces.Stickers; i < RoomPlaces.Phrases; i++)
                 {
                     var (phrase, at) = (i, i - RoomPlaces.Stickers);
-                    yield return Make.Part("Phrase/" + i, "second-button", "bottom", 56 + 490 * (at % 2), 1688 + 164 * (at / 2), 474, 132, e => e.Text = words.Text(TextIds.Phrase + phrase));
+                    yield return Make.Part("Phrase/" + i, "second-button", "bottom", 56 + 490 * (at % 2), 1688 + 164 * (at / 2), 474, 132, e => (e.Means, e.Text) = (phrase.ToString(), words.Text(TextIds.Phrase + phrase)));
                 }
             else
             {

@@ -1,7 +1,7 @@
 # Art jobs: one painted picture, by the north star
 
-**Bought are two things only:** a painted picture, as a job of the kind `paint`, by `docs/ART_NORTH_STAR.md`; and a sheet of pixel drawings or a shape of an element, as a job of the
-kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
+**Bought are three things only:** a painted picture, as a job of the kind `paint`, by `docs/ART_NORTH_STAR.md`; and a sheet of pixel drawings or a shape of an element, as a job of the
+kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and the twenty items of T-261 ("Twenty painted items" below, ruling R123); and three looks of Veska to choose from ("Three looks" below, ruling R124). Until both were bought also two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121, closed). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
 alone, until a ruling opens it in `north_star.json` (`own_way`).
 
 A job file describes one picture or one action of one unit. The tool checks it, asks a seller (fal.ai or PixelLab) for one file,
@@ -208,6 +208,47 @@ Counted is what came through this door: older stills of `u02` and the fire set a
 
 **It cannot tell:** a painting that is asked for without any of those words, a finished picture that was saved again under a plain name with papers that do not say where it came from, a drawing with a new name and new words that is an old one, whether the parts a script took were the good ones, and whether the words of its approval are true, whether the approval came from somebody else than the maker, and whether somebody looked at the last sheet
 enlarged before the next. All of these are seen in the review of the papers and the ledger, and all still cost out of the same small sum.
+
+## Two paintings of Kaeda (T-263)
+
+R116 keeps `still` closed for a step of the north star, and lets a reviewed change open it. R121 was the one opening: `showcase_true_4` and `showcase_super_10` of `u01`.
+**Closed since 2 January 2027** (`closed` in `north_star.json`): both are bought, and the tool refuses every further try, whatever is left of sum and tries. Another painting needs a ruling of its own. What it held while it was open:
+
+| Held by the tool (`artjobs/showcases.py`, numbers in `north_star.json`, "showcases") | |
+|---|---|
+| **Sum, tries** | 2 dollars for both together, three tries for each, nothing else of the two on its way |
+| **Words** | Exactly those that `brief.py` makes from `art-src/units/u01/brief/<step>.json`, committed and fixed by its fingerprint: new words need a review. So the rules of a brief hold (R95). `art-src/u01/showcase/job.py` writes the job |
+| **What goes along** | The grey pose of the step, then `showcase_arts_2`, by fingerprint. Nothing else |
+| **Model** | Sunburst or Nano Banana 3, 2K, square |
+
+**What this door does not ask, and `paint` would:** a file with the person's yes, the numbers of the mannequin, drafts, the sheets of the observers, and the person's numbered answers. **The tool does not ask for these answers, we do:** when the person is shown a painting, they are asked about each eye and each hand, one by one (R121). All of R95 stays. In their place: the poses the person chose on 27 December
+(`docs/tickets/T-171-the-mannequin.md`), R115 for the money, somebody who did not paint it and looks enlarged at both eyes, each hand and each joint, a blind judge, and the person sees the finished pictures. Whether a picture was looked at enlarged before the next is seen in the review, not by the tool.
+
+## Three looks (T-262)
+
+R124, the one opening for proposals: the three looks of Veska in `art-src/looks/words.json`. `art-src/looks/job.py <name> <job.json>` writes each job; a job has nothing to choose, and no picture goes along.
+
+| Held by the tool (`artjobs/looks.py`, numbers in `north_star.json`, "looks") | |
+|---|---|
+| **Sum** | 1.10 dollars for all: every `look_` of u03 counts, her older pictures do not |
+| `look_a`, `look_b`, `look_c` | Flux 3.1 from words alone, 2K, three tries each |
+| The same with `_second` | Seedream 5.5 from words alone, 2K, three tries each |
+
+**The tool cannot tell** whether somebody looked before the next one is bought.
+
+## Twenty painted items (T-261)
+
+R123, the one opening for items: the twenty things in `art-src/items/words.json` and their sheets, unit `items`. `art-src/items/job.py <name> <job.json>` writes each job; a job has nothing to choose.
+
+| Held by the tool (`artjobs/items.py`, numbers in `north_star.json`, "items") | |
+|---|---|
+| **Sum** | 1 dollar for all. Everything that was ever sent for `items` counts, whatever it is called |
+| **Words, pictures** | Put together from `words.json`, fixed by its fingerprint. Along go the plan (`art-src/items/guide.py`: our own signs on green) and the sheet horn and vial come from, by fingerprint |
+| `items_1`, `items_2` | Flux 3.1 edit, 2K, three tries each. `items_2` and its things are refused until `items_1` has its fingerprint under `passed`, on main. A sheet that has passed is not bought again |
+| `items_1_second`, `items_2_second` | Sunburst, 2K: one for both, only when all tries of its sheet are used |
+| `one_<thing>` | Flux 3.1 edit, 1K, when its sheet was bought: three tries each, nine for all |
+
+**The tool cannot tell** whether a judge really looked before a fingerprint went under `passed`, or whether a thing that is bought alone had failed: both are seen in the review. After it came: `art-src/items/cut.py` cuts it apart and measures it.
 
 ## Older kinds: a real action
 

@@ -43,6 +43,8 @@ namespace Game.ShopScreens
         /// <summary>For all pieces that are chosen. What the server said last counts, until another number is chosen.</summary>
         private ItemCount[] Missing => _missing ?? _line.Price.Select(p => new ItemCount { Item = p.Item, Count = p.Count * _count - Desk.Player.Count(p.Item) }).Where(m => m.Count > 0).ToArray();
 
+        public override string? Target => _count.ToString();
+
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;

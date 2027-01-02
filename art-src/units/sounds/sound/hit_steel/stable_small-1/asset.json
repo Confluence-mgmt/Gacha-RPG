@@ -1,0 +1,45 @@
+{
+  "schema": "asset.v1",
+  "unit": "sounds",
+  "kind": "sound",
+  "cue": "hit_steel",
+  "file": {
+    "name": "generated.wav",
+    "sha256": "a2e5714a3dd44a9a916583f947eee2ebc8b305679b1368d80d3be7fa451ef959",
+    "bytes": 190230,
+    "channels": 2,
+    "rate": 44100,
+    "bits": 16,
+    "seconds": 1.0
+  },
+  "provider": "fal.ai",
+  "model": "fal-ai/stable-audio-3/small/sfx/text-to-audio",
+  "maker": "Stable Audio 3 Small SFX",
+  "sent": {
+    "prompt": "One single sword hit on armor, fantasy game sound effect: short hard steel edge at the very start, dull heavy thud of leather and body under it, very short, dry, close, high quality.",
+    "output_format": "wav",
+    "enable_prompt_expansion": false,
+    "duration": 1
+  },
+  "bought_on": "2027-01-02T03:33:40Z",
+  "licence": [
+    {
+      "page": "https://stability.ai/terms-of-use",
+      "of": "Effective: July 31, 2025",
+      "says": "we assign to you all of our right, title, and interest (if any) in the Outputs"
+    },
+    {
+      "page": "https://stability.ai/community-license-agreement",
+      "of": "Last Updated: July 5, 2024",
+      "says": "You own any outputs generated from the Models or Derivative Works to the extent permitted by applicable law."
+    }
+  ],
+  "reservation": "fa4f497400004d6aa1f883014db03a45",
+  "cost": {
+    "usd": 0.0206,
+    "state": "list_price"
+  },
+  "trial": "T-277",
+  "about": "Made by a model, for the trial of T-277. Not in the app",
+  "seed": 690736546
+}

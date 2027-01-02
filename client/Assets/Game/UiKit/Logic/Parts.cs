@@ -117,9 +117,9 @@ namespace Game.UiKit
             if (e.Form == "round")
             {
                 if (!p.Plate("disc", tint)) p.Icon("/Icon", b.Part(b.Width * .27f, b.Height * .12f, b.Width * .46f, b.Height * .46f), e.Icon ?? "map", role + "Icon");
+                if (p.Calls) p.Ornament("/Wing", b, Jewel.Round, 1); // under the words: it cut the first and the last letter, and the cost (T-272)
                 p.Word("/Label", b.Part(b.Width * .08f, b.Height * .565f, b.Width * .84f, b.Height * .22f), e.Text, role == "main" ? "mainBig" : "section");
                 if (e.Text2 != null) p.Word("/Cost", b.Part(b.Width * .3f, b.Height * .81f, b.Width * .4f, b.Height * .13f), e.Text2, "small");
-                if (p.Calls) p.Ornament("/Wing", b, Jewel.Round, 1);
                 return;
             }
             if (e.Form == "arch")
@@ -144,6 +144,13 @@ namespace Game.UiKit
                 left += size + 12;
             }
             var two = e.Text2 != null;
+            // A line under the label may be two, when the page breaks it: then both stand closer.
+            if (two && e.Text2!.Contains('\n'))
+            {
+                p.Word("/Label", b.Part(left, 6 + sink, b.Width - left - right, b.Height * .38f), e.Text, e.Role ?? (painted ? "title" : role), color: ink);
+                p.Word("/Line", b.Part(left, b.Height * .42f + sink, b.Width - left - right, b.Height * .58f - 4), e.Text2, role + "Small", lines: true, color: ink);
+                return;
+            }
             p.Word("/Label", b.Part(left, (two ? 12 : 8) + sink, b.Width - left - right, two ? b.Height * .52f - 10 : b.Height - 16), e.Text, e.Role ?? (painted ? "title" : role), color: ink);
             if (two) p.Word("/Line", b.Part(left, b.Height * .54f + sink, b.Width - left - right, b.Height * .46f - 14), e.Text2, role + "Small", color: ink);
         }
@@ -273,20 +280,26 @@ namespace Game.UiKit
             p.Badge("/Element", medium ? b.Part(4, b.Height - 160, 52, 52) : b.Part(4, b.Height - 58, 52, 52), e.Icon ?? "fire", "mark");
         }
 
-        /// <summary>One of five beside each other in a list: element, level, how far it is awakened. on: it is locked. A sign of its state sits at its foot. Tint "off": it cannot be chosen, and a tap says why.</summary>
+        /// <summary>So high is the dark foot of a card in a list, with the edge of the card under it.</summary>
+        private const float ListFoot = 45;
+
+        /// <summary>
+        /// One of five beside each other in a list. The face is free, down to the chin (UnitListTests.NoPlateLiesOnAChin): element and level stand on the dark foot, and how far it is awakened and the lock (on) in the corners above. A sign of its state sits over
+        /// the foot. Tint "off": it cannot be chosen, and a tap says why.
+        /// </summary>
         private static void ListCard(Pen p)
         {
             var e = p.E;
             var b = p.Box;
             var dull = e.Tint == "off";
-            p.MarksFrom = b.Height - 48;
+            p.MarksFrom = b.Height - 98;
             p.Plate("card", dull ? "off" : ElementTint(e));
-            p.Picture("/Face", b.Grown(-10), e.Art ?? "face", dull ? "off" : "", "art"); // square like the card: one that covers would be built again when the row walks
-            p.Picture("/Band", b.Part(10, 26, b.Width - 20, 40), "band", "shade", "box");
-            p.Word("/Level", b.Part(50, 26, b.Width - 64, 40), e.Text, "small", "right");
-            p.Badge("/Element", b.Part(4, 28, 48, 48), e.Icon ?? "fire", "mark");
-            for (var i = 0; i < Math.Max(e.Max, p.Walks ? 2 : 0); i++) p.Picture("/Orb " + (i + 1), i < e.Max ? b.Part(10 + i * 23, b.Height - 36, 24, 24) : p.NoRoom, i < e.Count ? "orb_on" : "orb", i < e.Count ? "ready" : "edge", "art");
-            if (e.On || p.Walks) p.Icon("/Locked", e.On ? b.Part(b.Width - 46, b.Height - 46, 40, 40) : p.NoRoom, "lock", "sign", "mark");
+            p.Picture("/Face", b.Part(16, 10, b.Width - 32, b.Width - 32), e.Art ?? "face", dull ? "off" : "", "art"); // square like the card: one that covers would be built again when the row walks
+            p.Picture("/Band", b.Part(8, b.Height - ListFoot, b.Width - 16, ListFoot - 7), "band", "shade", "box");
+            p.Word("/Level", b.Part(50, b.Height - ListFoot - 1, b.Width - 64, 40), e.Text, "small", "right");
+            p.Badge("/Element", b.Part(4, b.Height - 53, 48, 48), e.Icon ?? "fire", "mark");
+            for (var i = 0; i < Math.Max(e.Max, p.Walks ? 2 : 0); i++) p.Picture("/Orb " + (i + 1), i < e.Max ? b.Part(12 + i * 23, 26, 24, 24) : p.NoRoom, i < e.Count ? "orb_on" : "orb", i < e.Count ? "ready" : "edge", "art");
+            if (e.On || p.Walks) p.Icon("/Locked", e.On ? b.Part(b.Width - 48, 24, 40, 40) : p.NoRoom, "lock", "sign", "mark");
         }
 
         /// <summary>So many letters have room on a TeamCard, large and small.</summary>
@@ -472,6 +485,7 @@ namespace Game.UiKit
         private static void BannerCard(Pen p)
         {
             var b = p.Box;
+            if (p.E.Form == "waits") return; // beside the glass, until it is its turn: nothing is drawn of it
             if (p.E.Form == "place")
             {
                 PlaceBanner(p);
@@ -506,8 +520,11 @@ namespace Game.UiKit
             var room = b.Width * (b.Width < 700 ? .94f : .70f);
             if (p.E.Icon != null && p.State != State.Loading)
             {
-                var high = b.Height + 8;
-                var hero = b.Part(b.Width - high * 1.1f - (p.E.Text2 == null ? 40 : 200), b.Height - 10 - high, high * 1.1f, high);
+                // In one that a short list has made higher there is room under the flag for all of him, and he leaves the name its place.
+                var flagged = p.E.Text2 != null;
+                var grown = b.Height > p.E.Rect.Height * 1.25f;
+                var high = Math.Min(b.Height + (grown && flagged ? -70 : 8), grown ? Math.Max(p.E.Rect.Height + 8, b.Width * .38f) : p.E.Rect.Height + 8);
+                var hero = b.Part(b.Width - high * 1.1f - (flagged && !grown ? 200 : 40), b.Height - 10 - high, high * 1.1f, high);
                 p.Picture("/Hero", hero, p.E.Icon, "", "art");
                 room = hero.X - b.X + 40; // the hair and the sleeve reach less far than the picture
             }
@@ -571,7 +588,7 @@ namespace Game.UiKit
             }
             var two = e.Text2 != null;
             p.Word("/Name", b.Part(left, two ? b.Height / 2 - 54 : b.Height / 2 - 30, b.Width - left - right, 60), e.Text, "body", "left");
-            if (two) p.Word("/Line", b.Part(left, b.Height / 2 + 6, b.Width - left - right, 44), e.Text2, "quiet", "left");
+            if (two) p.Word("/Line", b.Part(left, b.Height / 2 + 6, b.Width - left - right, e.Role == null ? 44 : 60), e.Text2, e.Role ?? "quiet", "left"); // role: it is what the row is for, such as a reward
         }
 
         /// <summary>
@@ -873,9 +890,10 @@ namespace Game.UiKit
                     var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
                     var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
                     if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = Box.Part(30, -14, Box.Width - 40, 40);
+                    if (E.FlagRole != null) flag = Box.Part(20, -26, Box.Width - 40, 54);
                     flag = E.Flag == null ? NoRoom : FlagAt ?? flag;
                     Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
-                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = "small", Counts = "text" });
+                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = E.FlagRole ?? "small", Counts = "text" });
                 }
                 if (E.Mark == null) return;
                 // The last tab at the foot ends at the edge of the glass: there it stands further in, whole, and the tick beside it. On a tab that has only a word it would touch that.

@@ -30,6 +30,8 @@ namespace Game.BattleOverlay.Tests
                 var desk = new Desk(Fights.Start(1), glass);
                 desk.Until(() => desk.Overlay.Bosses[0].AreRulesShown);
                 desk.Rest(1.5f); // the line of the way is gone, which stands where the ring belongs
+                desk.Until(() => desk.Group("Next blow").On); // and the large word, which hangs there too (T-274)
+                desk.Rest(.1f);
                 var side = (size.Width - 1080) / 2;
                 // What hangs at the top keeps its distance from the top, what stands at the bottom from the bottom.
                 void Stands(string what, Box box, float x1, float x2, float y1, float y2, bool atTop = false)
@@ -452,20 +454,21 @@ namespace Game.BattleOverlay.Tests
 
         /// <summary>
         /// What T-221 is about, for whoever wants to look: FEED_FILM=1 writes 30 pictures a second into client/Build/film/feed (not in git), a folder for each part: a fight against the boss, items for
-        /// everybody, and the victory. Played always, written only then.
+        /// everybody, the victory, and the way to the last battle. Played always, written only then.
         /// </summary>
         [Test]
-        public void FeedFilm([Values("fight", "items", "victory")] string part, [Values(0, 1, 2)] int glass)
+        public void FeedFilm([Values("fight", "items", "victory", "wave")] string part, [Values(0, 1, 2)] int glass)
         {
             var isWritten = Environment.GetEnvironmentVariable("FEED_FILM") == "1";
-            var desk = new Desk(Fights.Start(1, part == "victory" ? null : Fights.WithALastingBoss), glass);
+            var desk = new Desk(Fights.Start(1, part is "victory" or "wave" ? null : Fights.WithALastingBoss), glass);
             if (part == "fight") desk.Until(() => desk.Overlay.Bosses[0].AreRulesShown && desk.Overlay.Balls.Flying.Count() > 4);
             else if (part == "items") desk.Until(() => desk.Overlay.Bosses[0].IsShown && desk.Group("Glow").On);
+            else if (part == "wave") desk.Until(() => desk.Fight.Moment.LeadsToTheLast);
             else desk.Until(() => desk.Overlay.End.Phase == EndPhase.Word);
             var folder = Path.Combine(Fights.InRepo("client"), "Build/film/feed", part, Desk.Glasses[glass].Name);
             if (isWritten) Directory.CreateDirectory(folder);
             var size = desk.Glass;
-            for (var i = 0; i < 30 * (part == "victory" ? 3 : 2.5f); i++)
+            for (var i = 0; i < 30 * (part == "wave" ? 5 : part == "victory" ? 3 : 2.5f); i++)
             {
                 if (isWritten) File.WriteAllText(Path.Combine(folder, i.ToString("000") + ".json"), new JObject { ["pieces"] = Painted(desk), ["layout"] = new JObject { ["canvas"] = new JArray(size.Width, size.Height) } }.ToString(Formatting.None));
                 desk.Picture();

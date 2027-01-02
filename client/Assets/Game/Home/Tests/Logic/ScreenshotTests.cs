@@ -106,6 +106,11 @@ namespace Game.Home.Tests
                 menu.Tap("Items");
                 menu.Pass(1000);
                 menu.WritePieces("Items", name);
+                menu.Scroll(600);
+                menu.Pass(300);
+                menu.WritePieces("Items-books", name);
+                menu.Scroll(0);
+                menu.Pass(300);
                 menu.Tap("Use/refill");
                 menu.Pass(500);
                 menu.WritePieces("Items-ask", name);
@@ -130,11 +135,16 @@ namespace Game.Home.Tests
                 using var menu = new PaperMenu(glass, Everything().Append(new MenuPlace("World", _ => { }) { Missions = new[] { "stage_won" } }).ToArray());
                 menu.Player.Missions.Clear();
                 foreach (var m in PaperMenu.Config.Daily!.Missions.OrderBy(m => m.Id.StartsWith("first") ? 1 : 0))
-                    menu.Player.Missions.Add(new Contracts.MissionInfo { Id = m.Id, Goal = m.Goal ?? 1, Done = Math.Max(1, (m.Goal ?? 1) / 2), State = m.Goal > 1 ? Contracts.MissionProgress.Open : Contracts.MissionProgress.Ready, Rewards = m.Rewards.Select(r => new Contracts.ItemCount { Item = r.Id!, Count = r.Count }).ToArray() });
+                    menu.Player.Missions.Add(new Contracts.MissionInfo { Id = m.Id, Repeat = m.Period is { } every ? (Contracts.MissionRepeat)Enum.Parse(typeof(Contracts.MissionRepeat), every.ToString()) : default, Goal = m.Goal ?? 1, Done = Math.Max(1, (m.Goal ?? 1) / 2), State = m.Goal > 1 ? Contracts.MissionProgress.Open : Contracts.MissionProgress.Ready, Rewards = m.Rewards.Select(r => new Contracts.ItemCount { Item = r.Id!, Count = r.Count }).ToArray() });
                 menu.Start();
                 menu.Tap("Missions");
                 menu.Pass(1000);
                 menu.WritePieces("Missions-real", name);
+                menu.Tap("Back");
+                menu.Pass(1000);
+                menu.Tap("Starter");
+                menu.Pass(1000);
+                menu.WritePieces("Starter-real", name);
             }
             // Each of the ten: no button may lie over a face, a boot or a weapon.
             foreach (var (name, glass) in PaperMenu.Glasses)
@@ -162,7 +172,7 @@ namespace Game.Home.Tests
         /// <summary>Home as it will be when every feature has brought its place.</summary>
         /// <param name="next">What Continue says: the name of the next stage.</param>
         internal static MenuPlace[] Everything(string? next = null) => HomePlaces.All()
-            .Concat(HomePage.Places.Concat(MenuFrame.Tabs).Distinct().Except(HomePlaces.All().Select(p => p.Id)).Select(id => new MenuPlace(id, _ => { })
+            .Concat(HomePage.Places.Concat(MenuFrame.Tabs).Concat(ItemsPage.UsedAt.Values).Distinct().Except(HomePlaces.All().Select(p => p.Id)).Select(id => new MenuPlace(id, _ => { })
             {
                 Line = id == "Continue" ? _ => next ?? PaperMenu.Words.Name("stage." + HomeDay.Stage) : id == "Raid" ? desk => desk.Words.Text(TextIds.RaidEnds, ("time", desk.Left(desk.Now.ToUnixTimeMilliseconds() + 3 * HomeDay.Day + 60_000))) : id == "Event" ? desk => desk.Left(desk.Now.ToUnixTimeMilliseconds() + 41 * 86_400_000L) : (Func<MenuDesk, string?>?)null,
                 Missions = id == "Summon" ? new[] { "summoned" } : Array.Empty<string>(),

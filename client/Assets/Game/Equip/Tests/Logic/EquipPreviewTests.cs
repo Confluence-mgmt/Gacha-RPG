@@ -11,19 +11,19 @@ namespace Game.Equip.Tests
     /// <summary>Where the parts stand, against the seconds of the recording in Units/README.md, and pieces for a picture without Unity.</summary>
     public sealed class EquipPreviewTests
     {
-        /// <summary>As UnitPreviewTests.Table, from second 317.</summary>
+        /// <summary>As UnitPreviewTests.Table, from second 317, but all of it stands on the buttons and these lower, so that no weapon stands over the title (T-245).</summary>
         public static readonly (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
         {
-            ("Member/0", 11, 270, 369, 720, false),
-            ("Column/0", 11, 274, 729, 1404, false),
-            ("Slot/0/0", 22, 261, 961, 1100, false),
-            ("Slot/0/1", 22, 261, 1105, 1244, false),
-            ("Slot/0/2", 22, 261, 1251, 1390, false),
-            ("Finish", 349, 731, 1444, 1573, true),
+            ("Member/0", 11, 270, 504, 855, true),
+            ("Column/0", 11, 274, 865, 1497, true),
+            ("Slot/0/0", 22, 261, 1056, 1195, true),
+            ("Slot/0/1", 22, 261, 1200, 1339, true),
+            ("Slot/0/2", 22, 261, 1344, 1483, true),
+            ("Finish", 349, 731, 1512, 1641, true),
         };
 
         private static MenuPlace[] Places() => UnitPlaces.All().Concat(EquipPlaces.All())
-            .Concat(new[] { "Shop", "Summon", "Menu", "Items" }.Select(t => new MenuPlace(t, _ => { }))).ToArray();
+            .Concat(new[] { "Shop", "Summon", "Menu", "Items", "Missions" }.Select(t => new MenuPlace(t, _ => { }))).ToArray();
 
         [Test]
         public void TheColumnsStandAsInTheTable()
@@ -36,6 +36,10 @@ namespace Game.Equip.Tests
                 menu.Desk.Go(UnitPlaces.Columns, 1);
                 menu.Pass(1000);
                 UnitPreviewTests.Compare(menu, name, glass, Table);
+                // The figures stand with their feet at the lower edge of a file of 416. The longest thing in any of them is a spear of 400.
+                var feet = menu.Pieces.Single(p => p.Id == "Member/0/Figure").Box.Bottom;
+                Assert.Less(menu.Place("Title").Bottom, feet - 400, name + ": no weapon stands over the title");
+                Assert.Less(menu.Place("Column/0").Bottom, menu.Place("Finish").Y, name);
                 Assert.AreEqual(267, menu.Place("Slot/1/0").X - menu.Place("Slot/0/0").X, 4, name);
             }
         }

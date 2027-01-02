@@ -69,6 +69,15 @@ namespace Game.Menu
         /// <summary>The one orange button at the foot, called "Main". Null: none.</summary>
         public virtual string? Main => null;
 
+        /// <summary>
+        /// What all of its buttons are about now, when that can become something else while the page stands there: the hero who is shown, the team, how many of it. A finger that is down when this changes
+        /// has pressed nothing (Element.SaysTheSame). Null: always the same.
+        /// </summary>
+        public virtual string? Target => null;
+
+        /// <summary>What the main button takes or costs, where its word does not say it: "Sell" sells what is chosen now. Null: its word says all.</summary>
+        public virtual string? MainMeans => null;
+
         /// <summary>False: the main button is dull. It still takes a tap, so that the page can say what is missing.</summary>
         public virtual bool MainReady => true;
 
@@ -83,11 +92,20 @@ namespace Game.Menu
         /// <summary>False: a place without the top bar, as a town.</summary>
         public virtual bool HasTopBar => Foot != MenuFoot.Quests;
 
-        /// <summary>The bright place: only for Home, the portal and rooms. Behind anything to read it is the dark one without color, made out of the same picture (Art/UiKit/Paint~/calm.py).</summary>
+        /// <summary>The bright place: only for Home, the portal and rooms. Behind anything to read lies the painted ground of its part of the app, soft and in its color (T-273): who asks for QuietGround gets that one from the frame (BannerArt.GroundOf).</summary>
         public const string BrightGround = "place", QuietGround = "place_calm";
 
         /// <summary>The picture behind it. Null: the page brings one itself, as its first part.</summary>
         public virtual string? Ground => QuietGround;
+
+        /// <summary>So many times as high as drawn its rows may get while they are few. Rows with words on them look torn beyond a third; banners are pictures and take more.</summary>
+        public virtual float MostStretch => 1.35f;
+
+        /// <summary>Where the rows begin that count as a short or a long list, as drawn. Null: with the first thing in the list. For a page that puts a picture above a few rows and makes it larger the fewer they are: that picture does not make them many.</summary>
+        public virtual float? RowsFrom => null;
+
+        /// <summary>A scene of its own fills most of it, such as the stage of a hero. What one sees around that stays dark: of another place only strips would show, and two blind judges took them for a mistake (T-273).</summary>
+        public virtual bool HasScene => false;
 
         /// <summary>
         /// The place that a banner under a short list leads to, so that no page ends in a dark half: one of MenuFrame.Leads. It comes only while the rows fill less than half of their room,

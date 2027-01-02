@@ -71,7 +71,7 @@ namespace Game.Town
             var words = Desk.Words;
             var line = Open!.Lines[index];
             var first = line.Gives.Length > 0 ? line.Gives[0].Item : "";
-            var e = new Element { Part = "list-row", Form = "words", Text2 = ShopWords.All(words, line.Price), Text3 = ShopWords.SoldOut(line) ? words.Text(Game.ShopScreens.TextIds.SoldOut) : ShopWords.Stock(words, line) };
+            var e = new Element { Part = "list-row", Means = line.Id, Form = "words", Text2 = ShopWords.All(words, line.Price), Text3 = ShopWords.SoldOut(line) ? words.Text(Game.ShopScreens.TextIds.SoldOut) : ShopWords.Stock(words, line) };
             if (line.Gives.Length > 0) e.Text = ShopWords.Amount(words, line.Gives[0]);
             if (line.Gives.Length > 1) e.Text = words.Text(TextIds.AndMore, ("things", e.Text), ("count", line.Gives.Length - 1));
             if (Things.IsUnit(first)) e.Art = Things.Face(first);

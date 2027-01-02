@@ -153,8 +153,8 @@ namespace Game.Robot
                     Say(answer);
                     continue;
                 }
-                var finger = order.Finger(_step);
-                if (finger.Count > 0) _fingers++;
+                var fingers = order.Fingers(_step, _fingers);
+                _fingers += fingers.Count;
                 if (order.Kind == OrderKind.Clap)
                 {
                     _white = ClapPictures;
@@ -162,7 +162,8 @@ namespace Game.Robot
                 }
                 for (var i = 0; i < order.Lasts(_step); i++)
                 {
-                    if (i < finger.Count) Move(finger[i]);
+                    for (var f = 0; f < fingers.Count; f++)
+                        if (i >= fingers[f].From && i - fingers[f].From < fingers[f].Way.Count) Move(fingers[f].Number, fingers[f].Way[i - fingers[f].From]);
                     yield return end;
                     Done();
                 }
@@ -185,9 +186,9 @@ namespace Game.Robot
         }
 
         /// <summary>To the next picture, through the queue that a real touch screen fills too.</summary>
-        private void Move((FingerStep Step, float X, float Y) now) => InputSystem.QueueStateEvent(_glass, new TouchState
+        private void Move(int finger, (FingerStep Step, float X, float Y) now) => InputSystem.QueueStateEvent(_glass, new TouchState
         {
-            touchId = _fingers,
+            touchId = finger,
             phase = now.Step switch
             {
                 FingerStep.Down => UnityEngine.InputSystem.TouchPhase.Began,

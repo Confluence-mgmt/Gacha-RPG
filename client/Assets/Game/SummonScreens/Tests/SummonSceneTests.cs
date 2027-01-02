@@ -11,6 +11,7 @@ using Game.Menu;
 using Game.UiKit.Tests;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -105,6 +106,11 @@ namespace Game.SummonScreens.Tests
             StringAssert.Contains("u01", Finger.Part("Stage/Figure")!.Art);
         }
 
+        /// <summary>
+        /// What a player sees: the page shows the picture of the stage's camera, he himself is in it, he moves, and the next move comes. Each wait says all that tells the app from the test:
+        /// it was red in the runs 53198181740 and 53212609969 because it asked "style" for the picture, and Unity's answer there knows no picture of a camera (GetStyleBackground in InlineStyleAccess.cs of its
+        /// C# reference of 6000.3). What is really shown stands in "resolvedStyle".
+        /// </summary>
         private static IEnumerator HePlaysHisOwnMoves()
         {
             Assert.IsTrue(StageFigures.Has("u01"), "SummonFeature says who has sheets, once at the start of the app: an earlier test took it away");
@@ -112,24 +118,81 @@ namespace Game.SummonScreens.Tests
             yield return OpenBanner();
             var menu = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single().Menu;
             VisualElement? Picture() => menu.Q("Stage/Ground")?.Q("The fight on the stage");
-            yield return Go("Next", () => Finger.Part("Stage/Move")?.Text != null);
-            yield return Until(() => Picture()?.style.backgroundImage.value.renderTexture != null, At("the stage is drawn"));
-            var glass = Picture()!.style.backgroundImage.value.renderTexture;
-            Assert.That(glass.width, Is.GreaterThanOrEqualTo(1080));
-            var eye = GameObject.Find("Eye of the stage").GetComponent<Camera>();
-            Assert.AreSame(glass, eye.targetTexture);
+            RenderTexture? Shown() => Picture()?.resolvedStyle.backgroundImage.renderTexture;
+            Camera? Eye() => GameObject.Find("Eye of the stage") is { } holder && holder != null ? holder.GetComponent<Camera>() : null;
+            SpriteRenderer? Body() => GameObject.Find("Stage of a banner") is { } root && root != null ? root.GetComponentsInChildren<SpriteRenderer>(true).Single(r => r.name == "Body") : null;
+            var (times, his, drawn) = (0, -1, -1);
             var drawings = new HashSet<Sprite>();
-            var body = GameObject.Find("Stage of a banner").GetComponentsInChildren<SpriteRenderer>(true).Single(r => r.name == "Body");
-            var first = Finger.Part("Stage/Move")!.Text;
-            yield return Until(() =>
+            string State()
             {
-                if (body.sprite != null) drawings.Add(body.sprite);
-                return drawings.Count > 5 && Finger.Part("Stage/Move")!.Text != first;
-            }, At("he moves, and the next one comes"));
-            yield return Go("Next", () => Finger.Part("Stage/Level")?.Text != null);
-            yield return Until(() => Picture() == null, At("he has left"));
-            yield return Go("Back", () => Finger.Part("Banner/ba_lim") != null);
-            yield return Until(() => drawings.All(s => s == null) && glass == null && GameObject.Find("Stage of a banner") == null, At("the pictures are free again"));
+                var (shown, eye, body) = (Shown(), Eye(), Body());
+                return $"He has sheets: {StageFigures.Has("u01")}. His camera: {(eye == null ? "not there" : $"there, drew {times} times into {Of(eye.targetTexture)}")}. " +
+                    $"The stage: {menu.Q("Stage/Ground")?.layout}. Its picture: {(Picture() == null ? "not on the page" : $"on the page, {Picture()!.layout}, shows {Of(shown)}")}. " +
+                    $"He: {(body == null ? "not there" : $"{(body.enabled ? "on" : "off")}, {(body.sprite == null ? "no drawing" : body.sprite.texture.name + " " + body.sprite.rect)}")}, {drawings.Count} drawings so far, {his} pixels of him, {drawn} that are not the color of the bare ground. " +
+                    $"His painting: {Finger.Part("Stage/Figure")?.Art}. The move: {Finger.Part("Stage/Move")?.Text}. The page: ";
+                static string Of(RenderTexture? one) => one == null ? "nothing" : $"{one.name} {one.width} x {one.height}{(one.IsCreated() ? "" : ", which is lost")}";
+            }
+            Func<string> Now(string step) => () => step + ". " + State() + Finger.Everything();
+            void Drew(ScriptableRenderContext context, Camera camera)
+            {
+                if (camera.name == "Eye of the stage") times++;
+            }
+
+            RenderPipelineManager.endCameraRendering += Drew;
+            yield return Steps.WithEnd(All(), () => RenderPipelineManager.endCameraRendering -= Drew);
+
+            IEnumerator All()
+            {
+                yield return Go("Next", () => Finger.Part("Stage/Move")?.Text != null);
+                yield return Until(() =>
+                {
+                    // Without a window nobody asks Unity to lay the menus out, and a stage without a size is not drawn. Whoever asks what lies at a point makes it do so: Panel.Pick in the same reference.
+                    menu.panel.Pick(Vector2.zero);
+                    return Shown() != null && times > 0;
+                }, Now("the stage is drawn"));
+                var (glass, eye, body) = (Shown()!, Eye()!, Body()!);
+                Assert.That(glass.width, Is.GreaterThanOrEqualTo(1080));
+                Assert.AreSame(glass, eye.targetTexture, State());
+                Assert.AreEqual("clear", Finger.Part("Stage/Figure")!.Art, "no painting lies over him");
+                yield return Until(() => body.enabled && ((his, drawn) = PixelsOf(body, eye)).his > 2000, Now("he himself is in the picture"));
+                var first = Finger.Part("Stage/Move")!.Text;
+                yield return Until(() =>
+                {
+                    if (body.sprite != null) drawings.Add(body.sprite);
+                    return drawings.Count > 5 && Finger.Part("Stage/Move")!.Text != first;
+                }, Now("he moves, and the next one comes"));
+                yield return Go("Next", () => Finger.Part("Stage/Level")?.Text != null);
+                yield return Until(() => Picture() == null, Now("he has left"));
+                yield return Go("Back", () => Finger.Part("Banner/ba_lim") != null);
+                yield return Until(() => drawings.All(s => s == null) && glass == null && GameObject.Find("Stage of a banner") == null, Now("the pictures are free again"));
+            }
+        }
+
+        /// <summary>How many pixels of the stage are his: drawn once with him and once without, and nothing else changes between the two. drawn: those that the camera did not leave in its own color, so 0 is an empty stage.</summary>
+        private static (int his, int drawn) PixelsOf(SpriteRenderer body, Camera eye)
+        {
+            var with = Seen();
+            body.enabled = false;
+            var without = Seen();
+            body.enabled = true;
+            eye.Render();
+            Color32 bare = eye.backgroundColor;
+            return (with.Where((one, i) => Differ(one, without[i])).Count(), with.Count(one => Differ(one, bare)));
+
+            static bool Differ(Color32 a, Color32 b) => Math.Abs(a.r - b.r) + Math.Abs(a.g - b.g) + Math.Abs(a.b - b.b) > 12;
+
+            Color32[] Seen()
+            {
+                eye.Render();
+                var (glass, before) = (eye.targetTexture, RenderTexture.active);
+                var copy = new Texture2D(glass.width, glass.height, TextureFormat.RGBA32, false);
+                RenderTexture.active = glass;
+                copy.ReadPixels(new Rect(0, 0, glass.width, glass.height), 0, 0);
+                RenderTexture.active = before;
+                var pixels = copy.GetPixels32();
+                UnityEngine.Object.Destroy(copy);
+                return pixels;
+            }
         }
 
         /// <summary>The menus stand where the player left them, also after a new start of the scene: so Home first, then the tab.</summary>

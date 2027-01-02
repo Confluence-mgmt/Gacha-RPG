@@ -148,8 +148,8 @@ public sealed class Phone : IMenuGlass, IDisposable
         PersonalDataPage.HandOver = () => _files;
         _comfort = new(In("comfort.json"), Report);
         OptionsPage.Settings = () => _comfort;
-        HomePage.Still = MenuDesk.Still = Units.GrowPage.Still = TownPage.Still = SessionPage.Still = RevealPopUp.Still = () => _comfort.ReducedShake;
-        RevealPopUp.Calm = () => _comfort.ReducedFlashes;
+        HomePage.Still = MenuDesk.Still = Units.GrowPage.Still = Units.TeamLife.Still = TownPage.Still = SessionPage.Still = RevealPopUp.Still = () => _comfort.ReducedShake;
+        RevealPopUp.Calm = Units.GrowPage.Calm = () => _comfort.ReducedFlashes;
         LicencesPage.Read = Resource;
         SupportPage.Copy = RoomPlaces.Copy = text => Clipboard = text;
         RoomPlaces.Paste = () => Clipboard;
@@ -594,6 +594,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         public void Slide(string id, float value) => Slid?.Invoke(id, value);
         public void Change(string id, Action<Element> change) => change(layout.Elements.Single(e => e.Id == id));
         public void Roll(string id, long from, long to) { }
+        public void HandTo(IMenuScreen next) { }
         public void Close() => Leaves = true;
         public void Drop() => Gone = true;
 

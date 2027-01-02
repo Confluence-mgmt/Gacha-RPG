@@ -18,6 +18,7 @@ namespace Game.News
         public NewsPage(NewsWatch watch) => _watch = watch;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
+
         public override string? Ground => BannerArt.Quiet;
 
         public override IEnumerable<Element> Parts()

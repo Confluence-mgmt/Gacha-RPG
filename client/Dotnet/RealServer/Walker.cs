@@ -250,10 +250,10 @@ public sealed partial class Walker(Phone phone, Action<string> log)
 
     private static IEnumerable<string> Buttons(Element e)
     {
-        if (UiKit.Parts.Answers(e) && !NoButtons.Contains(e.Id) && !e.Id.StartsWith("Picture/")) yield return e.Id;
+        if (UiKit.Parts.Answers(e) && !NoButtons.Contains(e.Id) && !e.Id.StartsWith("Picture/") && !(e.Part == "art" && e.Art == "clear")) yield return e.Id;
     }
 
-    /// <summary>What takes a tap and does nothing with it: the dark behind a window, the ground and a figure that a finger turns, a slider, and the next banner while it slides in.</summary>
+    /// <summary>What takes a tap and does nothing with it: the dark behind a window, the ground and a figure that a finger turns, a slider, and the next banner while it slides in. And a place where nothing is drawn yet: nobody sees a button there.</summary>
     private static readonly string[] NoButtons = ["Shade", "Night", "Water", "Stage/Ground", "Volume/effects", "Banner/Next"];
 
     private bool Fresh(string page, Element e)
@@ -358,7 +358,11 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     }
 
     /// <summary>The words, the pictures, and what can be tapped. What only shines or floats is left out.</summary>
-    private Dictionary<string, string> Says() => phone.Shown.GroupBy(e => e.Id).ToDictionary(e => e.Key, e => string.Join("|", e.Select(one => $"{one.Text}|{one.Text2}|{one.Text3}|{one.Art}|{one.State}|{(one.Tint == "off" ? "off" : "")}")));
+    private Dictionary<string, string> Says() => phone.Shown.GroupBy(e => e.Id).ToDictionary(e => e.Key, e => string.Join("|", e.Select(one => $"{one.Text}|{one.Text2}|{one.Text3}|{Breathless(one.Art)}|{one.State}|{(one.Tint == "off" ? "off" : "")}")));
+
+    /// <summary>A hero of the team breathes by himself (T-245), so that is no answer to a tap: whichever of his drawings he shows, he is the same.</summary>
+    private static string? Breathless(string? art) =>
+        art != null && art.StartsWith("stand_") && Units.TeamStrip.Drawings.LastOrDefault(art.EndsWith) is { Length: > 0 } drawing ? art[..^drawing.Length] : art;
 
     /// <summary>What went wrong since the last look.</summary>
     private void Look(string after)
@@ -445,7 +449,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     private Dictionary<string, string> Parts(string page)
     {
         var parts = new Dictionary<string, string>();
-        foreach (var e in phone.Shown) parts[e.Id] = parts.GetValueOrDefault(e.Id) + $"|{e.Text}|{e.Text2}|{e.Text3}|{e.State}|{e.Tint}|{e.Mark}|{e.Count}|{e.On}|{e.Icon}|{e.Art}|{e.Form}|{e.Flag}|{string.Join(",", e.Numbers)}";
+        foreach (var e in phone.Shown) parts[e.Id] = parts.GetValueOrDefault(e.Id) + $"|{e.Text}|{e.Text2}|{e.Text3}|{e.State}|{e.Tint}|{e.Mark}|{e.Count}|{e.On}|{e.Icon}|{Breathless(e.Art)}|{e.Form}|{e.Flag}|{string.Join(",", e.Numbers)}";
         parts["the clipboard"] = phone.Clipboard;
         parts["the web"] = phone.Web.Count.ToString();
         foreach (var id in _restless.GetValueOrDefault(page) ?? []) parts.Remove(id);

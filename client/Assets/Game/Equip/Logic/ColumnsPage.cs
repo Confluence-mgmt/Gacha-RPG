@@ -17,6 +17,8 @@ namespace Game.Equip
     /// </summary>
     public sealed class ColumnsPage : MenuPage
     {
+        public override bool HasScene => true;
+
         private const int Slots = 3;
 
         /// <summary>Everything that was somewhere else when the page opened: which unit, which slot, which item. 0: nothing.</summary>
@@ -32,9 +34,10 @@ namespace Game.Equip
         private bool? _better;
         private int _asked;
         private readonly TeamPower _power = new TeamPower();
+        private readonly TeamLife _life = new TeamLife();
 
-        /// <summary>It ends where the columns begin, as measured in the recording.</summary>
-        private static readonly TeamStrip Strip = TeamStrip.At(480, 770, 351);
+        /// <summary>It ends where the columns begin. Lower than in the recording (T-245): the longest spear is 400 high and stood over the title, while under the columns was an empty band.</summary>
+        private static readonly TeamStrip Strip = TeamStrip.StandingOn(1134, 351);
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
         public override Way Way => Way.Fade;
@@ -89,19 +92,19 @@ namespace Game.Equip
         {
             var words = Desk.Words;
             var team = Team;
-            // One dark ground for all four columns, down to the tabs: no landscape between them.
-            yield return Make.Part("Under", "art", "tall", 0, 1020, 1080, 1029, e => e.Art = "columns_ground");
-            foreach (var e in Strip.Ground(Desk, team)) yield return e;
+            foreach (var e in Strip.Ground(Desk, team, _life)) yield return e;
+            // One dark ground for all four columns, down to the tabs and from where they begin: no landscape and no foot of the stage looks out between them.
+            yield return Make.Part("Under", "art", "bottom", 0, 1226, 1080, 823, e => e.Art = "columns_ground");
             for (var i = 0; i < team.Length; i++)
             {
                 var x = 11 + 267 * i;
-                if (Desk.Player.Loaded) yield return Strip.Member(Desk, "Member/" + i, team, null);
+                if (Desk.Player.Loaded) yield return Strip.Member(Desk, "Member/" + i, team, null, _life);
                 if (!(team[i] is { } unit))
                 {
-                    if (Desk.Player.Loaded) yield return Make.Part("Free/" + i, "panel", "top", x, 870, 257, 672);
+                    if (Desk.Player.Loaded) yield return Make.Part("Free/" + i, "panel", "bottom", x, 1234, 257, 632);
                     continue;
                 }
-                yield return Make.Part("Column/" + i, "panel", "top", x, 870, 257, 672);
+                yield return Make.Part("Column/" + i, "panel", "bottom", x, 1234, 257, 632);
                 _worn.TryGetValue(unit.Id, out var worn);
                 _stats.TryGetValue(unit.Id, out var stats);
                 var rows = new[]
@@ -110,21 +113,22 @@ namespace Game.Equip
                 };
                 for (var row = 0; row < rows.Length; row++)
                 {
-                    var ((name, value, more), y) = (rows[row], 910 + 52 * row);
+                    var ((name, value, more), y) = (rows[row], 1254 + 52 * row);
                     var id = "Value/" + i + "/" + row;
-                    yield return Make.Text(id + "/Name", "top", x + 18, y, 60, 46, words.Text(name), UnitPage.ValueRoles[row]);
-                    yield return Make.Text(id, "top", x + 70, y, 100, 46, value is { } v ? Written.Number(v) : null, "number", "right");
-                    yield return Make.Text(id + "/Worn", "top", x + 174, y, 74, 46, more > 0 ? "+" + Written.Number(more) : null, "gain");
+                    yield return Make.Text(id + "/Name", "bottom", x + 18, y, 60, 46, words.Text(name), UnitPage.ValueRoles[row]);
+                    yield return Make.Text(id, "bottom", x + 70, y, 100, 46, value is { } v ? Written.Number(v) : null, "number", "right");
+                    yield return Make.Text(id + "/Worn", "bottom", x + 174, y, 74, 46, more > 0 ? "+" + Written.Number(more) : null, "gain");
                 }
                 for (var slot = 0; slot < Slots; slot++)
                 {
-                    var at = Make.Part("Slot/" + i + "/" + slot, "item-card", "top", x + 9, 1101 + 144 * slot, 239, 139);
+                    var at = Make.Part("Slot/" + i + "/" + slot, "item-card", "bottom", x + 9, 1425 + 144 * slot, 239, 139);
+                    at.Means = unit.Id + " free"; // whose column it is, and below which item he wears there
                     if (worn == null) at.State = State.Loading;
                     else if (slot >= worn.Slots.Length) continue;
                     else if (worn.Slots[slot].Item is { } item)
                     {
                         var card = ItemCards.Small(Desk, item.Item);
-                        (at.Art, at.Icon, at.Tint, at.Text, at.Count, at.On) = (card.Art, card.Icon, card.Tint, Things.Name(words, item.Item.Item), card.Count, card.On);
+                        (at.Means, at.Art, at.Icon, at.Tint, at.Text, at.Count, at.On) = (unit.Id + " " + card.Means, card.Art, card.Icon, card.Tint, Things.Name(words, item.Item.Item), card.Count, card.On);
                     }
                     else
                     {
@@ -136,8 +140,8 @@ namespace Game.Equip
                             // What opens it needs two lines, and a button has one.
                             (at.Part, at.Icon, at.Text) = ("second-button", null, null);
                             yield return at;
-                            yield return Make.Part(at.Id + "/Lock", "art", "top", x + 107, 1111 + 144 * slot, 44, 44, e => e.Art = "icon_lock");
-                            yield return Make.Text(at.Id + "/Opens", "top", x + 19, 1154 + 144 * slot, 219, 80, shut.Short, "small", "center", true);
+                            yield return Make.Part(at.Id + "/Lock", "art", "bottom", x + 107, 1435 + 144 * slot, 44, 44, e => e.Art = "icon_lock");
+                            yield return Make.Text(at.Id + "/Opens", "bottom", x + 19, 1478 + 144 * slot, 219, 80, shut.Short, "small", "center", true);
                             continue;
                         }
                     }
@@ -147,17 +151,23 @@ namespace Game.Equip
             // Over the weapons of the four.
             yield return TeamPower.Name(Desk, Number);
             foreach (var e in _power.Parts(Desk, team)) yield return e;
-            yield return Make.Part("Auto", Leads ? "main-button" : "second-button", "bottom", 16, 1826, 300, 118, e =>
+            yield return Make.Part("Auto", Leads ? "main-button" : "second-button", "bottom", 16, 1894, 300, 118, e =>
             {
                 (e.Text, e.State) = (words.Text(TextIds.Auto), _work != null ? State.Loading : State.Normal);
                 if (_work == null && _better == false) e.Tint = "off"; // a tap says why
             });
-            yield return Make.Part("Finish", Leads ? "second-button" : "main-button", "bottom", 349, 1812, 382, 132, e => (e.Text, e.State) = (words.Text(TextIds.Finish), _work?.Leaves == true ? State.Loading : State.Normal));
-            yield return Make.Part("Reset", "main-button", "bottom", 764, 1826, 300, 118, e =>
+            yield return Make.Part("Finish", Leads ? "second-button" : "main-button", "bottom", 349, 1880, 382, 132, e => (e.Text, e.State) = (words.Text(TextIds.Finish), _work?.Leaves == true ? State.Loading : State.Normal));
+            yield return Make.Part("Reset", "main-button", "bottom", 764, 1894, 300, 118, e =>
             {
                 (e.Text, e.State) = (words.Text(TextIds.Reset), _work?.Resets == true ? State.Loading : State.Normal);
                 if (!Changed().Any()) e.Tint = "off";
             });
+        }
+
+        public override void Tick(float milliseconds)
+        {
+            if (!_life.Tick(milliseconds)) return;
+            foreach (var e in Strip.Living(Desk, _life, "Member/", Team, null)) Change(e);
         }
 
         public override void Tapped(string id)

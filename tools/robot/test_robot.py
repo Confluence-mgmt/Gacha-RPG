@@ -1,5 +1,5 @@
 """The tools of the robot that plays the real app (T-254), without Unity and without the app. The real files are looked through in the job: .github/workflows/robot.yml."""
-import base64, contextlib, io, json, re, subprocess, sys, tempfile, threading, time, unittest, unittest.mock
+import base64, contextlib, io, json, re, shutil, subprocess, sys, tempfile, threading, time, unittest, unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -153,7 +153,7 @@ class Play(unittest.TestCase):
     def script(self, steps):
         """A script of our own for one test."""
         module = type(sys)("made_up"); module.play = steps
-        self.addCleanup(sys.modules.pop, "made_up"); sys.modules["made_up"] = module
+        self.addCleanup(sys.modules.pop, "made_up", None); sys.modules["made_up"] = module
         return "made_up"
 
     def test_the_first_script_goes_all_the_way(self):
@@ -189,6 +189,25 @@ class Play(unittest.TestCase):
         self.assertEqual(long_session.LOOKS + 3 * long_session.WORD, long_session.reading(page("one two three"), way))
         self.assertEqual(long_session.MOST, long_session.reading(page("word " * 200), way))
         self.assertEqual(long_session.DIGIT, long_session.reading(page("one"), {"screen": "s", "id": "year-1"}))
+
+    def test_both_scripts_end_at_home_and_nowhere_before(self):
+        """The last page says what Auto does. Its "Go on" is tapped once, and then Home has to come."""
+        watched = {"Closed portal": {"ways": {"Open": "Opens / RevealPopUp"}}, "Opens / RevealPopUp": {"ways": {"Close": None}, "wait": "Keep"}}
+        ends = {
+            "": {},
+            "it does nothing": {"Home / AutoView": {"ways": {"Go": None}}},
+            "it works only at the second tap": {"Home / AutoView": {"ways": {"Go": "Home / AutoView 2"}}, "Home / AutoView 2": {"ways": {"Go": "Home / HomePage"}}},
+            "an empty page": {"Home / AutoView": {"ways": {"Go": "Home / Nothing"}}, "Home / Nothing": {}},
+            "a window about trouble": {"Home / AutoView": {"ways": {"Go": "Trouble"}}, "Trouble": {"ways": {"Again": None}}},
+            "a Home without a way on": {"Home / HomePage": {"ways": {"Gifts": None}}},
+        }
+        for script, more in (("first_session", {}), ("long_session", watched)):
+            for name, end in ends.items():
+                with self.subTest(script=script, end=name), unittest.mock.patch.object(play, "by_hand") as handed:
+                    green, report, taps, _ = self.play(first_days() | more | end, script=script)
+                    self.assertEqual(name == "", green, report)
+                    if name: handed.assert_not_called()
+                    else: self.assertRegex(taps, r'"Go" +Home / AutoView  ->  Home / HomePage')
 
     def test_each_step_that_leads_nowhere_is_a_dead_end(self):
         for page, gone in (("Lesson 2", "swipe"), ("Starter", "ways"), ("Home / EndPage 1-2", "ways")):
@@ -316,20 +335,79 @@ class Play(unittest.TestCase):
         with unittest.mock.patch.object(play.films, "whites", lambda film: [1, 5]), unittest.mock.patch.object(play.films, "beep", lambda film, at: at - .05):
             self.assertEqual(2, len(play.films.proof("none", (6, 6))[0]))
 
+    def cut(self, seconds, **more):
+        """What a machine leaves that goes out in the middle of a run: the folder as it is in that moment. Returns (the folder, the page that was there)."""
+        left = Path(tempfile.mkdtemp()) / "left"; self.addCleanup(shutil.rmtree, left.parent)
+        def steps(p):
+            p.wait(seconds * 1000); p.finds.clear(); p.find(["Home: a cut word"]); shutil.copytree(p.folder, left); p.wait(1000)
+        self.play(first_days() | more, self.script(steps), with_film=True)
+        return left
+
+    def rescue(self, folder):
+        with contextlib.redirect_stdout(io.StringIO()): green = play.rescue(folder)
+        self.assertFalse(green, "nobody knows how it would have ended")
+        return (folder / "report.txt").read_text()
+
+    def test_a_run_that_was_cut_off_still_has_its_film_and_its_report(self):
+        """On 2 January 2027 the machine went out after 13 minutes: the film had no index, and there was no report."""
+        left = self.cut(20)
+        self.assertFalse((left / "film.mp4").exists()); self.assertFalse((left / "report.txt").exists())
+        report = self.rescue(left)
+        self.assertRegex(report, r"^RED  108x192  made_up, with a thumb\nCUT OFF: "); self.assertIn("Home: a cut word", report); self.assertIn("drawn by pretend", report)
+        self.assertRegex(report, r"clap at 0\.\d+ s: the sound comes [+-]\d ms"); self.assertRegex(report, r"the game itself is heard in 1\d")
+        long = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", left / "film.mp4"], capture_output=True, text=True).stdout)
+        self.assertGreater(long, 15, "only the last seconds are lost"); self.assertLess(long, 21)
+        self.assertIn("Film: film.mp4", self.rescue(left), "once more does no harm")
+
+    def test_a_cut_run_tells_its_faults_too(self):
+        self.assertIn("1 faults, the first: NullReferenceException", self.rescue(self.cut(8, log="NullReferenceException: x")))
+        self.assertIn("the game is silent", self.rescue(self.cut(12, silent=True)))
+        empty = Path(tempfile.mkdtemp()); self.addCleanup(empty.rmdir)
+        with self.assertRaises(machine.Broken): play.rescue(empty)
+
+    def test_a_run_that_still_goes_on_is_not_rescued(self):
+        """It would take the film and the sound away under the hands that write them."""
+        refused = []
+        def steps(p):
+            p.wait(6000)
+            with self.assertRaisesRegex(machine.Broken, "still going on") as no: play.rescue(p.folder)
+            refused.append(no.exception); self.assertTrue((p.folder / "silent.mp4").exists()); self.assertTrue((p.folder / "sound.raw").exists())
+        green, report, _, out = self.play(first_days(), self.script(steps), with_film=True)
+        self.assertTrue(green, report); self.assertEqual(1, len(refused))
+
+    def test_a_run_that_came_to_its_end_keeps_its_report(self):
+        for page, word in ((None, "GREEN"), ("Starter", "RED")):
+            pages = first_days()
+            if page: pages[page]["ways"] = {"Hero/u08": None}
+            _, report, _, out = self.play(pages)
+            self.assertTrue(report.startswith(word), report)
+            with self.assertRaisesRegex(machine.Broken, "came to its end"): play.rescue(out)
+            self.assertEqual(report, (out / "report.txt").read_text())
+
+    def test_what_was_cut_in_the_middle_of_a_word_does_no_harm(self):
+        left = self.cut(8)
+        with open(left / "finds.txt", "ab") as book: book.write("Home: Glück".encode()[:-3])
+        self.assertIn("Home: a cut word", self.rescue(left))
+        for half in ("", '{"size": "108x1', "[]", '{"size": "108x192"}'):
+            with self.subTest(half):
+                (left / "run.json").write_text(half)
+                with self.assertRaisesRegex(machine.Broken, "no run of the robot"): play.rescue(left)
+
     def test_step_by_step_it_tells_only_what_a_player_sees(self):
         door, said = Path(tempfile.mkdtemp()) / "hand", []
         self.addCleanup(door.parent.rmdir)
         hand = (HERE / "hand.sh").read_text().replace("/tmp/gacha-rpg-robot/hand", str(door))
         def player():
             while not door.exists(): time.sleep(.05)
-            for words in (["wait", "1500"], ["tap", "50", "22"], ["press", "5"], ["tap", "500", "5"], ["end"]): said.append(subprocess.run(["bash", "-c", hand, "hand", *words], capture_output=True, text=True).stdout)
+            for words in (["wait", "1500"], ["tap", "50", "22"], ["press", "5"], ["tap", "500", "5"], ["two", "50", "22", "50", "500", "0"], ["two", "50", "22", "50", "60", "66"], ["end"]): said.append(subprocess.run(["bash", "-c", hand, "hand", *words], capture_output=True, text=True).stdout)
         thread = threading.Thread(target=player); thread.start()
         green, report, taps, _ = self.play(first_days(), None, door=door)
         thread.join()
         self.assertTrue(green, report)
         self.assertRegex(said[1], r"^[\d.]+ s of the game\. Picture: \S+\.png\n$")
         self.assertNotIn("Month", "".join(said)); self.assertIn("Month  ->  Month chosen", taps)
-        self.assertIn("REFUSED", said[2]); self.assertIn("REFUSED: beside the glass", said[3])
+        self.assertIn("REFUSED", said[2]); self.assertIn("REFUSED: beside the glass", said[3]); self.assertIn("REFUSED: beside the glass", said[4])
+        self.assertRegex(taps, r"two 50 22 50 60 66 +Month chosen  ->  Year"); self.assertNotIn("REFUSED", said[5])
 
 
 class Machine(unittest.TestCase):

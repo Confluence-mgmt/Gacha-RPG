@@ -645,19 +645,21 @@ printf 200 > ""$said""; cat unity.tar.xz");
                 new[]
                 {
                     "EffectsTests.OneGuardForAllLight", "ImpactTests.OneLimitForTheWholeScreen", "ImpactTests.OneLimitWithLessLight", "LightLimitsTests.TheBossStandsOutAtTheWorstMoment",
+                    "ArtsPictures.OfAFight", "BorderTests.NoPaintedFireIsCutOff", "BorderTests.TheSmallShapesEndBeforeTheirFrame", "BorderTests.TheLightOfAHitHasNoFrame", "HoldsTests.TheFightNeverStandsForLong", "HoldsTests.NoneWaitsForAnother", "HoldsTests.TheTwoThatEndByThemselvesNeedNobody", "HoldsTests.WhoeverIsDroppedLeavesNoCutInBehind", "HoldsTests.ATapTakesTheSecondOneBackAndTheFieldIsBright",
+                    "StagingTests.OneLeadsAndAllAreSeen", "WholeTests.EachTeamStandsApart", "WholeTests.NobodyIsInAHeap", "WholeTests.WhoRestsIsWhole", "WholeTests.EachOneStandsWhereHisDrawingHasRoom", "CastingTests.AFieldOfEnemiesMakesNoGarbage", "CutInTests.NoCutWithoutItsOwnFire", "TallGlassTests.TheStageIsUsed", "TallGlassTests.TheLastBlowLeavesNoBox", "CutInTests.TheBandOfANameIsSolidAndNotFlat", "CutInTests.TheSmallWordIsPartOfTheBar", "CutInTests.NothingHangsBehindACutIn", "CutInTests.TheBarComesWithItsPainting", "CutInTests.ThePlaceIsNeverEmpty", "CutInTests.AStepWithoutAPaintingHasTheOneOfTheArts", "CutInTests.NothingSquareLiesOnTheCutIn",
                     "EffectsTests.TheHeaviestBlowsHaveTheLightOverTheField", "ShowcaseTests.RightAfterAnotherOne", "ShowcaseTests.ARefusedPaintingKeepsItsParts", "LightLimitsTests.InEverySheetTheBossStandsOut",
                     "HeroCutInTests.TheGateLetsEachOfThemThrough", "HeroCutInTests.TheGateLetsThemThroughTogether", "HeroCutInTests.AReelIsSafeByItself", "HeroCutInPictures.OfEachHero",
                     "CameraPictures.OfEachAbility", "ShowcaseFilm.OfEachStep", "ScreenshotTests.CrowdedFight", "ScreenshotTests.CrowdedFightOfAllElements", "ScreenshotTests.EachElementInGray",
                     "PlaceTests.EverybodyStandsOut", "PlaceTests.TheGiantStandsOutBehindTheEffects", "PlaceTests.TheCardAgreesWithTheFightAndTheLists", "PlaceTests.PicturesOfRealFights", "PlaceTests.StripOfAnEnemy", "LabelPictures.PicturesOfFullMoments", "LabelPictures.PicturesOfMoments",
-                    "CastingTests.NobodyIsHidden", "CastingTests.TheSimKnowsNothingOfIt", "CastingTests.TheLargeLightLiesBehindWhoeverThrowsIt",
-                    "ChainBeatTests.TheClockStandsFromTheFirstCutInToTheLastAndThenAllAreHeld", "ChainBeatTests.ClimaxesFallOneAfterTheOther", "ChainBeatTests.EachOfFourInARowIsSeenInHisPainting", "ChainBeatTests.NobodyHurriesToCatchUp", "ChainBeatTests.HeLandsInSomePicturesAndNotInOne",
-                    "NewestFirstTests.ItIsAsWideAsItShouldBeWithinTwoPictures", "NewestFirstTests.WhatWasThereStepsBack", "NewestFirstTests.TheGroundHasTheColorOfTheElement",
+                    "CastingTests.NobodyIsHidden", "CastingTests.TheEnemiesStandApart", "CastingTests.WhoWaitsStandsApart", "CastingTests.TheSimKnowsNothingOfIt", "CastingTests.TheLargeLightLiesBehindWhoeverThrowsIt",
+                    "ChainBeatTests.TheClockStandsFromTheFirstCutInToTheLastAndThenAllAreHeld", "ChainBeatTests.ClimaxesFallOneAfterTheOther", "ChainBeatTests.EachOfFourInARowIsSeenInHisPainting", "ChainBeatTests.NobodyHurriesToCatchUp", "ChainBeatTests.WhoBeginsAnArtsIsSeenInHisPainting", "ChainBeatTests.HeLandsInSomePicturesAndNotInOne",
+                    "NewestFirstTests.ItIsAsWideAsItShouldBeWithinTwoPictures", "NewestFirstTests.WhatWasThereStepsBack", "NewestFirstTests.WhileTheBigOneBurnsNobodyElseIsLarge", "NewestFirstTests.TheGroundHasTheColorOfTheElement",
                     "SwipeTests.FiftyOfFifty", "SwipeTests.TheFieldAnswersInTheSamePicture", "SwipeTests.NoneIsLostInAChain", // T-258's whole chains took all 240 s of their call
                     "ImpactTests.FlashAndLayerLimit", "ImpactTests.NoEffectOnResult", "ImpactTests.EveryStrikeIsTheRightOne", "EffectsTests.CalmEffectsHaveNoWhite", "EffectsTests.NoShapeBelongsToTwoElements",
                 }.Select(t => "Game.Impact.Tests." + t).Concat(new[] { "SidesTests.TheHoundStaysBeforeTheHeroItBites", "SidesTests.NoHitChangesSides", "SidesTests.NobodyIsDrawnFasterThanHeWalks", "SidesTests.TheSimNeverHearsOfIt",
                         "SidesTests.WhoeverStrikesKeepsHisGround", "SidesTests.NobodyWalksBackwardsIntoAFight", "SidesTests.AnEnemyWhoComesSendsHimBackOnHisFeet", "SidesTests.TheDeadAndThoseWhoWaitDoNotCount", "SidesTests.ABlowCountsForAllWhomItHits",
                         "FieldTests.NobodyIsCutOff", "FieldTests.TwoTeamsFaceEachOther" }.Select(t => "Game.BattleView.Tests." + t)).Concat(new[] { "BodyTests.EverybodyComesHome", "BodyTests.AfterImagesAskTheGate", "WayTests.NoDashGoesBackwards", "EnemyTests.StrikesInRealFights", "EnemyTests.NeverJumpsAside", "HungTests.ItHangsWhereSheIsSeen", "HungTests.ANameDoesNotTremble" }.Select(t => "Game.Motion.Tests." + t))
-                    .Concat(new[] { "LightLimitsTests.NoPlaceIsTooStrongAndNoneFlashesTooOften", "LightLimitsTests.EachPartyStrikesInEachWay", "PaintedTests.NoSquares", "PaintedTests.BudgetOfARoom", "FlickerTests.ThePlantedFlickerIsHeld", "LightCountTests.EachPictureNeedsOnlySoManyLooks", "LightCountTests.TheSmallShapesNeedOnlySoManyLooks" }.Select(t => "Game.Effects.Tests." + t))
+                    .Concat(new[] { "LightLimitsTests.NoPlaceIsTooStrongAndNoneFlashesTooOften", "LightLimitsTests.EachPartyStrikesInEachWay", "PaintedTests.NoSquares", "PaintedTests.NoBladeWithoutFireAndNoSeam", "PaintedTests.BudgetOfARoom", "FlickerTests.ThePlantedFlickerIsHeld", "LightCountTests.EachPictureNeedsOnlySoManyLooks", "LightCountTests.TheSmallShapesNeedOnlySoManyLooks" }.Select(t => "Game.Effects.Tests." + t))
                     .Concat(new[] { "BannerViewTests.ShownOnce", "ScreenshotTests.PiecesForThePreview", "StageFightTests.EachMoveIsPlayedAsInTheFight" }.Select(t => "Game.SummonScreens.Tests." + t))
                     // These need javac and clang, which are here and not surely beside Unity.
                     .Concat(new[] { "SignInBuildTests.EveryEndOfTheJavaPart", "SignInBuildTests.TheApplePartIsGoodForClang" }.Select(t => "Game.PhoneSignIn.Tests." + t)).Append("Game.BattleOverlay.Tests.FightWordsTests.AllTheSchemaAllows"), left);
@@ -706,6 +708,20 @@ printf 200 > ""$said""; cat unity.tar.xz");
                 var fight = Path.GetFileName(file) is "BattleSceneTests.cs" or "OverlaySceneTests.cs" or "ImpactSceneTests.cs" or "FirstFightSceneTests.cs";
                 foreach (var picture in pictures) Assert.AreEqual(fight, picture.ArgumentList.Arguments.Any(a => a.ToString() == "eachAnew: true"), picture.ArgumentList.Arguments[0].ToString());
             }
+        }
+
+        /// <summary>
+        /// The menu sleeps while its pages get one size after the other. It has to look at each new size all the same: the result of the small phone was measured as the tall one has it, with its rank bar under
+        /// the edge (run 53239786552). In each of the waits before a picture, or the screen that was before would stay under the new one.
+        /// </summary>
+        [Test]
+        public void WhoSleepsLooksAtEachSize()
+        {
+            var save = CSharpSyntaxTree.ParseText(ClientFolder.Read("Assets/Game/UiKit/Tests/Captures.cs")).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == "Save" && m.Modifiers.ToString() == "private static").ToString();
+            var before = save.Substring(0, save.IndexOf("var waiting = Others();", StringComparison.Ordinal));
+            Assert.AreEqual(3, Regex.Matches(before, @"LookAgain\(asleep\);").Count);
+            StringAssert.Contains("class MenuRoot : MonoBehaviour, ILooksAgain", ClientFolder.Read("Assets/Game/Menu/MenuRoot.cs"));
+            StringAssert.Contains("void ILooksAgain.LookAgain() => Desk?.Tick(0);", ClientFolder.Read("Assets/Game/Menu/MenuRoot.cs"));
         }
 
         /// <summary>

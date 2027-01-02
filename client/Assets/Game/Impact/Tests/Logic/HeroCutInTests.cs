@@ -16,12 +16,12 @@ namespace Game.Impact.Tests
     {
         private static readonly ActionSlot[] Levels = { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts };
 
-        /// <summary>Kaeda has her Arts. Her other two are painted when the person has approved the plan, and nothing stands in for them.</summary>
+        /// <summary>All ten have all three. Kaeda's are three paintings of her own (T-263).</summary>
         [Test]
         public void EveryHeroHasACutIn([ValueSource(typeof(Paintings), nameof(Paintings.Heroes))] string unit)
         {
             var book = Paintings.Of(unit);
-            foreach (var level in Levels) Assert.AreEqual(unit != "u01" || level == ActionSlot.Arts, book.Of(level) != null, $"{unit} {level}");
+            foreach (var level in Levels) Assert.IsNotNull(book.Of(level), $"{unit} {level}");
             var record = JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, $"client/Assets/Art/Units/{unit}/asset.json")));
             Assert.IsNotNull(record["showcases"], "law 8: where it comes from");
             foreach (var file in book.Files) StringAssert.Contains(file, record["showcases"]!["where"]!.ToString());
@@ -80,7 +80,10 @@ namespace Game.Impact.Tests
                         if (reel.Over[i].Alpha > 0 && reel.Over[i].Picture != ImpactPicture.Glow) Assert.IsFalse(Meet(BoxOf(reel.Over[i]), face), $"{what}: piece {i}");
                     }
                     Assert.Greater(reel.LevelWord.Y - 20, face.Bottom, what + ": the small word");
-                    var foot = level == ActionSlot.Arts ? layout.FieldHeight - CutInShow.PanelFoot : layout.FieldHeight;
+                    // One over the whole field ends behind the bar of the name, as somebody behind a parapet: with the legs going on below, the bar cut her (T-264, both judges).
+                    var bar = reel.Over[CutInShow.BandAt];
+                    if (level != ActionSlot.Arts) Assert.IsTrue(bar.Alpha > .99f && bar.X - (bar.Width / 2) <= seen.Left + 1 && bar.X + (bar.Width / 2) >= seen.Right - 1, what + ": the bar hides the cut");
+                    var foot = level == ActionSlot.Arts ? layout.FieldHeight - CutInShow.PanelFoot : bar.Y;
                     Assert.AreEqual(foot, seen.Bottom, 1, what + ": nobody floats");
                     Assert.Greater(hero.Y + (hero.Height / 2), foot - .5f, what);
                     Assert.AreEqual(hero.Width, hero.Height, .01f, "no stretched picture");
@@ -111,6 +114,47 @@ namespace Game.Impact.Tests
                 }
             }
             Assert.IsEmpty(wrong, string.Join("; ", wrong));
+        }
+
+        /// <summary>Kaeda's trueArts and superArts have clear room below her, so that her sword is seen over the bar of the name (T-263). Where she ends, the bar is before it, on every glass and in every moment.</summary>
+        [Test]
+        public void KaedaEndsBehindTheBar([Values(0, 1, 2)] int phone, [Values("true", "super")] string step)
+        {
+            var foot = (float)JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, "client/Assets/Art/Units/u01/asset.json")))["showcases"]![step]!["foot"]!;
+            var reel = Reel("u01", step == "true" ? ActionSlot.TrueArts : ActionSlot.SuperArts, LayoutOf(phone));
+            for (float ms = 0; ms < reel.LengthMs; ms += 1000f / 60)
+            {
+                reel.At(ms);
+                var (hero, bar) = (reel.Over[CutInShow.PaintAt], reel.Over[CutInShow.BandAt]);
+                if (hero.Alpha <= 0) continue;
+                Assert.Greater(hero.Y + ((foot - .5f) * hero.Height), bar.Y - (bar.Height / 2), $"at {ms:0}");
+            }
+        }
+
+        /// <summary>
+        /// The whole sword of Kaeda is on every glass while she stands there (T-263): pommel, both ends of the guard, and the point, all above the plate of the name. Of the one that points
+        /// down the blade goes on behind the bar, so there half of what is painted of it is asked for. Where they are in the picture stands in the record, by bought.py.
+        /// </summary>
+        [Test]
+        public void KaedasWholeSwordIsOnTheGlass([Values(0, 1, 2)] int phone, [Values("true", "super")] string step)
+        {
+            var sword = JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, "client/Assets/Art/Units/u01/asset.json")))["showcases"]![step]!["sword"]!.Select(p => ((float)p[0]!, (float)p[1]!)).ToArray();
+            Assert.AreEqual(step == "true" ? 5 : 4, sword.Length);
+            var (layout, level) = (LayoutOf(phone), step == "true" ? ActionSlot.TrueArts : ActionSlot.SuperArts);
+            var reel = Reel("u01", level, layout);
+            var wrong = new List<string>();
+            foreach (var ms in Standing(level))
+            {
+                reel.At(ms);
+                var (hero, plate) = (reel.Over[CutInShow.PaintAt], reel.Over[CutInShow.PlateAt]);
+                Assert.IsTrue(hero.Shows(out var seen, out _), $"at {ms:0}");
+                foreach (var (u, v) in sword)
+                {
+                    float x = hero.X + ((u - .5f) * hero.Width), y = hero.Y + ((v - .5f) * hero.Height);
+                    if (x < Math.Max(0, seen.Left) || x > Math.Min(layout.Width, seen.Right) || y < Math.Max(0, seen.Top) || y > plate.Y - (plate.Height / 2)) wrong.Add($"at {ms:0}: {u} {v} lies at {x:0} {y:0} of {layout.Width:0} {plate.Y - (plate.Height / 2):0}");
+                }
+            }
+            Assert.IsEmpty(wrong, string.Join("\n", wrong.Take(8)));
         }
 
         /// <summary>Each file is the very one that the record of this hero names, so nobody wears another one's painting and none is lost. Without Git LFS the file is a note with the same sum in it.</summary>
@@ -229,7 +273,7 @@ namespace Game.Impact.Tests
             var hers = Paintings.Of("u01").Of(ActionSlot.Arts)!;
             Assert.AreEqual((1f, .485f, .19f), (hers.Near, hers.FaceX, hers.FaceY));
             Assert.IsTrue(hers.Sign == null && hers.Aura == null);
-            CollectionAssert.AreEqual(new[] { "showcase_arts_figure" }, Paintings.Of("u01").Files);
+            CollectionAssert.AreEqual(new[] { "showcase_arts_figure" }, hers.All.Select(l => l.File));
         }
 
         [TestCase("\"near\":9", "from 0.5 to 2.5")]

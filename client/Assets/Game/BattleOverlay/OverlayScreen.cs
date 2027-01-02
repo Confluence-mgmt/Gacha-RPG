@@ -72,7 +72,7 @@ namespace Game.BattleOverlay
                     _screen.HidePlainControls();
                     GameComfort.Settings.Changed += Comfort;
                     Comfort();
-                    overlay.Hands.IsSecondTap = () => _screen.IsSecondTap;
+                    overlay.Gestures.IsSecondTap = () => _screen.IsSecondTap;
                     // Now and not with the next picture: the card in front goes right after this, and the first finger finds somebody who listens (T-270).
                     if (_screen.Layout is { } field) Fit(field);
                 });
@@ -106,7 +106,7 @@ namespace Game.BattleOverlay
             if (_art != null) KitArt.All.Return(Look.Plain); // the pictures go only after everything that shows them
         }
 
-        private void Comfort() => Overlay!.Calm = GameComfort.Settings.ReducedFlashes ? .25f : 1;
+        private void Comfort() => (Overlay!.Calm, Overlay.IsStill) = (GameComfort.Settings.ReducedFlashes ? .25f : 1, GameComfort.Settings.ReducedShake);
 
         private void Fit(FieldLayout field)
         {

@@ -109,14 +109,14 @@ namespace Game.Impact.Tests
             stage.Rest(.9f);
             Assert.AreEqual(0, stage.Dark, "one more has room, but it also has to go again");
             stage.Rest(.3f);
-            Assert.Greater(stage.Dark, .4f, "a second later it comes");
+            Assert.Greater(stage.Dark, .4f * ImpactShow.PlainCovers, "a second later it comes"); // the place shows through it since T-264
 
             // With room it comes at once.
             stage = Calm();
             stage.Fight.Ticked += () => SetArts(stage.Fight);
             SetArts(stage.Fight);
             stage.Rest(.12f);
-            Assert.Greater(stage.Dark, .4f);
+            Assert.Greater(stage.Dark, .4f * ImpactShow.PlainCovers);
         }
 
         /// <summary>A light over the field goes in this moment, and is counted. Dark that comes with it is the same change for the eye, and later it is not.</summary>
@@ -395,7 +395,7 @@ namespace Game.Impact.Tests
             Assert.IsTrue(HasBand(stage), "with room it is there");
 
             // Dark, from one side to the other, and no higher than two lines. The borders of the panel are bright.
-            static bool HasBand(Stage stage) => stage.Show.Over.Any(p => p.Alpha > 0 && p.Tint == "night" && p.Width >= stage.Layout.Width && p.Height < 300);
+            static bool HasBand(Stage stage) => stage.Show.Over.Any(p => p.Alpha > 0 && p.Picture == ImpactPicture.Bar && p.Width >= stage.Layout.Width && p.Height is > 20 and < 300);
         }
 
         /// <summary>One cut-in follows the other: if the first one faded before that, the field would blink between the two.</summary>

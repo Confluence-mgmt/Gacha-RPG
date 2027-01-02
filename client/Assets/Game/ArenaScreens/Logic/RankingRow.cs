@@ -47,7 +47,7 @@ namespace Game.ArenaScreens
             // Its height is such that the chin ends above the name, on a high card and on a low one. The place stands in the rays above the head.
             yield return Ground(id, b);
             yield return Make.Part(id + "/Face", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, b.Height * 1.4f - 213, e => (e.Art, e.Form) = (p.Portrait == "" ? Face(p) : Menu.Things.Bust(p.Portrait), "cover"));
-            foreach (var e in Card(id, p.Place, b, CanLook(p))) yield return e;
+            foreach (var e in Card(id, p.Place, b, CanLook(p) ? p.Tag.ToString() : null)) yield return e;
             // The longest names go on in a second line. Smaller letters nobody could read. The digits stand in the window that a tap opens.
             var role = PlayerNames.Role(desk.Look, name, b.Width - 36, "numberBig", "number", "label");
             var two = PlayerNames.Wide(name) * desk.Look.Role(role).Size > b.Width - 36;
@@ -60,7 +60,7 @@ namespace Game.ArenaScreens
         public static IEnumerable<Element> Free(MenuDesk desk, string id, int place, Box b)
         {
             yield return Ground(id, b);
-            foreach (var e in Card(id, place, b, false)) yield return e;
+            foreach (var e in Card(id, place, b, null)) yield return e;
             // What whoever stands here at the end of the season gets.
             var gives = desk.Config.Arena?.Places.FirstOrDefault(p => p.UpTo == null || p.UpTo >= place);
             if (gives != null) yield return Make.Text(id + "/Gives", "list", b.X + 18, b.Bottom - 134, b.Width - 36, 114, string.Join("\n", ArenaPlaces.Counts(gives.Gives).Select(g => ArenaPlaces.Things(desk, new[] { g })).Concat(gives.MinRating > 0 ? new[] { desk.Words.Text(TextIds.RankingFrom, ("rating", Written.Number(gives.MinRating))) } : Array.Empty<string>())), "small", "center", true);
@@ -72,14 +72,14 @@ namespace Game.ArenaScreens
         private static Element Ground(string id, Box b) => Make.Part(id + "/Ground", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, b.Height - 2 * Rim, e => (e.Art, e.Form, e.Tint) = ("pill", "plate", "title"));
 
         /// <summary>The metal, and the place in the middle of its upper edge: the first one on the crest of the Masters, the others on a medal.</summary>
-        private static IEnumerable<Element> Card(string id, int place, Box b, bool taps)
+        private static IEnumerable<Element> Card(string id, int place, Box b, string? whose)
         {
             var metal = Metal(place) ?? "title"; // fourth in the third place: last season somebody before has deleted the account
             var first = place == 1;
             yield return Make.Part(id, "art", "list", b.X, b.Y, b.Width, b.Height, e =>
             {
                 (e.Art, e.Form, e.Tint) = ("card_podium", "plate", first ? "chosen" : metal);
-                if (taps) e.HitNumbers = new[] { b.X, b.Y, b.Width, b.Height };
+                if (whose != null) (e.Means, e.HitNumbers) = (whose, new[] { b.X, b.Y, b.Width, b.Height });
             });
             // Both carry the crystal of our world. The middle of the ring is at 56 and 52 of 100 of its picture, that of the shield at 50 and 57.
             var (size, high) = first ? (b.Height * .38f, b.Height * .38f) : (126, 119);
@@ -137,7 +137,7 @@ namespace Game.ArenaScreens
             var middle = high / 2;
             return new (string Name, Box Box, Func<MenuDesk, ArenaRankingPlace, bool, Element> Fill)[]
             {
-                ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "name-plate", Tint = "title" } : new Element { Part = "list-row", Form = CanLook(p) && !low ? "" : "still", Text = "" }),
+                ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "name-plate", Tint = "title" } : new Element { Part = "list-row", Means = p.Tag.ToString(), Form = CanLook(p) && !low ? "" : "still", Text = "" }),
                 ("Medal", new Box(84 - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) == null ? "clear" : "disc", Tint = Metal(p.Place) }),
             }
             // The change stands below the place, because it is one of places and not of the rating. Without one the place stands in the middle.

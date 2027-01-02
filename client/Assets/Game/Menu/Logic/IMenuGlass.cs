@@ -17,6 +17,9 @@ namespace Game.Menu
         void Change(string id, Action<Element> change);
         void Roll(string id, long from, long to);
 
+        /// <summary>The next one takes its place. A finger that is down here is down there from now on, on the same part, or has pressed nothing when that is not there.</summary>
+        void HandTo(IMenuScreen next);
+
         /// <summary>It leaves in its own way and says Closed.</summary>
         void Close();
 

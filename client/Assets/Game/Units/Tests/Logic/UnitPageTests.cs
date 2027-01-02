@@ -9,6 +9,7 @@ using Game.Menu;
 using Game.Menu.Tests;
 using Game.Net.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.Units.Tests
@@ -26,6 +27,43 @@ namespace Game.Units.Tests
             menu.Tap("Card/" + card);
             menu.Pass(1000);
             return menu;
+        }
+
+        /// <summary>T-245: on the page itself a single sentence does not wrap, so it stands in the middle of its plate; two do, each with its line.</summary>
+        [Test]
+        public void ASingleSentenceDoesNotWrap()
+        {
+            var (one, two) = (0, 0);
+            foreach (var unit in HeroArt.Painted)
+            {
+                using var menu = Open(0, p => p.Units.Single(u => u.Id == 101).Unit = unit);
+                menu.Desk.Go(new UnitPage(101));
+                menu.Pass(1000);
+                for (var i = 0; menu.Has("Passive/" + i + "/Words"); i++)
+                {
+                    var words = menu.Part("Passive/" + i + "/Words");
+                    var lines = words.Text!.Split('\n').Length;
+                    Assert.AreEqual(lines > 1, words.On, unit + ": " + words.Text);
+                    if (lines > 1) two++;
+                    else one++;
+                }
+            }
+            Assert.IsTrue(one > 10 && two > 2, one + " and " + two);
+        }
+
+        /// <summary>T-245: every passive of every hero, measured by its letters: a sentence has one line, and no plate needs three.</summary>
+        [Test]
+        public void EachPassiveFitsItsPlate()
+        {
+            var role = KitFiles.Plain().Role("small");
+            var all = PaperMenu.Config.Tables.UnitTable.All.SelectMany(u => u.Passives ?? Array.Empty<string>()).Distinct().ToArray();
+            Assert.Greater(all.Length, 20);
+            foreach (var passive in all)
+            {
+                var lines = KitWords.Lines(PaperMenu.Words, PaperMenu.Config, passive).ToArray();
+                Assert.That(lines.Length, Is.InRange(1, 2), passive);
+                foreach (var line in lines) Assert.LessOrEqual(Letters.Width(KitWords.Sentences(PaperMenu.Words, new[] { line }), role), UnitPage.PassiveWide, line);
+            }
         }
 
         /// <summary>T-079, done when 4: art, values and kit.</summary>
@@ -91,6 +129,56 @@ namespace Game.Units.Tests
             menu.Tap("Back");
             menu.Pass(1000);
             Assert.IsTrue(menu.Part("Card/0").On, "and the list knows it");
+        }
+
+        /// <summary>T-245: each ability is called by its name, beside the plate that says its kind. In one line, and clear of what stands at its right.</summary>
+        [Test]
+        public void EveryAbilityHasItsName()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, UnitPlaces.All().ToArray());
+                menu.Player.WithUnits().WithGear();
+                var heroes = HeroArt.Painted.ToArray(); // who is not painted yet has no names for what he can do, and the plates stand alone
+                for (var i = 0; i < heroes.Length; i++) menu.Player.Units.Add(new UnitInfo { Id = 500 + i, Unit = heroes[i], Tier = 4, Level = 90, Luck = 20 });
+                menu.Start();
+                for (var i = 0; i < heroes.Length; i++)
+                {
+                    var unit = PaperMenu.Config.Tables.UnitTable.FindById(heroes[i]);
+                    menu.Desk.Go(new UnitPage(500 + i));
+                    menu.Pass(1000);
+                    Assert.AreEqual(PaperMenu.Words.Name("skill." + unit.Skill), menu.Part("Skill/Name").Text);
+                    foreach (var arts in new[] { unit.Arts, unit.TrueArts, unit.SuperArts }.Where(a => a != null))
+                    {
+                        Assert.AreEqual(PaperMenu.Words.Name("skill." + arts), menu.Part("Arts/Name").Text, name);
+                        foreach (var box in new[] { "Arts", "Skill" })
+                        {
+                            Piece? Of(string part) => menu.Pieces.SingleOrDefault(p => p.Id == box + part);
+                            var (called, head) = (Of("/Name")!, Of("/Head")); // one that neither waits nor breaks has nothing at its right
+                            Assert.IsTrue(Letters.Fit(called, menu.Look), name + " " + called.Text);
+                            Assert.GreaterOrEqual(called.Box.X, menu.Place(box + "/Kind").Right, name);
+                            if (head != null) Assert.LessOrEqual(called.Box.X + Letters.Width(called.Text, menu.Look.Role(called)), head.Box.Right - Letters.Width(head.Text, menu.Look.Role(head)) - 12, name + " " + called.Text + " and " + head.Text);
+                            Assert.LessOrEqual(called.Box.Bottom, Of("/Words")!.Box.Y + 4, name);
+                        }
+                        menu.Tap("Turn");
+                        menu.Pass(300);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Who he is, at a glance: how far he is awakened on a plate, red for the last step, and what he does in a team.</summary>
+        [Test]
+        public void HowFarAndWhatFor()
+        {
+            foreach (var (tier, word, tint) in new[] { (4, "Ascended", "danger"), (3, "Awakened", "title"), (2, "5 stars", "title") })
+            {
+                using var menu = Open(0, p => p.Units[0].Tier = tier);
+                var plate = menu.Part("Tier");
+                Assert.AreEqual((word, tint, "name-plate"), (plate.Text, plate.Tint, plate.Part), word);
+                Assert.AreEqual("Attacker", menu.Part("Role").Text);
+            }
+            foreach (var unit in PaperMenu.Config.Tables.UnitTable.All) Assert.IsTrue(PaperMenu.Words.HasText(UnitCards.RoleOf + KitWords.Key(unit.Role)), unit.Id);
         }
 
         /// <summary>Answers for a unit that is not on the screen any more do not come onto it.</summary>

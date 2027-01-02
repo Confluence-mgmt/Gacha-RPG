@@ -28,6 +28,18 @@ namespace Game.Equip.Tests
             return menu;
         }
 
+        /// <summary>T-245: the tab and the columns.</summary>
+        [Test]
+        public void NobodyStandsStill([Values(EquipPlaces.Tab, UnitPlaces.Columns)] string place) => TeamStripTests.Breathes(glass =>
+        {
+            var menu = new PaperMenu(glass, UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            menu.Start();
+            menu.Desk.Go(place);
+            menu.Pass(1000);
+            return menu;
+        }, "Member/", place);
+
         private static string Says(PaperMenu menu) => ((MessagePopUp)menu.Desk.PopUp!).Says;
         private static int Count(PaperMenu menu, string call) => menu.Server.Calls.Count(c => c == call);
         private static string Worn(PaperMenu menu) => string.Join(" ", menu.Player.Items.Where(i => i.WornBy != 0).OrderBy(i => (i.WornBy, i.Slot)).Select(i => i.WornBy + "." + i.Slot + "=" + i.Id));
@@ -582,6 +594,22 @@ namespace Game.Equip.Tests
             menu.Tap("Reset");
             menu.Pass(300);
             return menu;
+        }
+
+        /// <summary>Between the columns one sees the dark ground and nothing of the stage: its red and gold foot looked out there (T-271).</summary>
+        [Test]
+        public void NothingLooksOutBetweenTheColumns([Values(0, 1, 2, 3)] int glass)
+        {
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            menu.Start();
+            menu.Desk.Go(UnitPlaces.Columns);
+            menu.Pass(1000);
+            var pieces = menu.Pieces.ToList();
+            var (under, column) = (menu.Place("Under"), menu.Place("Column/0"));
+            Assert.That(under.Y, Is.LessThanOrEqualTo(column.Y));
+            foreach (var strip in pieces.Where(p => p.Id.StartsWith("Strip", StringComparison.Ordinal) && p.Box.Bottom > under.Y))
+                Assert.Less(pieces.IndexOf(strip), pieces.FindIndex(p => p.Id == "Under"), strip.Id + " lies over the dark ground");
         }
 
         private const string Before = "101.0=302 102.1=309";

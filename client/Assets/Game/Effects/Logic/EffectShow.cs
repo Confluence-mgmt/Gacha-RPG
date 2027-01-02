@@ -96,6 +96,35 @@ namespace Game.Effects
         /// <summary>The same for the one who draws: FigurePlace.Sorting.</summary>
         public int Between => Math.Min(Front, Painted is { HasBetween: true } painted ? painted.Between : int.MaxValue);
 
+        /// <summary>
+        /// Who has the glass: the large painted fire of his Arts is on it. What the others do stays small for so long, and their own large light goes (T-264). Below 0: nobody. All of it changes by steps, in ticks.
+        /// </summary>
+        public int Big { get; set; } = -1;
+
+        /// <summary>
+        /// A large picture comes before the field, and the fight stands still behind it: what burns there goes, 1 is all of it. What goes does not come again, for light that came back later
+        /// would be one more flash. Only the painted fire of a sheet that plays on is there again with it.
+        /// </summary>
+        public float Hush
+        {
+            get => _hush;
+            set
+            {
+                _hush = value;
+                if (Painted != null) Painted.Hush = value;
+                if (_hush < 1) return;
+                for (var i = 0; i < _runs.Length; i++) if (_runs[i].At <= _fight.Clock.Time) _runs[i].Lasts = 0;
+            }
+        }
+
+        private float _hush;
+
+        public const float StepsBack = 6;
+        private const float BesideTheBig = .55f;
+        private float _bigness;
+        private double _bigAt;
+        private int _bigWas = -1;
+
         /// <summary>Whoever strikes next has a score sheet: that says how large his fire is, and the turns of the light are planned for it (ruling R107).</summary>
         public bool HasOwnFilm { private get; set; }
 
@@ -288,6 +317,9 @@ namespace Game.Effects
                 _pen.Begin(_screen.Id, _screen.Seed, 1, 1);
                 EffectMoves.Draw(_pen, _screen.Id.Layer, age, _screenPlace, layout);
             }
+            if (Big >= 0) _bigWas = Big;
+            _bigness = Math.Min(1, Math.Max(0, _bigness + ((Big >= 0 ? 1 : -1) * (float)Math.Max(0, time - _bigAt) / StepsBack)));
+            _bigAt = time;
             for (var i = 0; i < _runs.Length; i++)
             {
                 ref var run = ref _runs[i];
@@ -298,9 +330,13 @@ namespace Game.Effects
                 var share = ShareOf(i, time);
                 // Without the light it grows for an eighth of a second, and that is no flash.
                 var comes = isLit || !run.Id.ComesWithTheHit ? 1 : Math.Min(1, (float)(time - run.At) / GrowsIn);
+                var beside = run.Source == _bigWas ? 0 : _bigness;
+                if (run.Wide > 0) share *= 1 - beside;
+                share *= 1 - _hush;
+                if (share <= 0) continue;
                 _pen.Begin(run.Id, run.Seed, (isLit ? 1 : .4f) * comes * share, isLit ? 1 : .1f);
                 if (run.Wide > 0) EffectMoves.Great(_pen, (float)(time - run.At) * 1000 / SimInfo.TicksPerSecond, run.Wide * layout.Width, PlaceOf(run, layout));
-                else EffectMoves.Draw(_pen, run.Id.Layer, part, PlaceOf(run, layout), layout);
+                else EffectMoves.Draw(_pen, run.Id.Layer, part, PlaceOf(run, layout, 1 - ((1 - BesideTheBig) * beside)), layout);
             }
         }
 
@@ -421,13 +457,13 @@ namespace Game.Effects
                 if (run.Lasts > 0 && time >= run.At && time < run.At + run.Lasts) yield return (run.Source, run.Target, PlaceOf(run, layout).X, PlaceOf(run, layout).ToX);
         }
 
-        private EffectPlace PlaceOf(in Run run, FieldLayout layout)
+        private EffectPlace PlaceOf(in Run run, FieldLayout layout, float size = 1)
         {
             var source = _fight.PlaceSeen(layout, _fight.Figures[run.Source]);
             var target = run.Target < 0 ? source : _fight.PlaceSeen(layout, _fight.Figures[run.Target]);
             // The pictures look to the left. Whoever looks to the right is turned round.
             return new EffectPlace(source.X, source.FeetY, source.Height, source.X + ((source.Flipped ? -run.Right : run.Right) * source.Scale), source.FeetY - (run.Up * source.Scale),
-                target.X, target.FeetY, target.Height, run.Scale, source.Flipped ? 1 : -1);
+                target.X, target.FeetY, target.Height, run.Scale * size, source.Flipped ? 1 : -1);
         }
 
         private struct Run

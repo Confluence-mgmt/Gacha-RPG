@@ -151,7 +151,7 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(("card-element_water", ""), (paper.Now["A"].Picture, paper.Now["A"].Tint));
             Assert.AreEqual("orb_on", paper.Now["A/Orb 1"].Picture);
             Assert.AreEqual("orb", paper.Now["A/Orb 2"].Picture);
-            Assert.AreEqual(new Box(290, 946, 104, 40), live.Pieces.Single(p => p.Id == "A/Level").Box);
+            Assert.AreEqual(new Box(290, 1042, 104, 40), live.Pieces.Single(p => p.Id == "A/Level").Box);
 
             // The light comes up where the row is now, and only what is new is touched when it walks on as it is.
             paper.Hands["A"].Down(300, 1000);
@@ -225,6 +225,71 @@ namespace Game.UiKit.Tests
             var late = new Paper();
             early.Build(late, KitFiles.Plain(), Tall);
             Assert.AreEqual(letsThrough, late.Taps.Count == 0);
+        }
+
+        /// <summary>
+        /// Once it has faded nothing of it is drawn, in no picture until it is taken away: in three of three filmed fights the dark card came back for one single picture, in the very one in which it was
+        /// destroyed (T-275). Also when something on it changes, or the glass is turned, in between. What goes aside instead stays as it is.
+        /// </summary>
+        [TestCase(Way.Fade, 1000 / 30f)]
+        [TestCase(Way.Fade, 1000 / 60f)]
+        [TestCase(Way.Fade, 400)]
+        [TestCase(Way.PopUp, 1000 / 60f)]
+        public void NothingOfItComesBackAfterTheFade(Way way, float picture)
+        {
+            var paper = new Paper();
+            var live = new LiveScreen(new ScreenLayout("card", new[] { E("Name", "text", "middle", e => (e.Text, e.Role) = ("The Siege Camp", "title")), E("Loud", "text", "middle", e => (e.Text, e.Role) = ("Tap", "label")) }), way);
+            live.Build(paper, KitFiles.Plain(), Tall);
+            live.Now = 1000;
+            live.Close(letsThrough: true);
+            Assert.IsFalse(paper.HasVanished, "it still fades");
+            var after = 0;
+            for (var i = 0; i < 100; i++)
+            {
+                if (live.Over()) break; // KitScreen destroys it in this picture
+                live.Now += picture;
+                var isSeen = paper.Poses.Values.Any(p => p.Alpha > 0);
+                Assert.AreEqual(!isSeen, paper.HasVanished, $"picture {i}");
+                if (isSeen) continue;
+                if (after++ == 0) live.Change("Name", e => e.Text = "Another"); // the next picture says it anew
+            }
+            Assert.GreaterOrEqual(after, 1);
+            Assert.IsTrue(live.Over());
+            live.Now += picture;
+            Assert.IsTrue(paper.HasVanished, "in the picture in which it is destroyed");
+
+            var turned = new Paper();
+            live.Build(turned, KitFiles.Plain(), Small);
+            Assert.IsTrue(turned.HasVanished);
+        }
+
+        /// <summary>A finger goes along to the same page that is opened anew, once, with the time it presses already. To another page, or one that leaves, it does not go: it has pressed nothing (T-278).</summary>
+        [TestCase("same", true)]
+        [TestCase("another", false)]
+        [TestCase("leaves", false)]
+        public void AFingerGoesAlong(string what, bool counts)
+        {
+            LiveScreen Page(string name, Paper paper, List<string> heard)
+            {
+                var live = new LiveScreen(new ScreenLayout(name, new[] { E("Yes", "main-button", "middle", e => e.Text = "Yes") }), Way.Fade);
+                live.Tapped += id => heard.Add(name + "/" + id);
+                live.Build(paper, KitFiles.Plain(), Tall);
+                live.Now = 1000;
+                return live;
+            }
+            var heard = new List<string>();
+            var (a, b) = (new Paper(), new Paper());
+            var (old, next) = (Page("Buy", a, heard), Page(what == "another" ? "Sell" : "Buy", b, heard));
+            a.Hands["Yes"].Down(500, 1200);
+            old.Now += 100;
+            if (what == "leaves") next.Close();
+            old.HandTo(next);
+            next.Now += 1;
+            Assert.AreEqual(counts, b.Poses["Yes"].Scale < 1, "it is pressed there, as far down as here");
+            if (counts) Assert.AreEqual(.96f, b.Poses["Yes"].Scale, .001f);
+            Assert.AreEqual((false, counts), (a.Hands["Yes"].IsDown, b.Hands["Yes"].IsDown), "one of them has it, or a swipe would count twice");
+            foreach (var hand in new[] { a.Hands["Yes"], b.Hands["Yes"] }) hand.Up(true);
+            CollectionAssert.AreEqual(counts ? new[] { "Buy/Yes" } : Array.Empty<string>(), heard);
         }
 
         [Test]
@@ -429,6 +494,7 @@ namespace Game.UiKit.Tests
             {
                 Assert.AreEqual(inList, Order.Contains("(list)") && inList, "no list for " + part);
                 Order.Add(part);
+                HasVanished = false;
                 foreach (var p in pieces) Now[p.Id] = p;
             }
 
@@ -449,7 +515,12 @@ namespace Game.UiKit.Tests
                 Hands.Add(part, hand);
                 Taps.Add(part, place);
             }
-            public void Pose(string part, Pose pose) => Poses[part] = pose;
+            public void Pose(string part, Pose pose) => (Poses[part], HasVanished) = (pose, false);
+
+            /// <summary>As uGUI has it: whatever is posed or put up after it is seen again.</summary>
+            public bool HasVanished { get; private set; }
+            public void Vanish() => HasVanished = true;
+            public void Hold(string part, IKitSurface before) { }
             public void LetThrough()
             {
                 Hands.Clear();

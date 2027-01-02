@@ -55,6 +55,40 @@ namespace Game.Effects.Tests
 
 #if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
+        /// The white of a cut is there only in its fire: alone it was a pale blade that hung over the shoulder of the giant. And the pieces of a picture meet on one and the same line, or the
+        /// field shows through as a row of dashes (T-264, the blind judges).
+        /// </summary>
+        [TestCase(InputAction.Skill, MotionAction.Skill)]
+        [TestCase(InputAction.Arts, MotionAction.Arts)]
+        [TestCase(InputAction.TrueArts, MotionAction.TrueArts)]
+        public void NoBladeWithoutFireAndNoSeam(InputAction tap, MotionAction action)
+        {
+            var stage = new PaintedStage(new[] { Element.Fire });
+            stage.Painted.Giant = PaintedStage.GiantOfTheFilm;
+            var (blades, seams, doubled, widest) = (0, 0, 0, 0f);
+            stage.Perform(tap, action, play =>
+            {
+                var painted = stage.Quads.Where(q => q.Painted.Page > 0).Select(q => q.Painted).ToArray();
+                if (stage.Quads.Any(q => q.Painted.Page == 0 && q.Cell == EffectCell.Leaf))
+                {
+                    blades++;
+                    Assert.Greater(painted.Length == 0 ? 0 : painted.Max(p => (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4), .1f, $"a blade without fire at {play.Seconds:0.00}");
+                }
+                foreach (var lines in new[] { painted.SelectMany(p => new[] { p.A.X, p.B.X, p.C.X, p.D.X }), painted.SelectMany(p => new[] { p.A.Y, p.B.Y, p.C.Y, p.D.Y }) })
+                {
+                    var many = lines.GroupBy(x => x).Where(g => g.Count() > 4).Select(g => g.Key).OrderBy(x => x).ToArray();
+                    seams += many.Length;
+                    for (var i = 1; i < many.Length; i++) if (many[i] - many[i - 1] < .01f) { doubled++; widest = Math.Max(widest, many[i] - many[i - 1]); }
+                }
+            });
+            TestContext.Out.WriteLine($"{blades} pictures with a blade, {seams} lines on which pieces meet, {doubled} double, {widest}");
+            Assert.Greater(blades, 5);
+            Assert.Greater(seams, 100);
+            // What is left is of two pictures that lie near each other by chance. Before, it was every third line and more.
+            Assert.Less(doubled, seams / 20, "two lines where one should be");
+        }
+
+        /// <summary>
         /// Each painted picture is laid in pieces, one for each place of the last gate. Where two of them meet they are equally strong, and none is left out where the picture goes on: else one
         /// sees squares, as when each place had its own answer from the limits (ruling R107).
         /// </summary>

@@ -196,7 +196,7 @@ namespace Game.SummonScreens
             float To(float from, float time) => ease.At(Math.Max(0, t - from) / time);
             var tint = Reveal.TintOf(card.Tier);
             var rings = beat == Beat.Rings;
-            var lands = beat == Beat.Run || beat == Beat.Arrive;
+            var lands = beat == Beat.Run || beat == Beat.Meet || beat == Beat.Arrive;
             var stands = lands || beat == Beat.Art;
             var waits = beat == Beat.Wait;
 
@@ -250,7 +250,7 @@ namespace Game.SummonScreens
             });
 
             // He steps out of the light, small at first, down to the stone before it, is pressed together for a moment, and jumps for joy.
-            var fall = beat == Beat.Run ? 130 : 330;
+            var fall = beat == Beat.Run || beat == Beat.Meet ? 130 : 330;
             var down = stands ? beat == Beat.Art ? 1 : ease.At(Math.Min(1, t / fall)) : 0;
             var after = beat == Beat.Art ? 0 : t - fall;
             var press = lands && after >= 0 && after < 140 ? .22f * (float)Math.Sin(after / 140 * Math.PI) : 0;
@@ -274,8 +274,8 @@ namespace Game.SummonScreens
             yield return Make.Text("Tier", "bottom", 140, 1794, 800, 60, stands ? Say.Tier(Desk, card.Tier) : null, "body", "center");
             var line = beat == Beat.Art && t > 700 && words.HasText(TextIds.Line + card.Id) ? words.Text(TextIds.Line + card.Id) : null;
             yield return Make.Text("Line", "bottom", 40, 1860, 1000, 70, line, "quiet", "center");
-            yield return Make.Part("New", "art", "bottom", stands && card.IsNew ? 440 : Away, 1625, 200, 64, e => (e.Art, e.Tint) = ("pill", "heal"));
-            yield return Make.Text("New/Word", "bottom", 440, 1625, 200, 64, stands && card.IsNew ? words.Text(TextIds.New) : null, "label", "center");
+            yield return Make.Part("New", "art", "bottom", stands && card.IsNew ? 400 : Away, 1622, 280, 84, e => (e.Art, e.Tint) = ("pill", "heal"));
+            yield return Make.Text("New/Word", "bottom", 400, 1622, 280, 84, stands && card.IsNew ? words.Text(TextIds.New) : null, "section", "center");
 
             yield return Make.Text("Count", "top", 40, 200, 300, 70, _cards.Length > 1 && stands ? words.Text(TextIds.CountOf, ("count", _reveal.Card + 1), ("all", _cards.Length)) : null, "section");
             yield return Make.Part("Open", "main-button", "bottom", waits ? 300 : Away, 1890, 480, 132, e => e.Text = words.Text(TextIds.Open));
@@ -294,17 +294,17 @@ namespace Game.SummonScreens
                 foreach (var e in One(i)) yield return e;
             var mail = _cards.Count(c => c.As == ReceivedAs.UnitInMail || c.As == ReceivedAs.ItemInMail);
             var tokens = _cards.Count(c => c.As == ReceivedAs.UnitAsTokens);
-            yield return Make.Text("Left", "bottom", 40, 1700, 1000, 50, string.Join("  ", new[]
+            yield return Make.Text("Left", "bottom", 40, 1850, 1000, 50, string.Join("  ", new[]
             {
                 mail > 0 ? words.Text(TextIds.InMail, ("count", mail)) : null,
                 tokens > 0 ? words.Text(TextIds.AsTokens, ("count", tokens)) : null,
             }.Where(s => s != null)), "small", "center");
             // Who is sure with every pull needs no way to the sure one.
             if (_guarantee is { SureAt: > 1 } g)
-                yield return Make.Part("Guarantee", "progress-bar", "bottom", 90, 1770, 900, 84, e =>
+                yield return Make.Part("Guarantee", "progress-bar", "bottom", 90, 1920, 900, 84, e =>
                     (e.Text, e.Text2, e.Value, e.Tint) = (words.Text(TextIds.Counter, ("count", g.SureAt)), g.Now + "/" + g.SureAt, Math.Min(1, (float)g.Now / g.SureAt), "gold"));
-            if (_again != null) yield return Make.Part("Again", "second-button", "bottom", 64, 1893, 330, 124, e => e.Text = words.Text(TextIds.Again));
-            yield return Make.Part("Close", "main-button", "bottom", 536, 1893, 480, 132, e => e.Text = words.Text(TextIds.Done));
+            if (_again != null) yield return Make.Part("Again", "second-button", "bottom", 64, 2050, 330, 124, e => e.Text = words.Text(TextIds.Again));
+            yield return Make.Part("Close", "main-button", "bottom", 536, 2046, 480, 132, e => e.Text = words.Text(TextIds.Done));
         }
 
         /// <summary>The last one has landed: from now on the buttons do what they say. Before that a tap only shows all.</summary>
@@ -325,7 +325,10 @@ namespace Game.SummonScreens
             Change(BestRing());
         }
 
-        private static (float X, float Y) PlaceOf(int place, int all) => (90 + 320 * (all == 1 ? 1 : place % 3) + 25, 300 + 345 * (place / 3));
+        /// <summary>One of the many. Four rows of three fill the glass from the headline to the buttons, also with "New" on the edge of each.</summary>
+        private const float CardSize = 250;
+
+        private static (float X, float Y) PlaceOf(int place, int all) => (75 + 340 * (all == 1 ? 1 : place % 3), 330 + 388 * (place / 3));
 
         /// <summary>One of all in its place, the best one first.</summary>
         private IEnumerable<Element> One(int i)
@@ -334,22 +337,22 @@ namespace Game.SummonScreens
             var (x, y) = PlaceOf(i, _cards.Length);
             var since = _came - ComesAt(i);
             var isHere = since >= 0;
-            var size = 210 * (since >= Lands ? 1 : 1 + TooLarge * (1 - Math.Max(0, since) / Lands));
+            var size = CardSize * (since >= Lands ? 1 : 1 + TooLarge * (1 - Math.Max(0, since) / Lands));
             if (_cards.Length == 1)
             {
-                foreach (var e in Alone(card, isHere, size / 210)) yield return e;
+                foreach (var e in Alone(card, isHere, size / CardSize)) yield return e;
                 yield break;
             }
             var element = Things.IsUnit(card.Id) ? Things.ElementOf(Desk.Config, card.Id) : "neutral";
-            yield return Make.Part("Card/" + (i + 1), element == "neutral" ? "item-card" : "unit-card", "field", isHere ? x + (210 - size) / 2 : Away, y + (210 - size) / 2, size, size, e =>
+            yield return Make.Part("Card/" + (i + 1), element == "neutral" ? "item-card" : "unit-card", "field", isHere ? x + (CardSize - size) / 2 : Away, y + (CardSize - size) / 2, size, size, e =>
             {
-                e.Tint = Reveal.TintOf(card.Tier);
+                (e.Means, e.Tint) = (card.Id, Reveal.TintOf(card.Tier));
                 if (element == "neutral") (e.Icon, e.Art) = (Things.Icon(card.Id), Things.OwnPicture(card.Id));
                 else (e.Icon, e.Art) = (element, Things.Face(card.Id));
-                if (card.IsNew) e.Flag = words.Text(TextIds.New);
+                if (card.IsNew) (e.Flag, e.FlagRole) = (words.Text(TextIds.New), "button"); // the quiet flag was not read among eleven
             });
-            yield return Make.Part("Stars/" + (i + 1), "star-row", "field", isHere ? x + 63 : Away, y + 171, 124, 28, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
-            yield return Make.Text("Name/" + (i + 1), "field", x - 51, y + 250, 312, 44, isHere ? Things.Name(words, card.Id) : null, "small", "center");
+            yield return Make.Part("Stars/" + (i + 1), "star-row", "field", isHere ? x + 63 : Away, y + 208, 124, 28, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
+            yield return Make.Text("Name/" + (i + 1), "field", x - 36, y + 275, 322, 44, isHere ? Things.Name(words, card.Id) : null, "small", "center");
         }
 
         /// <summary>One that came alone has all of the glass: whole, on the lit stone, with name and stars under it. As one small card of three it looked like something that had not loaded.</summary>
@@ -362,16 +365,19 @@ namespace Game.SummonScreens
             yield return Placed(Picture("Card/1", unit ? Things.Figure(card.Id) : ItemOf(card.Id), "field", 540, middle, isHere ? wide : 0, high));
             yield return Make.Part("Stars/1", "star-row", "field", isHere ? 540 - 150 : Away, Feet + 116, 300, 64, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
             yield return Make.Text("Name/1", "field", 40, Feet + 184, 1000, 84, isHere ? Things.Name(words, card.Id) : null, "title", "center");
-            yield return Make.Part("New/1", "name-plate", "field", isHere && card.IsNew ? 440 : Away, 300, 200, 64, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.New), "label", "heal"));
+            if (card.IsNew) yield return Make.Part("New/1", "name-plate", "field", isHere ? 400 : Away, 284, 280, 96, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.New), "section", "heal"));
         }
 
         /// <summary>A thin ring that runs out from behind the best one as it lands, once. No burst and nothing white over a large place (R85, R87).</summary>
         private Element BestRing()
         {
-            var (x, y) = _cards.Length == 1 ? (540 - 105, 870 - 105) : PlaceOf(0, _cards.Length);
+            var (x, y) = _cards.Length == 1 ? (540 - CardSize / 2, 870 - CardSize / 2) : PlaceOf(0, _cards.Length);
             var share = (_came - ComesAt(0) - Lands / 2) / BestShines;
-            var size = IsComing && share > 0 && share < 1 ? 230 + 210 * Desk.Look.Ease("arrive").At(share) : 0;
-            return Placed(Picture("Best/Ring", "light_ring", "field", x + 105, y + 105, size, size, Reveal.TintOf(_cards[_cards.Length - 1].Tier)));
+            var size = IsComing && share > 0 && share < 1 ? 270 + 210 * Desk.Look.Ease("arrive").At(share) : 0;
+            return Placed(Picture("Best/Ring", "light_ring", "field", x + CardSize / 2, y + CardSize / 2, size, size, Reveal.TintOf(_cards[_cards.Length - 1].Tier), e =>
+            {
+                if (_cards.Length > 1) e.Form = Placing.Drawn;
+            }));
         }
 
         /// <summary>The thing itself, and the sign of its kind only where it has no picture.</summary>

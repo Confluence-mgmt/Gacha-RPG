@@ -48,18 +48,131 @@ namespace Game.Units.Tests
             }
         }
 
+        /// <summary>
+        /// T-245, for every page with the strip: each of the four breathes as in a fight, one after the other; the light goes over the wall in small steps; less movement stands still; nothing is built anew, and in
+        /// most pictures not one byte is made. Kaeda, Maren, nobody, Rusk.
+        /// </summary>
+        public static void Breathes(Func<Glass, PaperMenu> open, string member, string where)
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = open(glass);
+                string Drawing(int place) => Piece(menu, member + place + "/Figure").Picture;
+                var (turns, feet, lights, step) = (new[] { 0, 1, 3 }.ToDictionary(i => i, _ => new System.Collections.Generic.List<float>()), Piece(menu, member + 0 + "/Figure").Box, new System.Collections.Generic.List<float>(), 0f);
+                var breath = new System.Collections.Generic.List<(string Drawing, float At)>();
+                var was = turns.Keys.ToDictionary(i => i, Drawing);
+                for (var t = 0f; t < 6000; t += PaperMenu.Picture)
+                {
+                    menu.Pass(PaperMenu.Picture);
+                    lights.Add(menu.Place("StripLight").X);
+                    if (lights.Count > 1) step = Math.Max(step, Math.Abs(lights[^1] - lights[^2]));
+                    foreach (var i in turns.Keys)
+                    {
+                        if (Drawing(i) == was[i]) continue;
+                        turns[i].Add(t);
+                        was[i] = Drawing(i);
+                        Assert.AreEqual("stand_u0" + (i + 1), Who(was[i]), "he stays who he is");
+                        if (i == 0) breath.Add((was[i].Substring(Who(was[i]).Length), t));
+                    }
+                }
+                Assert.AreEqual(feet, Piece(menu, member + 0 + "/Figure").Box, "nobody leaves his place");
+                foreach (var (i, at) in turns) Assert.That(at.Count, Is.InRange(10, 13), $"{where} {name}: out in two steps and in again, three times in 6 s, place {i}");
+                Assert.AreEqual(3, turns.Values.Select(at => at[0]).Distinct().Count(), where + ": one after the other");
+                Assert.Greater(lights.Max() - lights.Min(), 800, where + ": it goes over the whole wall, and with the figures at least 8 % of the glass is another within 2 s");
+                Assert.Less(step, 30, where + ": no step of the light that one sees");
+                Assert.Greater(menu.Place("StripLight").Width, 1300, where + ": and wider than a phone, or much less of the glass lives");
+                // In, half, wholly out and for the longest time, half, in: as in the fight.
+                var from = breath.FindIndex(b => b.Drawing == "");
+                CollectionAssert.AreEqual(new[] { "", "_1", "_2", "_1", "" }, breath.Skip(from).Take(5).Select(b => b.Drawing), where);
+                float Lasts(int at) => breath[from + at + 1].At - breath[from + at].At;
+                Assert.IsTrue(Lasts(1) < 300 && Lasts(3) < 300 && Lasts(2) > 600 && Lasts(0) > 600, where + ": half is only on the way");
+
+                // A phone that draws 30 in a second sees the same light go the same way, in steps that are nearly as small.
+                var at30 = menu.Place("StripLight").X;
+                for (var i = 0; i < 90; i++)
+                {
+                    menu.Pass(1000 / 30f);
+                    var now = menu.Place("StripLight").X;
+                    Assert.Less(Math.Abs(now - at30), 40, where + ": at 30 pictures a second");
+                    at30 = now;
+                }
+
+                // What it costs.
+                menu.Built();
+                var bytes = new long[150];
+                for (var i = 0; i < bytes.Length; i++)
+                {
+                    var before = GC.GetAllocatedBytesForCurrentThread();
+                    menu.Desk.Page!.Tick(PaperMenu.Picture);
+                    bytes[i] = GC.GetAllocatedBytesForCurrentThread() - before;
+                }
+                TestContext.Out.WriteLine($"{where} {name}: {bytes.Average():0} bytes a picture on average, at least {bytes.Min()}, nothing in {bytes.Count(b => b == 0)} of {bytes.Length}");
+                Assert.AreEqual(0, menu.Built(), where + ": parts that were built anew");
+                Assert.GreaterOrEqual(bytes.Count(b => b == 0), bytes.Length * 6 / 10, where);
+
+                // He switches it while the page stands there: all breathe in, the light goes to the middle, and then nothing moves.
+                try
+                {
+                    TeamLife.Still = () => true;
+                    menu.Pass(200);
+                    var light = menu.Place("StripLight");
+                    Assert.AreEqual(menu.Width / 2, light.MiddleX, 1, where);
+                    for (var t = 0; t < 4000; t += 100)
+                    {
+                        menu.Pass(100);
+                        Assert.AreEqual(light, menu.Place("StripLight"), where);
+                        foreach (var i in turns.Keys) Assert.AreEqual("stand_u0" + (i + 1), Drawing(i), where);
+                    }
+                }
+                finally { TeamLife.Still = null; }
+            }
+        }
+
+        /// <summary>The figure of a hero, whichever of his drawings it is.</summary>
+        public static string Who(string picture) => picture.EndsWith("_1", StringComparison.Ordinal) || picture.EndsWith("_2", StringComparison.Ordinal) ? picture.Substring(0, picture.Length - 2) : picture;
+
+        [Test]
+        public void NobodyStandsStill() => Breathes(glass => Open(glass), "Member/1/", "Units");
+
+        /// <summary>A breath is a pixel or three of his: all three drawings have the same feet and the same outline but for that. So nobody jumps.</summary>
+        [Test]
+        public void AllDrawingsAreTheSameHero()
+        {
+            static (int Left, int Right, int Top, int Foot)? Outline(string figure)
+            {
+                var file = File.ReadAllBytes(Path.Combine(PaperMenu.Repo, Folder, "Resources/Looks/Plain/Pictures", figure + ".png"));
+                if (!KitFiles.IsPicture(file)) return null;
+                var (wide, step, rows) = ReadableWords.Rows(file);
+                bool Is(int x, int y) => rows[y][x * step + 3] > 0;
+                var (across, down) = (Enumerable.Range(0, wide).Where(x => rows.Select((_, y) => y).Any(y => Is(x, y))).ToArray(), Enumerable.Range(0, rows.Length).Where(y => Enumerable.Range(0, wide).Any(x => Is(x, y))).ToArray());
+                return (across[0], across[^1], down[0], down[^1]);
+            }
+            foreach (var figure in HeroArt.Painted.Append("u06").Append("u99").Select(TeamStrip.Figure).Distinct())
+            {
+                foreach (var drawing in TeamStrip.Drawings.Skip(1))
+                {
+                    if (!(Outline(figure) is { } one) || !(Outline(figure + drawing) is { } other)) continue; // only the pointer is here
+                    TestContext.Out.WriteLine(figure + " " + one + " " + other);
+                    Assert.AreEqual(one.Foot, other.Foot, figure + ": his feet");
+                    Assert.That(other.Top - one.Top, Is.InRange(0, 8), figure + ": he sinks a little");
+                    Assert.IsTrue(Math.Abs(one.Left - other.Left) <= 12 && Math.Abs(one.Right - other.Right) <= 12, figure);
+                }
+            }
+        }
+
         /// <summary>For every page with the strip: Kaeda, Maren, nobody, Rusk.</summary>
         public static void Standing(PaperMenu menu, string member, string where)
         {
             var (wall, floor, edge) = (menu.Place("Strip"), menu.Place("StripFloor"), menu.Place("StripEdge"));
             foreach (var part in new[] { wall, floor, edge }) Assert.IsTrue(part.X <= 0 && part.Right >= menu.Width, "from side to side, " + where);
             Assert.AreEqual((wall.Y, wall.Bottom), (edge.Y, floor.Y), "in one piece, " + where);
-            Assert.IsTrue(wall.Height > 200 && wall.Height < 560, "its picture is not pulled out of shape, " + where + ": " + wall.Height);
+            // On a very tall phone it is cut to its place, never pulled (T-279).
+            Assert.IsTrue(wall.Height > 200 && (wall.Height < 560 || Piece(menu, "Strip").Cover), "its picture is not pulled out of shape, " + where + ": " + wall.Height);
             foreach (var (place, unit) in new[] { (0, "u01"), (1, "u02"), (3, "u04") })
             {
                 var (platform, figure, plate) = (Piece(menu, member + place + "/Platform"), Piece(menu, member + place + "/Figure"), Piece(menu, member + place).Box);
                 Assert.AreEqual("platform_" + Things.ElementOf(PaperMenu.Config, unit), platform.Picture, where);
-                Assert.AreEqual("stand_" + unit, figure.Picture, where);
+                Assert.AreEqual("stand_" + unit, Who(figure.Picture), where);
                 Assert.AreEqual(platform.Box.Y + Parts.PlatformFeet, figure.Box.Bottom, .01f, "the feet stand on the disc, " + where);
                 Assert.AreEqual((480f, 416f), (figure.Box.Width, figure.Box.Height), "whole pixels, " + where);
                 Assert.IsTrue(platform.Box.Y + Parts.PlatformFeet > floor.Y + 40 && plate.Bottom < floor.Bottom - 30, "on the floor of the strip, " + where);
@@ -234,22 +347,24 @@ namespace Game.Units.Tests
             }
         }
 
-        /// <summary>T-218: the pictures of the team would lie with 80 MB in the memory of a phone. All but the figures are packed, and together they stay small. The sizes come from the list, so this holds in every check.</summary>
+        /// <summary>T-218: the pictures of the team would lie with 80 MB in the memory of a phone. All but the figures are packed, and together they stay small. Since T-245 each figure has three drawings of .8 MB: whoever sees every hero there is has 29 MB of them, and one page with four 10. The sizes come from the list, so this holds in every check.</summary>
         [Test]
         public void TheyArePackedForPhones()
         {
             var rules = File.ReadAllText(Path.Combine(KitFiles.Assets, "Game/UiKit/Editor/LookPictures.cs"));
             var rule = new Regex(Regex.Match(rules, "IsMatch\\(assetPath, \"(/Units/Resources/[^\"]+)\"\\)\\) Pack\\(importer\\);").Groups[1].Value);
-            long all = 0;
+            var (all, figures) = (0L, 0L);
             foreach (var line in (JArray)JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, Folder, "pictures.json")))["pictures"]!)
             {
                 if (line["folder"] != null) continue; // the plates of the kit are for every page
                 var (name, wide, high) = ((string)line["name"]!, (long)line["size"]![0]!, (long)line["size"]![1]!);
                 var packed = rule.IsMatch("Assets/Game/Units/Resources/Looks/Plain/Pictures/" + name + ".png");
                 Assert.AreEqual(!name.StartsWith("stand_", StringComparison.Ordinal), packed, name + ": only the figures stay whole pixels");
-                all += packed ? (wide + 5) / 6 * ((high + 5) / 6) * 16 : wide * high * 4; // ASTC 6x6: 16 bytes for each block
+                if (!packed) figures += wide * high * 4;
+                else all += (wide + 5) / 6 * ((high + 5) / 6) * 16; // ASTC 6x6: 16 bytes for each block
             }
-            Assert.That(all, Is.GreaterThan(5_000_000).And.LessThan(18_000_000));
+            Assert.That(all, Is.GreaterThan(5_000_000).And.LessThan(8_000_000), "strip, platforms, console and the page for growing");
+            Assert.AreEqual(TeamStrip.Drawings.Length * 480 * 416 * 4 * HeroArt.Painted.Append("u06").Append("u99").Select(TeamStrip.Figure).Distinct().Count(), figures, "three drawings of each hero, and no more");
         }
 
         /// <summary>Whoever goes through his teams quickly asks for none of those that he passes: the server takes only so many questions, and refused most of them.</summary>
@@ -348,7 +463,7 @@ namespace Game.Units.Tests
             var pictures = Path.Combine(PaperMenu.Repo, Folder, "Resources/Looks/Plain/Pictures");
             var list = (JArray)JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, Folder, "pictures.json")))["pictures"]!;
             CollectionAssert.AreEquivalent(Directory.GetFiles(pictures, "*.png").Select(Path.GetFileNameWithoutExtension), list.Where(p => p["folder"] == null).Select(p => (string)p["name"]!));
-            foreach (var needed in Elements.SelectMany(e => new[] { "strip_sign_" + e, "platform_" + e }).Concat(Elements.Append("ascended").Append("empty").SelectMany(k => new[] { "strip_wall_" + k, "strip_floor_" + k, "strip_edge_" + k })).Concat(new[] { "platform_free", "platform_plate", "console", "columns_ground", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Select(TeamStrip.Figure)).Concat(new[] { "platform_plain", "grow_panel", "grow_fire", "grow_ribbon", "grow_glow" }))
+            foreach (var needed in Elements.SelectMany(e => new[] { "strip_sign_" + e, "platform_" + e }).Concat(Elements.Append("ascended").Append("empty").SelectMany(k => new[] { "strip_wall_" + k, "strip_floor_" + k, "strip_edge_" + k })).Concat(new[] { "platform_free", "platform_plate", "console", "columns_ground", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Append("u06").Append("u99").Select(TeamStrip.Figure).SelectMany(f => TeamStrip.Drawings.Select(d => f + d))).Concat(new[] { "platform_plain", "grow_panel", "grow_fire", "grow_ribbon", "grow_glow" }))
                 Assert.IsTrue(File.Exists(Path.Combine(pictures, needed + ".png")), needed);
             foreach (var line in list)
             {

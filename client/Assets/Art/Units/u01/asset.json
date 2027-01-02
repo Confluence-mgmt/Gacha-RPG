@@ -14,11 +14,99 @@
     "licence": "ours"
   },
   "showcases": {
-    "where": "Resources/Showcase/u01/showcase_arts_figure.png, its line in showcase.json. trueArts and superArts have no painting yet: the pictures that were made are refused (R95)",
-    "tool": "art-src/u01/showcase/app.py u01 arts figure art-src/units/u01/still/showcase_arts_cut/showcase_arts_cut.png .485 .19",
-    "sources": "art-src/units/u01/still/showcase_arts_cut, asset.json there: model, prompt, date, terms, cost. The picture the founder approved (R96)",
+    "where": "Resources/Showcase/u01/: showcase_arts_figure, showcase_true_figure, showcase_true_light, showcase_true_aura, showcase_super_figure, showcase_super_aura, their lines in showcase.json",
+    "tool": "art-src/u01/showcase/app.py u01 arts figure art-src/units/u01/still/showcase_arts_cut/showcase_arts_cut.png .485 .19, and art-src/u01/showcase/bought.py for the two others",
+    "sources": "art-src/units/u01/still/showcase_arts_cut, asset.json there: model, prompt, date, terms, cost. The picture the founder approved (R96). For trueArts art-src/units/u01/still/showcase_true_4/level-0-1/generated.png. For superArts art-src/units/u01/still/showcase_super_10/level-0-3/generated.png",
     "licence": "ours",
     "changed_by_a_person": "nothing",
-    "sha256": "6ce9539b66427275a146f576b7d308c4a4aa217f3eca9ae088a3f877c6472de3"
+    "sha256": {
+      "showcase_arts_figure": "6ce9539b66427275a146f576b7d308c4a4aa217f3eca9ae088a3f877c6472de3",
+      "showcase_true_figure": "6b8acaa5dc8705ac778f08c50755072eeeb18660e65351332685be29f89a7407",
+      "showcase_true_light": "9e5046cf3f8b1fbd4b43fa26ef0565da70db86abc09cdb98dbf5f34a32d7a17a",
+      "showcase_true_aura": "e4ff99f7d52769947236c99f704c707999ca5e381d4986a4caf919df2d1dfda9",
+      "showcase_super_figure": "8a28b798bf9d6afc9dbfce5994db97e571637d95aef148a84f983f4d0df94ccf",
+      "showcase_super_aura": "517004dbcfb876679c3005158a4ad5235a44de32a0cab13217f1a9c9d43f4abd"
+    },
+    "true": {
+      "where": "showcase_true_figure, showcase_true_light, showcase_true_aura",
+      "tool": "art-src/u01/showcase/bought.py true",
+      "source": "art-src/units/u01/still/showcase_true_4/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost (R121)",
+      "foot": 0.73,
+      "sword": [
+        [
+          0.448,
+          0.262
+        ],
+        [
+          0.367,
+          0.454
+        ],
+        [
+          0.528,
+          0.454
+        ],
+        [
+          0.415,
+          0.615
+        ],
+        [
+          0.488,
+          0.615
+        ]
+      ],
+      "measured": {
+        "of": {
+          "showcase_true_figure": "6b8acaa5dc8705ac778f08c50755072eeeb18660e65351332685be29f89a7407",
+          "showcase_true_light": "9e5046cf3f8b1fbd4b43fa26ef0565da70db86abc09cdb98dbf5f34a32d7a17a",
+          "showcase_true_aura": "e4ff99f7d52769947236c99f704c707999ca5e381d4986a4caf919df2d1dfda9"
+        },
+        "blue": 0,
+        "mauve": 370,
+        "missing": 0,
+        "faded": 35,
+        "left over": 0,
+        "light hardest": 27,
+        "light stepped": 0.162,
+        "aura hardest": 33,
+        "aura stepped": 0.312
+      }
+    },
+    "super": {
+      "where": "showcase_super_figure, showcase_super_aura",
+      "tool": "art-src/u01/showcase/bought.py super",
+      "source": "art-src/units/u01/still/showcase_super_10/level-0-3/generated.png, asset.json there: model, prompt, date, terms, cost (R121)",
+      "foot": 0.75,
+      "sword": [
+        [
+          0.208,
+          0.317
+        ],
+        [
+          0.306,
+          0.194
+        ],
+        [
+          0.383,
+          0.29
+        ],
+        [
+          0.774,
+          0.021
+        ]
+      ],
+      "measured": {
+        "of": {
+          "showcase_super_figure": "8a28b798bf9d6afc9dbfce5994db97e571637d95aef148a84f983f4d0df94ccf",
+          "showcase_super_aura": "517004dbcfb876679c3005158a4ad5235a44de32a0cab13217f1a9c9d43f4abd"
+        },
+        "blue": 0,
+        "mauve": 797,
+        "missing": 0,
+        "faded": 0,
+        "left over": 0,
+        "aura hardest": 30,
+        "aura stepped": 0.237
+      }
+    }
   }
 }

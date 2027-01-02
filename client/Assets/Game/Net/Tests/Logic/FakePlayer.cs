@@ -29,7 +29,7 @@ namespace Game.Net.Tests
             {
                 Letter(9, "Admin.Gift", ("gold", 10_000)),
                 Letter(8, "Shops.Leftovers", ("event_shell", 40)),
-                Letter(7, "Summon.Pull", ("u06", 1)),
+                Letter(7, "Summon.Pull", ("u08", 1)),
             };
             server.Daily = Daily;
             server
@@ -46,7 +46,7 @@ namespace Game.Net.Tests
                 .Read<GetGrowthRequest, GrowthInfo>("IGrowthService/GetGrowth", r => Growth(Units.Single(u => u.Id == r.UnitId)))
                 .Read("IDailyService/GetDaily", Daily)
                 .Change<ClaimMissionRequest, DailyReply>("IDailyService/ClaimMission", r => Claim(Missions.Where(m => m.Id == r.Mission && m.State == MissionProgress.Ready).Take(1).ToArray()))
-                .Change<ClaimAllMissionsRequest, DailyReply>("IDailyService/ClaimAllMissions", _ => Claim(Missions.Where(m => m.State == MissionProgress.Ready).ToArray()))
+                .Change<ClaimAllMissionsRequest, DailyReply>("IDailyService/ClaimAllMissions", r => Claim(Missions.Where(m => m.State == MissionProgress.Ready && (r.Missions == null || r.Missions.Contains(m.Id))).ToArray()))
                 .Change<BuyEnergyRequest, DailyReply>("IDailyService/BuyEnergy", BuyEnergy);
         }
 

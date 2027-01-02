@@ -1,0 +1,45 @@
+{
+  "schema": "asset.v1",
+  "unit": "sounds",
+  "kind": "sound",
+  "cue": "arts_light",
+  "file": {
+    "name": "generated.wav",
+    "sha256": "72c58e4f9e65c631cd44de17ef3dd6c2f78c1f1e064a5e7a854d49b4308a5587",
+    "bytes": 366630,
+    "channels": 2,
+    "rate": 44100,
+    "bits": 16,
+    "seconds": 2.0
+  },
+  "provider": "fal.ai",
+  "model": "fal-ai/stable-audio-3/small/sfx/text-to-audio",
+  "maker": "Stable Audio 3 Small SFX",
+  "sent": {
+    "prompt": "One single magical impact of holy light, fantasy game sound effect: hard bright crack at the very start, deep heavy boom with it, then a wide burning shimmer of white fire that crumbles into fine glowing dust. Dry, close, high quality.",
+    "output_format": "wav",
+    "enable_prompt_expansion": false,
+    "duration": 2
+  },
+  "bought_on": "2027-01-02T03:35:19Z",
+  "licence": [
+    {
+      "page": "https://stability.ai/terms-of-use",
+      "of": "Effective: July 31, 2025",
+      "says": "we assign to you all of our right, title, and interest (if any) in the Outputs"
+    },
+    {
+      "page": "https://stability.ai/community-license-agreement",
+      "of": "Last Updated: July 5, 2024",
+      "says": "You own any outputs generated from the Models or Derivative Works to the extent permitted by applicable law."
+    }
+  ],
+  "reservation": "e5a1560d4d044beb8e553d3c38d2cd2a",
+  "cost": {
+    "usd": 0.0206,
+    "state": "list_price"
+  },
+  "trial": "T-277",
+  "about": "Made by a model, for the trial of T-277. Not in the app",
+  "seed": 1226648288
+}

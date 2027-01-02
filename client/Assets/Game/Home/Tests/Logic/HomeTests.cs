@@ -174,6 +174,23 @@ namespace Game.Home.Tests
             Assert.AreEqual("Items", menu.Part("Title").Text);
         }
 
+        /// <summary>T-273: each kind of mission has its color, and says its name too: nobody has to tell colors apart.</summary>
+        [Test]
+        public void EachKindOfMissionHasItsColor()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            menu.Player.Missions.Add(FakePlayer.Mission("first_return", MissionRepeat.Once, 1, 2, ("gold", 500))); // the first steps have a page of their own
+            menu.Start();
+            menu.Desk.Go("Missions");
+            menu.Pass(1000);
+            var rows = new[] { "stage_won_daily", "login_weekly", "first_return" }.Select(id => menu.Part("Mission/" + id)).ToArray();
+            CollectionAssert.AreEqual(new[] { "Daily", "Weekly", "Once" }, rows.Select(r => r.Flag));
+            CollectionAssert.AllItemsAreUnique(rows.Select(r => r.Tint));
+            CollectionAssert.AllItemsAreUnique(rows.Select(r => r.FlagTint));
+            float Size(string id) { var p = menu.Pieces.Single(w => w.Id == id); return menu.Look.Role(p).Size; }
+            Assert.Greater(Size("Mission/stage_won_daily/Line"), Size("Mission/stage_won_daily/Name"), "what it brings is larger than what to do");
+        }
+
         [Test]
         public void GiftsAndMissions()
         {
@@ -218,7 +235,7 @@ namespace Game.Home.Tests
             menu.Pass(500);
             Assert.AreEqual("Nothing waits for you right now.", menu.Part("None").Text);
             Assert.IsFalse(menu.Tap("All"), "nothing to claim");
-            Assert.IsTrue(menu.Desk.Player.Units.Any(u => u.Unit == "u06"));
+            Assert.IsTrue(menu.Desk.Player.Units.Any(u => u.Unit == "u08"));
             menu.Tap("Close");
             menu.Pass(300);
             Assert.IsNull(menu.Part("Gifts").Mark);
@@ -226,12 +243,9 @@ namespace Game.Home.Tests
             // Missions: first what can be claimed, then the others with a way there.
             menu.Tap("Missions");
             menu.Pass(600);
-            CollectionAssert.AreEqual(new[] { "Mission/stage_won_daily", "Mission/login_weekly", "Mission/summoned_daily", "Mission/story_first" }, menu.Ids.Where(i => i.StartsWith("Mission/", StringComparison.Ordinal)));
+            CollectionAssert.AreEqual(new[] { "Mission/stage_won_daily", "Mission/login_weekly", "Mission/summoned_daily" }, menu.Ids.Where(i => i.StartsWith("Mission/", StringComparison.Ordinal)));
             Assert.AreEqual("Win stages: 3", menu.Part("Mission/stage_won_daily").Text);
             Assert.AreEqual("Gold x5,000", menu.Part("Mission/stage_won_daily").Text2);
-            Assert.AreEqual("1/10", menu.Part("Done/story_first").Text);
-            Assert.AreEqual("A task for you", menu.Part("Mission/story_first").Text, "one that nobody has words for");
-            Assert.IsFalse(menu.Has("Go/story_first"), "nobody knows where");
             menu.Tap("Claim/stage_won_daily");
             menu.Pass(1700);
             Assert.AreEqual("199,250", menu.Part("Top/Gold").Text);
@@ -254,6 +268,53 @@ namespace Game.Home.Tests
             Assert.AreEqual("Missions", menu.Part("Title").Text);
         }
 
+        /// <summary>The box was asked when there was more, less or as much in the mail as now: the strip and the mark on Home say what is there, and not what was (T-279).</summary>
+        [Test]
+        public void GiftsAreCountedAsTheyAreNow([Values(0, 1, 3, 75)] int then, [Values(0, 1, 3, 20)] int now)
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            Fills(menu, then);
+            menu.Start();
+            Assert.AreEqual(then, menu.Desk.Player.Box.MailWaiting);
+            Fills(menu, now);
+            menu.Tap("Gifts");
+            menu.Pass(400);
+            Assert.AreEqual((now + " waiting", "Pages: 1"), (menu.Part("Count").Text, menu.Part("Pages").Text));
+            menu.Tap("Close");
+            menu.Pass(400);
+            Assert.AreEqual(now == 0 ? null : now.ToString(), menu.Part("Gifts").Mark);
+        }
+
+        /// <summary>The server tells only that there are more. So no number is said that may be wrong: first how many there are at least, and on the last page all of them (review of cc6323ae).</summary>
+        [Test]
+        public void ManyGiftsAreCountedAsFarAsTheyAreKnown([Values(0, 73, 75, 77)] int then)
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            Fills(menu, then);
+            menu.Start();
+            Fills(menu, 75);
+            menu.Tap("Gifts");
+            foreach (var (count, pages) in new[] { ("20+ waiting", "Pages: 2+"), ("40+ waiting", "Pages: 3+"), ("60+ waiting", "Pages: 4+"), ("75 waiting", "Pages: 4") })
+            {
+                menu.Pass(400);
+                Assert.AreEqual((count, pages), (menu.Part("Count").Text, menu.Part("Pages").Text));
+                if (menu.Has("Older")) menu.Tap("Older");
+            }
+            Assert.AreEqual(75, menu.Desk.Player.Box.MailWaiting);
+            menu.Tap("Claim/" + menu.Ids.First(i => i.StartsWith("Gift/", StringComparison.Ordinal)).Substring(5));
+            menu.Pass(1700);
+            Assert.AreEqual("74 waiting", menu.Part("Count").Text);
+            menu.Tap("Newer");
+            menu.Pass(400);
+            Assert.AreEqual("60+ waiting", menu.Part("Count").Text);
+        }
+
+        private static void Fills(PaperMenu menu, int count)
+        {
+            menu.Player.Mail.Clear();
+            for (var i = 0; i < count; i++) menu.Player.Mail.Add(menu.Player.Letter(100 + i, "Admin.Gift", ("gold", 1)));
+        }
+
         [Test]
         public void ItemsAreReadAndUsed()
         {
@@ -265,6 +326,8 @@ namespace Game.Home.Tests
             Assert.AreEqual("Fury Seed", menu.Part("Name/boost_atk").Text);
             Assert.AreEqual("Held: 12", menu.Part("Item/boost_atk").Text3);
             Assert.IsFalse(menu.Has("Item/gold"));
+            Assert.AreEqual("Evolve", menu.Part("Kinds/waking").Text);
+            Assert.AreEqual("second-button", menu.Part("Use/refill").Part, "blue like its neighbours: it costs crystals, so it does not call");
             var there = new HashSet<string>(menu.Ids);
             foreach (var tab in new[] { "waking", "smith", "special" })
             {
@@ -299,6 +362,69 @@ namespace Game.Home.Tests
             menu.Pass(500);
             Assert.AreEqual("The price has changed. You see the new one now.", ((MessagePopUp)menu.Desk.PopUp!).Says);
             StringAssert.Contains("80 Crystals", menu.Part("About/refill").Text);
+        }
+
+        /// <summary>A thing says what it is for, and its button leads there (T-271: nobody knew what Training Notes are for). One without a use says so and has no button.</summary>
+        [Test]
+        public void AThingLeadsToItsUse()
+        {
+            var places = new[] { "Units_enhance", "Units_break", "Units_evolve", "Equip_enhance", "Equip_break", "Shop" };
+            var made = new List<string>();
+            MenuPlace Place(string id) => new MenuPlace(id, () =>
+            {
+                made.Add(id);
+                return new MissionsPage();
+            })
+            { Needs = id == "Equip_enhance" ? Unlock.EquipmentUpgrade : (Unlock?)null };
+            using var menu = new PaperMenu(HomePlaces.All().Concat(places.Select(Place)).ToArray());
+            var coins = PaperMenu.Config.Tables.GameEventTable.All.Where(e => e.Currency != null).ToDictionary(e => e.Currency!, e => e.Shop);
+            var counted = PaperMenu.Config.Tables.MaterialTable.All.Select(m => m.Id).Concat(PaperMenu.Config.Tables.CurrencyTable.All.Select(c => c.Id)).Except(new[] { "gold", "crystals" }).ToArray();
+            foreach (var id in counted) menu.Player.Wallet[id] = 3;
+            menu.Player.Progress.Unlocks.Single(u => u.What == Unlock.EquipmentUpgrade).Open = false;
+            menu.Start();
+            menu.Tap("Items");
+            menu.Pass(600);
+            var seen = 0;
+            foreach (var tab in new[] { "growth", "waking", "smith", "special" })
+            {
+                menu.Tap("Kinds/" + tab);
+                menu.Pass(400);
+                foreach (var id in menu.Ids.Where(i => i.StartsWith("Item/", StringComparison.Ordinal) && i != "Item/refill").Select(i => i.Substring(5)).ToArray())
+                {
+                    seen++;
+                    var about = menu.Part("About/" + id).Text!;
+                    var hasNone = about.Contains("no use yet", StringComparison.Ordinal);
+                    Assert.AreNotEqual(PaperMenu.Words.Text(TextIds.About), about, id + " says what it is for");
+                    Assert.AreEqual(!hasNone, menu.Has("Use/" + id), id + ": " + about);
+                    if (hasNone) continue;
+                    var (place, shop) = ItemsPage.UseOf(PaperMenu.Config, id)!.Value;
+                    if (coins.TryGetValue(id, out var its)) Assert.AreEqual(("Shop", its), (place, shop), id + " is paid in the shop of its event");
+                    if (shop != null) Assert.IsTrue(PaperMenu.Config.Tables.ShopRowTable.All.Single(s => s.Id == shop).Lines.Any(l => l.Price.Any(p => p.Id == id)), shop + " takes " + id);
+                    Assert.AreEqual(place == "Equip_enhance" ? "off" : null, menu.Part("Use/" + id).Tint);
+                }
+            }
+            Assert.AreEqual(counted.Length, seen, "every thing that is counted, the eight coins of events too");
+            Assert.AreEqual(8, coins.Count);
+            menu.Tap("Kinds/smith");
+            menu.Pass(400);
+            menu.Tap("Use/enhance_small");
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp, "not open yet, and it says why");
+            Assert.IsEmpty(made);
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Kinds/growth");
+            menu.Pass(400);
+            StringAssert.Contains("level", menu.Part("About/xp_small").Text);
+            menu.Tap("Use/xp_small");
+            CollectionAssert.AreEqual(new[] { "Units_enhance" }, made);
+            menu.Pass(1000);
+            menu.Desk.Back();
+            menu.Pass(1000);
+            menu.Tap("Kinds/special");
+            menu.Pass(400);
+            menu.Tap("Use/choir_sheet");
+            menu.Pass(1000);
+            Assert.AreEqual(("Shop", "sh_choir"), (menu.Desk.Way.Place, (string)menu.Desk.Page!.With!), "that shop stands first there");
         }
 
         [Test]
@@ -479,7 +605,7 @@ namespace Game.Home.Tests
             menu.Start();
             menu.Tap("Gifts");
             menu.Pass(300);
-            Assert.AreEqual(("Page 1", "Pages: 2"), (menu.Part("Page").Text, menu.Part("Pages").Text));
+            Assert.AreEqual(("Page 1", "Pages: 2+"), (menu.Part("Page").Text, menu.Part("Pages").Text));
             Assert.IsTrue(menu.Has("Gift/44") && menu.Has("Gift/25") && !menu.Has("Gift/24"));
             menu.Tap("Older");
             menu.Pass(300);

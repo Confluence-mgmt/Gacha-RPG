@@ -30,6 +30,9 @@ namespace Game.RoomScreens
 
         public override string? Title => Desk.Words.Text(TextIds.Join);
 
+        /// <summary>Nobody waits: what else one does with others, and before that is open, what else there is. On a lower glass it would lie below the end, where nobody sees it.</summary>
+        public override string? LeadsTo => !_loaded || Rows > 0 || Desk.GlassHigh < Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow ? null : MenuFrame.LeadPlace(Desk, "Raid") != null ? "Raid" : "Missions";
+
         private int Rows => _rooms.Length + _friends.Length;
 
         public override IEnumerable<Element> Parts()
@@ -45,7 +48,7 @@ namespace Game.RoomScreens
                 else if (RoomPlaces.CodeIn(_code) == null) e.Tint = "off";
             });
             if (_loaded && Rows == 0)
-                yield return Make.Part("None", "empty-state", "top", 57, 850, 966, 500, e => (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.NoOpen), words.Text(TextIds.NoOpenAbout)));
+                yield return Make.Part("None", "empty-state", "list", 57, 850, 966, 500, e => (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.NoOpen), words.Text(TextIds.NoOpenAbout)));
             foreach (var e in _list.Parts(Rows, Row, Pushed)) yield return e;
         }
 
@@ -57,13 +60,13 @@ namespace Game.RoomScreens
             if (index < _rooms.Length)
             {
                 var room = _rooms[index];
-                (e.Icon, e.Text, e.Text2) = ("guild", Stages.Name(Desk, room.Stage), words.Text(TextIds.GuildRoom, ("players", room.Players), ("most", room.MostPlayers)));
+                (e.Means, e.Icon, e.Text, e.Text2) = (room.Code, "guild", Stages.Name(Desk, room.Stage), words.Text(TextIds.GuildRoom, ("players", room.Players), ("most", room.MostPlayers)));
             }
             else if (index - _rooms.Length < _friends.Length)
             {
                 var friend = _friends[index - _rooms.Length];
                 var line = _open.TryGetValue(friend.Id, out var open) ? words.Text(TextIds.FriendRoom, ("stage", Stages.Name(Desk, open.Stage))) : words.Text(TextIds.FriendOnline, ("rank", friend.Rank));
-                (e.Icon, e.Text, e.Text2) = ("friend", PlayerNames.Short(words, friend.Name, friend.Tag), PlayerNames.Line(words, line, friend.Name, friend.Tag));
+                (e.Means, e.Icon, e.Text, e.Text2) = (friend.Id.ToString(), "friend", PlayerNames.Short(words, friend.Name, friend.Tag), PlayerNames.Line(words, line, friend.Name, friend.Tag));
                 if (open != null) e.Text3 = words.Text(TextIds.Seats, ("players", open.Players), ("most", open.MostPlayers));
             }
             return e;

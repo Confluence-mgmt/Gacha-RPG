@@ -6,6 +6,7 @@ using Game.Menu;
 using Game.Menu.Tests;
 using Game.Net.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.Units.Tests
@@ -35,15 +36,58 @@ namespace Game.Units.Tests
         [TearDown]
         public void NoKeys() => Typing.Start = _ => null;
 
-        /// <summary>T-215: each card shows the hero whose level it says.</summary>
+        /// <summary>T-215: each card shows the hero whose level it says. T-245: his head alone, so that the face fills the cell; who is not painted keeps his own shadow.</summary>
         [Test]
         public void EveryHeroIsItself()
         {
             using var menu = Open("Units_list", p => p.Units.Add(FakePlayer.Unit(111, "u05", 2, 41)));
             var of = menu.Player.Units.ToDictionary(u => "Lv " + u.Level, u => u.Unit);
             Assert.Greater(Shown(menu), 3);
-            for (var i = 0; i < Shown(menu); i++) Assert.AreEqual("face_" + of[menu.Part("Card/" + i).Text!], menu.Part("Card/" + i).Art);
+            for (var i = 0; i < Shown(menu); i++)
+            {
+                var unit = of[menu.Part("Card/" + i).Text!];
+                Assert.AreEqual((HeroArt.Painted.Contains(unit) ? "head_" : "face_") + unit, menu.Part("Card/" + i).Art);
+            }
             Assert.Greater(of.Values.Distinct().Count(), 3);
+        }
+
+        /// <summary>
+        /// R120, T-245: nothing with a ground lies on a face. Art/Heroes/Paint~/frame.py cuts every head so that the chin comes to the same height, whoever it is: its own numbers are read here. The foot begins
+        /// under the chin, and every sign keeps to its corner.
+        /// </summary>
+        [Test]
+        public void NoPlateLiesOnAChin()
+        {
+            var frame = System.IO.File.ReadAllText(System.IO.Path.Combine(KitFiles.Assets, "Art/Heroes/Paint~/frame.py"));
+            float[] Numbers(string pattern) => System.Text.RegularExpressions.Regex.Match(frame, pattern).Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1).Select(g => float.Parse(g.Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            var (line, cut) = (Numbers(@"S, LINE, HEAD = 1280, (\.\d+), (\.\d+)"), Numbers(@"q = cut\(mid, \.25, (\.\d+), (\.\d+)\)"));
+            var chin = (line[0] + line[1] - cut[0]) / (cut[1] - cut[0]);
+            Assert.That(chin, Is.InRange(.7f, .9f));
+            foreach (var unit in HeroArt.Painted)
+            {
+                using var menu = Open("Units_list", p =>
+                {
+                    p.Units.Clear();
+                    var one = FakePlayer.Unit(101, unit, 4, 88);
+                    one.Locked = true;
+                    p.Units.Add(one);
+                });
+                var card = menu.Part("Card/0").Copy();
+                card.State = State.New;
+                var box = new Box(0, 0, 168, 168);
+                var pieces = Parts.Build(card, box, menu.Desk.Look).ToDictionary(p => p.Id.Substring("Card/0".Length), p => p.Box);
+                var (face, band) = (pieces["/Face"], pieces["/Band"]);
+                Assert.AreEqual(face.Width, face.Height);
+                Assert.Less(face.Y + chin * face.Height, band.Y, unit + ": his chin");
+                Assert.Less(face.Y + chin * face.Height, pieces["/Level"].Y + 2, unit);
+                Assert.IsTrue(band.Height <= 40 && band.Bottom <= box.Bottom, "a foot and no wall");
+                // The eyes and the mouth lie in the middle: the lock and the signs stay in the corners, clear of each other.
+                foreach (var (id, left) in new[] { ("/Locked", false), ("/New", true), ("/Orb 1", true), ("/Element", true) })
+                    Assert.IsTrue(left ? pieces[id].Right <= 56 : pieces[id].X >= 112, id + " stays in its corner: " + pieces[id]);
+                Assert.Less(pieces["/Locked"].Bottom, face.Y + .45f * face.Height, "over his eyes");
+                Assert.LessOrEqual(pieces["/New"].Bottom, pieces["/Element"].Y, "New beside the element");
+                Assert.GreaterOrEqual(pieces["/New"].Y, pieces["/Orb 1"].Bottom);
+            }
         }
 
         /// <summary>T-079, done when 3: five a row, filters, search, favourites.</summary>
@@ -198,7 +242,7 @@ namespace Game.Units.Tests
         {
             using var menu = Open("Units_list", p =>
             {
-                var kinds = new[] { "u01", "u02", "u04", "u05", "u06" };
+                var kinds = new[] { "u01", "u02", "u04", "u05", "u08" };
                 for (var i = 0; i < 996; i++) p.Units.Add(FakePlayer.Unit(1000 + i, kinds[i % 5], i % 3, 1 + i % 40));
             });
             Assert.AreEqual("1000/1000", menu.Part("Title").Text2);

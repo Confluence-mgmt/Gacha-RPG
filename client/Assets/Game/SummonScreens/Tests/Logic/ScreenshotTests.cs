@@ -121,7 +121,7 @@ namespace Game.SummonScreens.Tests
                 menu.Pass(300);
                 foreach (var one in new[]
                 {
-                    FakeSummon.One("u02", SummonTier.Star4), FakeSummon.One("u04", SummonTier.Star3), FakeSummon.One("u06", SummonTier.Ascended), FakeSummon.One("u05", SummonTier.Star5),
+                    FakeSummon.One("u02", SummonTier.Star4), FakeSummon.One("u04", SummonTier.Star3), FakeSummon.One("u07", SummonTier.Ascended), FakeSummon.One("u05", SummonTier.Star5),
                     FakeSummon.One("u02", SummonTier.Star3), FakeSummon.One("u02", SummonTier.Star4), FakeSummon.One("u04", SummonTier.Star4), FakeSummon.One("eq_storm_glass", SummonTier.Star5),
                     FakeSummon.One("u05", SummonTier.Star3), FakeSummon.One("u04", SummonTier.Star4), FakeSummon.One("u05", SummonTier.Star4),
                 }) summon.Next.Enqueue(one);
@@ -201,6 +201,24 @@ namespace Game.SummonScreens.Tests
                     menu.Tap("Next");
                     menu.Pass(900 + 1000 * move);
                     menu.WritePieces("Banner-live-" + move, name);
+                }
+        }
+
+        /// <summary>The abilities of every hero, with his painting: each rule for a page looks at all of their names.</summary>
+        [Test]
+        public void PiecesForThePreviewOfEveryHero()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var unit in HeroArt.Painted.Append("u06"))
+                {
+                    var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, name + unit), glass, new[] { "Units", "Equip", "Shop", "Menu" }.Select(tab => new MenuPlace(tab, () => new Elsewhere())).ToArray());
+                    using var _1 = menu;
+                    SummonScreenTests.About(summon, unit);
+                    menu.Start();
+                    SummonScreenTests.ToBanner(menu, "ba_lim");
+                    menu.Tap("Next");
+                    menu.Pass(1000);
+                    menu.WritePieces("Banner-moves-" + unit, name);
                 }
         }
 

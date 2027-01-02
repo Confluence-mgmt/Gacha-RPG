@@ -1,0 +1,46 @@
+{
+  "schema": "asset.v1",
+  "unit": "sounds",
+  "kind": "sound",
+  "cue": "hit_steel",
+  "file": {
+    "name": "generated.wav",
+    "sha256": "7d24810c8bbaac589514df2e69a71bf60088437fb7c8b63a2dc7614db040db6d",
+    "bytes": 156994,
+    "channels": 1,
+    "rate": 48000,
+    "bits": 24,
+    "seconds": 1.0
+  },
+  "provider": "fal.ai",
+  "model": "mirelo-ai/sfx2.1/text-to-audio/mono",
+  "maker": "Mirelo SFX 2.1",
+  "sent": {
+    "prompt": "One single sword cut that lands on armor in a fantasy game: a short hard edge of steel at the very start, a dull heavy thud of leather and body right under it, over within a third of a second. Dry and close.",
+    "num_samples": 1,
+    "upload_audio_format": "wav",
+    "negative_prompt": "bell, chime, harp, coin, music, melody, voice, speech, second hit",
+    "duration": 1
+  },
+  "bought_on": "2027-01-02T03:22:40Z",
+  "licence": [
+    {
+      "page": "https://mirelo.ai/terms",
+      "of": "Last updated: 2026-12-25",
+      "says": "To the extent any intellectual property rights arise in the Output, such rights shall vest exclusively in you."
+    },
+    {
+      "page": "https://mirelo.ai/terms",
+      "of": "Last updated: 2026-12-25",
+      "says": "You are permitted to use the Output outside of the Services in accordance with the rights granted to you in these Terms."
+    }
+  ],
+  "reservation": "f6504b5fa8ac4ca89a0afdad12df8038",
+  "cost": {
+    "usd": 0.015,
+    "state": "list_price"
+  },
+  "trial": "T-277",
+  "about": "Made by a model, for the trial of T-277. Not in the app",
+  "seed": 2732210442
+}

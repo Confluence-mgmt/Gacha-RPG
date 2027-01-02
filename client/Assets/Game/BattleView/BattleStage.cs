@@ -106,7 +106,7 @@ namespace Game.BattleView
         {
             var figure = one.Figure;
             var late = time - figure.Late;
-            var opacity = figure.OpacityAt(late);
+            var opacity = figure.OpacityAt(late) * (1 - figure.Veil);
             var visible = opacity > 0;
             if (one.Holder.gameObject.activeSelf != visible) one.Holder.gameObject.SetActive(visible);
             var arrival = figure.ArrivalAt(time);

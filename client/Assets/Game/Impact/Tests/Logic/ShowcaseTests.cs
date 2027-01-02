@@ -131,7 +131,8 @@ namespace Game.Impact.Tests
             foreach (var shot in settled.Concat(wideOnes)) Assert.IsTrue(Covers(shot), $"{shot.Ms}: the painting fills its place");
         }
 
-        private static bool Covers(Shot s) => s.Box.Left <= s.Panel.Left + .01f && s.Box.Right >= s.Panel.Right - .01f && s.Box.Top <= s.Panel.Top + .01f && s.Box.Bottom >= s.Panel.Bottom - .01f;
+        /// <summary>From edge to edge, and down to the bar of the name, behind which it ends: with the legs going on below, the bar cut her (T-264, both judges).</summary>
+        private static bool Covers(Shot s) => s.Box.Left <= s.Panel.Left + .01f && s.Box.Right >= s.Panel.Right - .01f && s.Box.Top <= s.Panel.Top + .01f && Math.Abs(s.Box.Bottom - s.Over[CutInShow.BandAt].Y) < 1 && s.Over[CutInShow.BandAt].Alpha > .99f;
 
         /// <summary>Four layers never go farther against each other than their drawings bear, and none shows its edge.</summary>
         [Test]
@@ -356,14 +357,17 @@ namespace Game.Impact.Tests
 
         // ---- What is not there, and what is wrong
 
-        /// <summary>A step without a painting, and a hero without any, has the very cut-in of today, picture by picture.</summary>
+        /// <summary>
+        /// A hero without any painting has the very cut-in of before there were some. A step without its own had that too until T-264: the gray stand-in, which nobody may meet any more (R120).
+        /// Now it has the picture of the Arts.
+        /// </summary>
         [Test]
         public void WhereNoPaintingIsAllStaysAsItWas()
         {
             foreach (var level in Levels)
             {
                 var hasOne = Paintings.Shipped().Of(level) != null;
-                Assert.AreEqual(level == ActionSlot.Arts, hasOne, "the other two are painted later (R95). When one comes, say so here");
+                Assert.IsTrue(hasOne, "three paintings of her own (T-263)");
                 var (with, without) = (new SheetStage("u01", 0, mode: CutInMode.Full), new SheetStage("u01", 0, mode: CutInMode.Full));
                 with.Show.Hang("u01", Paintings.Shipped());
                 without.Show.Hang("u02", Paintings.AllThree());
@@ -372,15 +376,17 @@ namespace Game.Impact.Tests
                     stage.Rest(1);
                     stage.Show.Call(0, level);
                 }
-                var isSame = true;
+                var (isSame, painted) = (true, 0);
                 for (var i = 0; i < 150; i++)
                 {
                     with.Next();
                     without.Next();
                     Assert.IsFalse(without.Show.Over.Any(p => p.Layer != null && p.Alpha > 0));
                     isSame &= with.Show.Over.SequenceEqual(without.Show.Over);
+                    painted += with.Show.Over.Any(p => p.Layer != null && p.Alpha > .5f) ? 1 : 0;
                 }
-                Assert.AreEqual(!hasOne, isSame, level.ToString());
+                Assert.IsFalse(isSame, level.ToString());
+                Assert.Greater(painted, 20, level.ToString());
             }
         }
 
@@ -403,6 +409,7 @@ namespace Game.Impact.Tests
             var all = JObject.Parse(Paintings.Json);
             all["true"] = all["arts"]!.DeepClone();
             all["true"]!["layers"]![0]!["file"] = "not_there";
+            all.Remove("super"); // a book of two steps, whatever is shipped
             var book = ShowcaseBook.Read(all.ToString(), "u01");
             CollectionAssert.AreEquivalent(new[] { "showcase_arts_figure", "not_there" }, book.Files);
             book.Without("not_there");
@@ -425,7 +432,7 @@ namespace Game.Impact.Tests
                 foreach (var from in JObject.Parse(json).Descendants().OfType<JProperty>().Where(p => p.Name == "from").Select(p => (string)p.Value!))
                 {
                     Assert.IsTrue(File.Exists(Path.Combine(Fights.Project, from)), from);
-                    foreach (var refused in new[] { "showcase_super", "showcase_true_3", "showcase_true_layer" }) StringAssert.DoesNotContain(refused, from, "refused by R95 and R96");
+                    foreach (var refused in Enumerable.Range(2, 8).Select(n => $"showcase_super_{n}/").Concat(new[] { "showcase_super/", "showcase_super_layer", "showcase_super_10/level-0-1", "showcase_super_10/level-0-2", "showcase_true_3", "showcase_true_layer" })) StringAssert.DoesNotContain(refused, from, "refused by R95 and R96");
                 }
             }
         }

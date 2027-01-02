@@ -123,7 +123,7 @@ namespace Game.ArenaScreens
             if (MenuPlaces.Find(QuestPlaces.Shop) is { } shop)
                 yield return Make.Part("Shop", "second-button", "bottom", 529, 1912, 513, 112, e =>
                 {
-                    (e.Icon, e.Text) = ("star", words.Text(TextIds.Shop, ("count", Written.Number(Desk.Player.Count(ArenaPlaces.Medal)))));
+                    (e.Icon, e.Text) = (Things.Icon(ArenaPlaces.Medal), words.Text(TextIds.Shop, ("count", Written.Number(Desk.Player.Count(ArenaPlaces.Medal)))));
                     Desk.Sign(e, shop);
                 });
         }
@@ -184,7 +184,7 @@ namespace Game.ArenaScreens
                 var (his, y) = (info.Opponents[i], First + Down * i);
                 yield return Make.Part(Row + i, "list-row", "list", 47, y, 986, 190, e =>
                 {
-                    e.Text = "";
+                    (e.Means, e.Text) = (his.Id.ToString(), "");
                     if (info.Refused != null) e.Tint = "off"; // a tap says why
                 });
                 yield return Make.Part(Row + i + "/Sign", "art", "list", 66, y + 45, 100, 100, e => e.Art = his.House != null ? "icon_home" : "icon_arena");

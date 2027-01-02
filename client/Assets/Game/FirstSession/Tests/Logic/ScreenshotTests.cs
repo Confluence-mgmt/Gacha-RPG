@@ -15,7 +15,7 @@ namespace Game.FirstSession.Tests
     /// <summary>Every page of the session on three kinds of glass: for the preview without Unity (UiKit/README.md), and nothing that can be tapped or read lies over another or off the glass.</summary>
     public sealed class ScreenshotTests
     {
-        [Test, TestCase(0), TestCase(1), TestCase(2)]
+        [Test, TestCase(0), TestCase(1), TestCase(2), TestCase(3)]
         public void Places(int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
@@ -130,7 +130,7 @@ namespace Game.FirstSession.Tests
         }
 
         /// <summary>The three lessons over a fight, as CoachScreen shows them. The field itself is drawn by Unity only: here stand the pictures of the look in its places.</summary>
-        [Test, TestCase(0), TestCase(1), TestCase(2)]
+        [Test, TestCase(0), TestCase(1), TestCase(2), TestCase(3)]
         public void Lessons(int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
@@ -165,7 +165,7 @@ namespace Game.FirstSession.Tests
             foreach (var figure in desk.Fight.Figures.OrderBy(f => desk.Fight.PlaceOnGlass(desk.Field, f).Order)) // who stands nearer lies over the others
             {
                 var place = desk.Fight.PlaceOnGlass(desk.Field, figure);
-                var picture = figure.IsGiant ? "boss" : figure.IsEnemy ? "card_foe_" + (EnemyFigures.BodyOf(figure.Id) ?? EnemyBody.Hound).ToString().ToLowerInvariant() : Menu.Things.Fighter(figure.Id);
+                var picture = figure.IsGiant ? "boss" : figure.IsEnemy ? "card_foe_" + (EnemyFigures.BodyOf(figure.Id) ?? EnemyBody.Hound).ToString().ToLowerInvariant() : Menu.Things.Figure(figure.Id);
                 var (wide, high) = figure.IsGiant ? (place.Height * 1.1f, place.Height * 1.1f) : (360f, 432f);
                 pieces.Add(new Piece("Figure " + figure.Unit.Index, PieceKind.Picture, new Box(place.X - wide / 2, place.FeetY - high, wide, high)) { Picture = picture, Tint = "" });
             }

@@ -177,6 +177,15 @@ namespace Game.Menu
             Say();
         }
 
+        /// <summary>So much mail was seen just now. The box was asked earlier and may say something else. more: there is still more, so this is the least.</summary>
+        public void MailSeen(int count, bool more)
+        {
+            var waiting = more ? Math.Max(Box.MailWaiting, count + 1) : count;
+            if (waiting == Box.MailWaiting) return;
+            Box.MailWaiting = waiting;
+            Say();
+        }
+
         /// <summary>After a refusal because something is switched off.</summary>
         public async Task LoadSwitchesAsync()
         {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.Menu;
@@ -30,9 +31,12 @@ namespace Game.Quests.Tests
             ("prepare", "Keep", 720, 1060, 986, 1112, false),
             ("prepare", MenuFrame.Main, 300, 780, 1523, 1655, true),
             ("prepare", "Auto", 826, 958, 1523, 1655, true),
-            ("energy", "Row/refill", 70, 1025, 290, 526, false),
+            ("energy", "Row/refill", 70, 1010, 290, 526, false),
             ("energy", "Close", 405, 675, 1610, 1722, true),
         };
+
+        /// <summary>The reference shows these pages with as many rows as fit. While there are only a few, what stands above them is larger and they are higher (T-273): never smaller, and never further up.</summary>
+        private static readonly HashSet<string> Short = new HashSet<string> { "list", "exploring", "energy" };
 
         /// <summary>Holds the places and writes the pieces for the preview, on a tall phone, a small one and a tablet.</summary>
         [Test]
@@ -54,6 +58,11 @@ namespace Game.Quests.Tests
                     {
                         var box = menu.Place(id);
                         var down = foot ? glass.Height - glass.Below - 1871 : glass.Above;
+                        if (Short.Contains(page) && !foot)
+                        {
+                            Assert.IsTrue(Math.Abs(left + side - box.X) < 8 && Math.Abs(right + side - box.Right) < 8 && box.Y > top + down - 8 && box.Height > bottom - top - 8, page + " " + id + " on " + name + ": " + box.Y + " " + box.Height);
+                            continue;
+                        }
                         Assert.IsTrue(Math.Abs(left + side - box.X) < 8 && Math.Abs(right + side - box.Right) < 8 && Math.Abs(top + down - box.Y) < 8 && Math.Abs(bottom + down - box.Bottom) < 8,
                             page + " " + id + " on " + name + ": " + (box.X - side) + " " + (box.Right - side) + " " + (box.Y - down) + " " + (box.Bottom - down));
                     }

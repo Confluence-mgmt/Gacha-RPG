@@ -47,6 +47,43 @@ namespace Game.Robot.Tests
             Assert.AreEqual((FingerStep.Up, 130f, 1400f), finger[finger.Count - 1]);
         }
 
+        /// <summary>Two thumbs: the second comes a moment later, and from then on both are down until both go.</summary>
+        [TestCase(0, 0)]
+        [TestCase(66, 2)]
+        [TestCase(500, 15)]
+        public void TwoFingersAreDownTogether(int later, int pictures)
+        {
+            var order = Read($"two 130 1600 400 1500 {later}");
+            var fingers = order.Fingers(Step, 7);
+            Assert.AreEqual(2, fingers.Count);
+            Assert.AreEqual((0, pictures), (fingers[0].From, fingers[1].From));
+            Assert.AreEqual(new[] { 8, 9 }, fingers.Select(f => f.Number), "with one number for both, the game would see one finger that jumps");
+            Assert.IsTrue(fingers[0].Way.All(f => f.X == 130 && f.Y == 1600));
+            Assert.IsTrue(fingers[1].Way.All(f => f.X == 400 && f.Y == 1500));
+            foreach (var (_, _, way) in fingers)
+            {
+                Assert.AreEqual(FingerStep.Down, way[0].Step);
+                Assert.AreEqual(FingerStep.Up, way[way.Count - 1].Step);
+                Assert.IsTrue(way.Skip(1).Take(way.Count - 2).All(f => f.Step == FingerStep.Rests));
+            }
+            Assert.AreEqual(3 + 1, fingers[1].Way.Count, "as long as a tap");
+            Assert.AreEqual(order.Lasts(Step), pictures + fingers[1].Way.Count);
+            Assert.AreEqual(order.Lasts(Step), fingers[0].Way.Count, "they go together");
+        }
+
+        [Test]
+        public void EveryOtherOrderHasOneFingerOrNone()
+        {
+            foreach (var line in new[] { "tap 1 1", "hold 1 1 500", "swipe 1 1 2 2 100", "drag 1 1 2 2 100 100" })
+            {
+                var (number, from, way) = Read(line).Fingers(Step, 7).Single();
+                Assert.AreEqual((8, 0), (number, from), "never the number of a finger before it");
+                CollectionAssert.AreEqual(Read(line).Finger(Step), way);
+            }
+            Assert.IsEmpty(Read("wait 1000").Fingers(Step, 7));
+            Assert.IsEmpty(Read("clap").Fingers(Step, 7));
+        }
+
         [Test]
         public void AWaitLastsInTheTimeOfTheGame()
         {
@@ -70,6 +107,9 @@ namespace Game.Robot.Tests
         [TestCase("hold 1 1 -5")]
         [TestCase("drag 1 1 1 1 -5 5")]
         [TestCase("drag 1 1 1 1 5")]
+        [TestCase("two 1 1 2 2")]
+        [TestCase("two 1 1 2 1920 50")]
+        [TestCase("two 1 1 2 2 -5")]
         [TestCase("wait 9999999")]
         public void WhatIsNoOrderIsRefused(string line) => Assert.Throws<FormatException>(() => Read(line));
     }

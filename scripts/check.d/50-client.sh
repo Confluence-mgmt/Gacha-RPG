@@ -4,8 +4,8 @@ set -euo pipefail
 . scripts/check.d/lib.sh
 if [ "${CHECK_PART:-all}" = config ] || [ "${CHECK_PART:-all}" = all ]; then ran '^pictures: ok' bash scripts/check.d/pictures.sh; fi
 ran '^prepare: ok' bash client/ci/prepare.sh
-# CHECK_PART is client-1 to client-4, client-6 to client-9 or config, or anything else for all. client-4 is "in none of the others", so no test is left out.
-first= second= third= sixth= seventh= eighth= ninth= pictures= rest=
+# CHECK_PART is client-1 to client-4, client-6 to client-10 or config, or anything else for all. client-4 is "in none of the others", so no test is left out.
+first= second= third= sixth= seventh= eighth= ninth= tenth= pictures= rest=
 # See the list of the slowest classes at the end of a run. Move a class when a part takes too long.
 # HandOverListTests, LargeTextTests, PlacesTests and ShapeTests share the pages that they walk through: keep them in one part. A class that nobody names runs in client-4.
 # Never a whole "Game.Client.Tests.": NUnit holds a filter against the name of the .dll too, so it would mean every test.
@@ -33,10 +33,13 @@ done
 for folder in ArenaScreens Audio Equip FirstSession FramePlayer MoneyShop Motion PlayerNameScreen RaidScreens Results Resume RoomScreens SummonScreens; do
   ninth+="|FullyQualifiedName~Game.$folder.Tests." rest+="&FullyQualifiedName!~Game.$folder.Tests."
 done
+for class in Client.Tests.StageFlashTests Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.SwipeTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
+  tenth+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
+done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)
 # Whoever looks at a picture of Git LFS runs in "config", the one part that has them (T-268): elsewhere such a test is skipped or sees nothing. scripts/tests/test_check_parts.py names who is missing.
-for class in Client.Tests.HeroRoomTests Client.Tests.SceneFitsTests Client.Tests.SpeakerTests Client.Tests.StagePictures Client.Tests.TeamStageTests Impact.Tests.CameraPictures Impact.Tests.ShowcaseFilm Menu.Tests.BannerArtTests Menu.Tests.HeroArtTests UiKit.Tests.GalleryTests UiKit.Tests.KitTests UiKit.Tests.PaintedTests Units.Tests.TeamStripTests; do
+for class in Client.Tests.FilledPagesTests Client.Tests.HeroRoomTests Client.Tests.LightPagesTests Client.Tests.SceneFitsTests Client.Tests.SpeakerTests Client.Tests.StagePictures Client.Tests.TeamStageTests Impact.Tests.BorderTests Impact.Tests.CameraPictures Impact.Tests.ShowcaseFilm Impact.Tests.WholeTests Menu.Tests.BannerArtTests Menu.Tests.HeroArtTests UiKit.Tests.GalleryTests UiKit.Tests.KitTests UiKit.Tests.PaintedTests UiKit.Tests.PlateLight Units.Tests.TeamStripTests; do
   pictures+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
 done
-case ${CHECK_PART:-all} in config) only=(--filter "${pictures:1}") ;; client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; client-3) only=(--filter "${third:1}") ;; client-6) only=(--filter "${sixth:1}") ;; client-7) only=(--filter "${seventh:1}") ;; client-8) only=(--filter "${eighth:1}") ;; client-9) only=(--filter "${ninth:1}") ;; client-4) only=(--filter "${rest:1}") ;; *) only=() ;; esac
+case ${CHECK_PART:-all} in config) only=(--filter "${pictures:1}") ;; client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; client-3) only=(--filter "${third:1}") ;; client-6) only=(--filter "${sixth:1}") ;; client-7) only=(--filter "${seventh:1}") ;; client-8) only=(--filter "${eighth:1}") ;; client-9) only=(--filter "${ninth:1}") ;; client-10) only=(--filter "${tenth:1}") ;; client-4) only=(--filter "${rest:1}") ;; *) only=() ;; esac
 timed dotnet test client/Dotnet/Tests "${only[@]}"

@@ -1,12 +1,14 @@
 """Plays the real app and films it. tools/robot/play.sh calls this; tools/robot/README.md says how to use it and what it cannot show.
 
+  play.sh --rescue <folder of a run that was cut off>     makes film.mp4 and report.txt of what was written until then
   play.sh <folder of game-linux> [--size 1080x1920 | --size all] [--script first_session | --by-hand] [--hand thumb | --hand mouse] [--out <folder>] [--pictures 30] [--no-film]
 
 Exit: 0 green, 1 red: the app did not do what it should, 2 the machine was not ready, which says nothing about the app.
 """
-import argparse, importlib, json, os, re, signal, socket, subprocess, sys, time
+import argparse, fcntl, importlib, json, os, re, signal, socket, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -16,6 +18,7 @@ from player import Frozen, Player, Red
 
 SIZES = ("1080x1920", "900x1600", "1080x2400", "1536x2048")  # the last one is a tablet
 DOOR = Path("/tmp/gacha-rpg-robot/hand")  # where hand.sh finds the run that is played step by step
+RUN, CUT = "run.json", "CUT OFF"  # what rescue() has to know of a run, and what its report says
 FAULT = re.compile(r"^(?:[\w.]+\.)?\w*Exception\b.*", re.M)
 
 
@@ -34,7 +37,7 @@ def by_hand(player, door):
                     order, answer = line.readline().strip(), {}
                     word = order.split(" ")[0]
                     try:
-                        if word not in ("tap", "hold", "swipe", "drag", "wait", "look", "end"): raise ValueError("say tap, hold, swipe, drag, wait, look or end")
+                        if word not in ("tap", "hold", "swipe", "drag", "two", "wait", "look", "end"): raise ValueError("say tap, hold, swipe, drag, two, wait, look or end")
                         if word not in ("look", "end"):
                             player.do(order)
                             if word != "wait": player.wait(300)
@@ -70,9 +73,14 @@ def first_word(line, process, out):
 
 def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None, command=None, server=True):
     """One run. Returns (green?, folder). commit, command and server are for the tests."""
-    width, height = map(int, size.split("x"))
     out.mkdir(parents=True)
     out.chmod(0o755)  # the PostgreSQL of a machine where everybody is root has to get in
+    with hold(out): return played(game, size, out, script, pictures, with_film, hand, commit, command, server)
+
+
+def played(game, size, out, script, pictures, with_film, hand, commit, command, server):
+    """The run of one(), until its report is written."""
+    width, height = map(int, size.split("x"))
     why, shown, lengths, file, player, began = None, [], None, None, None, time.monotonic()
     with machines.Machine(out, width, height) as machine:
         if command is None: machine.screen(); machine.sound()
@@ -83,6 +91,7 @@ def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None,
             for line in lines: line.close()
             return report(out, size, script, hand, hello, began), out
         if (hello["width"], hello["height"]) != (width, height): raise machines.Broken(f"the window has {hello['width']}x{hello['height']}, and not {size}")
+        (out / RUN).write_text(json.dumps({"size": size, "script": script, "hand": hand, "hello": hello}))
         made = films.Film(out, hello, *lines[1:]) if with_film else None
         player = Player(lines[0], out, hello, hand)
         try:
@@ -115,14 +124,50 @@ def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None,
     return report(out, size, script, hand, why, began, player, hello, shown, file), out
 
 
+def hold(out):
+    """Whoever has this file open has the folder to himself. It lets go when he closes it or ends, also when he is killed or the machine goes out."""
+    lock = open(out / "running.lock", "w")
+    try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        raise machines.Broken(f"the run in {out} is still going on: nothing was touched")
+    return lock
+
+
+def rescue(out):
+    """Film and report of a run that nobody could end: the machine went out, or somebody stopped it. What was written until then is enough for both. It is red, for nobody knows how it would have gone on."""
+    try:
+        run = json.loads((out / RUN).read_text())
+        run["size"], run["script"], run["hand"], run["hello"]["rate"], run["hello"]["channels"]
+    except (OSError, ValueError, KeyError, TypeError): raise machines.Broken(f"{out} is no run of the robot that got as far as its first picture")
+    with hold(out): return rescued(out, run)
+
+
+def rescued(out, run):
+    """The report of rescue(), once the folder is ours."""
+    before = (out / "report.txt").read_text(encoding="utf-8", errors="replace") if (out / "report.txt").exists() else CUT
+    if CUT not in before: raise machines.Broken(f"the run in {out} came to its end, and its report stays as it is")
+    file, shown, why, long = None, [], [f"{CUT}: this run never came to its end, so only what stands here was looked at"], 0
+    try:
+        if (out / "silent.mp4").is_file(): films.join(out, run["hello"])
+        if (out / "film.mp4").is_file():
+            file = out / "film.mp4"
+            faults, shown = films.proof(file, None, claps=1)
+            long = films.length(file)
+            if faults: why.append("the film is no proof: " + "; ".join(faults))
+    except films.NoFilm as error: why.append(str(error))
+    finds = (out / "finds.txt").read_text(encoding="utf-8", errors="replace").splitlines() if (out / "finds.txt").exists() else []
+    return report(out, run["size"], run["script"], run["hand"], ". ".join(why), None, SimpleNamespace(ms=long * 1000, finds=finds), run["hello"], shown, file)
+
+
 def report(out, size, script, hand, why, began, player=None, hello=None, shown=(), film=None):
     """Writes report.txt, and says whether the run is green."""
     log = (out / "app.log").read_text(errors="replace") if (out / "app.log").exists() else ""
     faults = list(dict.fromkeys(FAULT.findall(log)))
-    if faults and not why: why = f"the app reported {len(faults)} faults, the first: {faults[0][:200]}"
+    if faults and (not why or began is None): why = (why + ". " if why else "") + f"the app reported {len(faults)} faults, the first: {faults[0][:200]}"
     finds = player.finds if player else []
     lines = [f"{'RED' if why else 'GREEN'}  {size}  {script or 'by hand'}, with a {hand}", *([why] if why else []), "",
-             *([f"{player.ms / 1000:.1f} s of the game in {time.monotonic() - began:.0f} s, drawn by {hello.get('device')}"] if player else []), *shown, *(["Film: film.mp4"] if film else []),
+             *([f"{player.ms / 1000:.1f} s of the game{'' if began is None else f' in {time.monotonic() - began:.0f} s'}, drawn by {hello.get('device')}"] if player else []), *shown, *(["Film: film.mp4"] if film else []),
              "Pictures: pictures/, each tap: taps.txt, the app's log: app.log", "",
              f"Faults in the log: {len(faults)}", *("  " + fault[:300] for fault in faults[:40]), "", f"What the kit tells of the pages: {len(finds)}", *("  " + find for find in finds)]
     (out / "report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -133,11 +178,14 @@ def report(out, size, script, hand, why, began, player=None, hello=None, shown=(
 def main():
     words = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     words.add_argument("game", type=Path); words.add_argument("--size", default=SIZES[0]); words.add_argument("--script", default="first_session"); words.add_argument("--by-hand", action="store_true"); words.add_argument("--hand", choices=("thumb", "mouse", "tap"), default="thumb")
-    words.add_argument("--out", type=Path); words.add_argument("--pictures", type=int, default=30); words.add_argument("--no-film", action="store_true")
+    words.add_argument("--rescue", action="store_true"); words.add_argument("--out", type=Path); words.add_argument("--pictures", type=int, default=30); words.add_argument("--no-film", action="store_true")
     asked = words.parse_args()
     sizes = SIZES if asked.size == "all" else (asked.size,)
     if not all(re.fullmatch(r"\d{3,4}x\d{3,4}", size) for size in sizes) or not re.fullmatch(r"\w+", asked.script) or not 1 <= asked.pictures <= 120: words.error("a size is 1080x1920, a script is a name, pictures are 1 to 120 a second")
     game = asked.game.resolve()
+    if asked.rescue:
+        try: return 0 if rescue(game) else 1
+        except machines.Broken as error: sys.exit(print(f"robot: {error}") or 2)
     out = (asked.out or Path("/tmp/gacha-rpg-robot/runs") / datetime.now().strftime("%Y-%m-%d-%H%M%S")).resolve()
     try:
         if not (game / "game.x86_64").is_file(): raise machines.Broken(f"there is no game.x86_64 in {game}")

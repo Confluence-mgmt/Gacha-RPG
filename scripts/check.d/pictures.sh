@@ -5,17 +5,19 @@
 # Ends well only when each of them is really here.
 set -euo pipefail
 list=(
-  'client/Assets/Art/UiKit/Resources/**'   # 43 MB: KitTests, GalleryTests, PaintedTests, TeamStripTests
+  'client/Assets/Art/UiKit/Resources/**'   # 43 MB: KitTests, GalleryTests, PaintedTests, TeamStripTests, FilledPagesTests
   'client/Assets/Art/Banners/Resources/**' # 49 MB: BannerArtTests
-  'client/Assets/Art/Heroes/Resources/**'  # 28 MB: HeroArtTests, HeroRoomTests
-  'client/Assets/Art/Effects/Resources/**' # 12 MB: StagePictures
+  'client/Assets/Art/Heroes/Resources/**'  # 28 MB: HeroArtTests, HeroRoomTests, FilledPagesTests
+  'client/Assets/Art/Effects/Resources/**' # 12 MB: StagePictures, BorderTests
   'client/Assets/Art/Places/Resources/**'  # 8 MB: StagePictures
-  'client/Assets/Art/Enemies/Resources/**' # 1 MB: StagePictures
-  'client/Assets/Art/Units/u01/**'         # 2 MB: ShowcaseFilm, CameraPictures, StagePictures
-  'client/Assets/Art/Units/*/atlas_0.png'  # 2 MB, and the rest less than 1: art-src/units/tests/test_poses.py
+  'client/Assets/Art/Enemies/Resources/**' # 1 MB: StagePictures, WholeTests
+  'client/Assets/Art/Units/u01/**'         # 2 MB: ShowcaseFilm, CameraPictures, StagePictures, WholeTests
+  'client/Assets/Art/Units/*/atlas_0.png'  # 2 MB, and the rest less than 1: art-src/units/tests/test_poses.py, WholeTests
   'art-src/units/*/still/pixels/pixels.png'
   'art-src/units/*/poses/*.png'
   'art-src/units/u02/motion/*.png'         # test_motion.py
+  'art-src/units/items/still/items_*/level-0-1/generated.png' # 9 MB, and the next 5: tools/art/post/tests/pictures
+  'art-src/units/menu/still/signs_3/level-0-1/generated.png'
 )
 missing() { git ls-files -z -- "${list[@]/#/:(glob)}" | xargs -0 grep -laE --include='*.png' '^version https://git-lfs' || true; }
 files=$(git ls-files -- "${list[@]/#/:(glob)}" | grep -c '\.png$' || true)

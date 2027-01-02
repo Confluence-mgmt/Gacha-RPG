@@ -14,7 +14,7 @@ namespace Game.BattleOverlay.Tests
         private static IEnumerable<BattleEvent> Events(Fight fight) => Enumerable.Range(0, fight.Events.Count).Select(i => fight.Events[i]);
 
         /// <summary>
-        /// Each orb that the sim drops leaves the enemy as one gold ball, rests for a moment in the air and is at the card of the hero who gets it half a second to a second later. A red one goes to the
+        /// What one tick drops from one enemy for one hero leaves that enemy as one spark (one for each orb was a swarm over the fighters, T-264), rests for a moment in the air and is at the card of the hero who gets it half a second to a second later. A red one goes to the
         /// portrait of the boss when he has filled an orb. Followed from the event to the card, in a whole fight.
         /// </summary>
         [Test]
@@ -32,10 +32,12 @@ namespace Game.BattleOverlay.Tests
             {
                 // The overlay has read this tick already: the newest balls are those of these events, in their order.
                 var fresh = balls.Flying.Where(b => !born.ContainsKey(b.Order)).OrderBy(b => b.Order).ToList();
+                var joined = new HashSet<(int, int)>();
                 foreach (var e in Events(desk.Fight))
                 {
                     var isRed = e.Type == BattleEventType.BossOrbFilled && desk.Overlay.Bosses.Any(b => b.IsShown) && desk.Fight.Figures[e.Target].IsGiant;
                     if (e.Type != BattleEventType.EtherDropped && !isRed) continue;
+                    if (!isRed && !joined.Add((e.Source, e.Target))) continue;
                     if (isRed) filled++;
                     else dropped++;
                     if (fresh.Count == 0)
@@ -365,6 +367,36 @@ namespace Game.BattleOverlay.Tests
             Assert.LessOrEqual(100 * covered / heroes, new[] { 7.2, 8.5, 6.1 }[glass]);
         }
 
+        /// <summary>While a painting stands the glass is his: no name, no bar and no number lies beside it. They come again when it goes. The narrow band of a friend moves nobody.</summary>
+        [Test]
+        public void NamesAndNumbersStepBackForAPainting()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            var enemy = desk.Overlay.Tags[0].Figure.Unit.Index;
+            void Cover(float share)
+            {
+                desk.Fight.Gate.Paint(LightSheet.CutIn).Lay(LightBox.Everywhere, 0, share);
+                Assert.IsTrue(desk.Fight.Gate.Shows());
+                desk.Overlay.Numbers.Show(NumberKind.Dealt, enemy, 1000, HitFlags.None, desk.Fight.Clock.Time);
+                desk.Rest(.2f);
+            }
+            float Number() => desk.Overlay.Numbers.Shown.First(n => n.Target == enemy).Group.Alpha;
+            desk.Until(() => desk.Overlay.Tags[0].Group.On);
+            Cover(.1f);
+            Assert.IsTrue(desk.Overlay.Tags[0].Group.On);
+            Assert.Greater(Number(), .7f);
+            var (group, box) = (desk.Group("Menu"), desk.BoxOf("Menu"));
+            Assert.AreEqual(1, group.Alpha);
+            Cover(.9f);
+            Assert.AreEqual((0f, 0f, 0f), (group.Alpha, desk.Group("Speed").Alpha, desk.Group("Auto").Alpha), "no button lies on it");
+            Assert.AreEqual(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Menu), desk.Overlay.Under(box.MiddleX, box.MiddleY), "and the pause is where it was");
+            Assert.IsFalse(desk.Overlay.Tags.Any(t => t.Group.On), "a name beside the painting");
+            Assert.AreEqual(0, Number());
+            Cover(0);
+            Assert.AreEqual(1, desk.Overlay.Tags[0].Group.Alpha);
+            Assert.Greater(Number(), .7f);
+        }
+
         /// <summary>A hit whose number finds no place at all goes into one that can be read at the same target: no damage gets lost.</summary>
         [Test]
         public void WhatFindsNoPlaceIsNotLost()
@@ -495,8 +527,8 @@ namespace Game.BattleOverlay.Tests
                 // The last gate of light knows where each ray lies, turned as it is: in its middle, and over the band of the word.
                 foreach (var ray in rays.Where(r => r.Alpha > .5f))
                 {
-                    float far = ray.Marks[0].Box.Height * ray.Scale / 2, x = ray.Box.MiddleX - (float)Math.Sin(ray.Turn * Math.PI / 180) * far, y = ray.Box.MiddleY - (float)Math.Cos(ray.Turn * Math.PI / 180) * far;
-                    if (x < 60 || x > desk.Glass.Width - 60 || y < 60 || y > desk.Field.FieldHeight - 60 || Math.Abs(y - ray.Box.MiddleY) < 200) continue; // the band of the word is told for itself
+                    float far = ray.Marks[0].Box.Height * ray.Scale / 2, x = ray.Box.MiddleX - (float)Math.Sin(ray.Turn * Math.PI / 180) * far, y = ray.Box.MiddleY + ray.Y - (float)Math.Cos(ray.Turn * Math.PI / 180) * far;
+                    if (x < 60 || x > desk.Glass.Width - 60 || y < 60 || y > desk.Field.FieldHeight - 60 || Math.Abs(y - ray.Box.MiddleY - ray.Y) < 200) continue; // the band of the word is told for itself
                     var hides = desk.Fight.Gate.Hides(LightSheet.Words, new LightBox(x - 45, y - 45, x + 45, y + 45));
                     Assert.Greater(hides, .1f, ray.Id + " is not told to the gate");
                     told = Math.Max(told, hides);
@@ -523,6 +555,8 @@ namespace Game.BattleOverlay.Tests
             var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
             desk.Until(() => desk.Overlay.Bosses[0].IsShown);
             desk.Rest(2);
+            desk.Until(() => desk.Group("Next blow").On); // it comes when the large word has gone: both hang in the sky (T-274)
+            desk.Rest(.1f);
             Assert.AreEqual(1, desk.Group("Boss").Alpha, "it stands there");
             var (lines, filled) = (desk.Overlay.Bosses[0].AreRulesShown, desk.Group("Boss").Marks.Count(m => m.Picture == "orb_on"));
             desk.Fight.Clock.Set(why, true);

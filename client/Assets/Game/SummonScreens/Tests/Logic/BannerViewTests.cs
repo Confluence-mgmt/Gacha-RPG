@@ -177,7 +177,7 @@ namespace Game.SummonScreens.Tests
         /// <summary>Until the answer to one pull is under way.</summary>
         private static void Pull(PaperMenu menu, FakeSummon summon)
         {
-            summon.Next.Enqueue(FakeSummon.One("u06", SummonTier.Ascended));
+            summon.Next.Enqueue(FakeSummon.One("u08", SummonTier.Ascended));
             menu.Start();
             SummonScreenTests.ToBanner(menu, "ba_lim");
             menu.Tap("Single");
@@ -193,7 +193,7 @@ namespace Game.SummonScreens.Tests
             var seen = 0;
             while (menu.Desk.PopUp is RevealPopUp portal)
             {
-                Assert.AreEqual("u06", portal.Now.Cards.Single().Id);
+                Assert.AreEqual("u08", portal.Now.Cards.Single().Id);
                 Assert.Less(++seen, 5, "it opens for ever");
                 for (var i = 0; i < 6 && menu.Desk.PopUp == portal; i++) menu.Tap("Close");
                 menu.Pass(1000);

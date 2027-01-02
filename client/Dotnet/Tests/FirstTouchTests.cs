@@ -87,7 +87,7 @@ namespace Game.Client.Tests
             var desk = new OpeningDesk(1);
             desk.Fight.SkipMoment();
             var (hands, gestures, second) = (desk.Overlay.Hands, desk.Overlay.Gestures, new SecondTap());
-            hands.IsSecondTap = () => second.IsOn;
+            gestures.IsSecondTap = () => second.IsOn;
             while (hands.RefusalOf(0, Game.Sim.ActionSlot.Skill) != Game.Sim.ActionRefusal.None) desk.Pass(Picture);
             // The card was tapped, the fight was there so many pictures before the next finger comes, and it began to go.
             if (!float.IsInfinity(sinceTheTap))
@@ -154,7 +154,7 @@ namespace Game.Client.Tests
                 desk.Picture(Picture);
                 if (!(desk.Overlay.Sheet.Groups.SingleOrDefault(g => g.Id == "Item " + item) is { } group)) return null;
                 var said = 0;
-                desk.Overlay.Hands.IsSecondTap = () => isSecond;
+                desk.Overlay.Gestures.IsSecondTap = () => isSecond;
                 desk.Overlay.Hands.Refused += (_, __) => said++;
                 int All() => said + desk.Fight.Inputs.Count + desk.Fight.Waiting.Count;
                 var before = All();
@@ -162,6 +162,89 @@ namespace Game.Client.Tests
                 desk.Overlay.Gestures.Up(1, group.Box.MiddleX, group.Box.MiddleY);
                 for (var i = 0; i < 40; i++) desk.Picture(Picture);
                 return All() > before;
+            }
+        }
+
+        /// <summary>Two thumbs at once, on two cards or on the same one: each of them repeats the tap, and each is swallowed for itself. Who comes after that counts, also while the other one still lies there.</summary>
+        [TestCase(0, 1, true, 0)]
+        [TestCase(1, 0, true, 0)]
+        [TestCase(0, 0, true, 0)]
+        [TestCase(0, 1, false, 1)]
+        [TestCase(0, 0, false, 1)]
+        public void EachFingerIsASecondTapForItself(int first, int other, bool bothInTime, int count)
+        {
+            var desk = new OpeningDesk(1);
+            desk.Fight.SkipMoment();
+            var (hands, gestures, isSecond) = (desk.Overlay.Hands, desk.Overlay.Gestures, true);
+            gestures.IsSecondTap = () => isSecond;
+            while (hands.RefusalOf(0, Game.Sim.ActionSlot.Skill) != Game.Sim.ActionRefusal.None || hands.RefusalOf(1, Game.Sim.ActionSlot.Skill) != Game.Sim.ActionRefusal.None) desk.Pass(Picture);
+            var before = Spent(desk);
+            var (a, b) = (Card(first), Card(other));
+            gestures.Down(1, a.MiddleX, a.MiddleY);
+            desk.Pass(Picture);
+            isSecond = bothInTime;
+            gestures.Down(2, b.MiddleX, b.MiddleY);
+            desk.Pass(Picture);
+            isSecond = false;
+            gestures.Up(1, a.MiddleX, a.MiddleY);
+            desk.Pass(Picture);
+            Assert.AreEqual(before, Spent(desk), "the first finger");
+            gestures.Up(2, b.MiddleX, b.MiddleY);
+            for (var i = 0; i < 3; i++) desk.Pass(Picture);
+            Assert.AreEqual(before + count, Spent(desk), "the other one");
+
+            Box Card(int column) => desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card " + (column + 1)).Box;
+        }
+
+        /// <summary>A finger that came in time and then swiped, slid away or was lost leaves nothing behind: the next tap on that card counts.</summary>
+        [Test]
+        public void NothingOfASecondTapStays([Values("swiped", "slid away", "was lost")] string what)
+        {
+            var desk = new OpeningDesk(1);
+            desk.Fight.SkipMoment();
+            var (hands, gestures, isSecond) = (desk.Overlay.Hands, desk.Overlay.Gestures, true);
+            gestures.IsSecondTap = () => isSecond;
+            while (hands.RefusalOf(0, Game.Sim.ActionSlot.Skill) != Game.Sim.ActionRefusal.None) desk.Pass(Picture);
+            desk.Overlay.Mine[0].Unit.Gauge.Milli = 0;
+            var card = desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card 1").Box;
+            gestures.Down(1, card.MiddleX, card.MiddleY);
+            if (what == "was lost") gestures.Cancel(1);
+            else gestures.Up(1, card.MiddleX + (what == "swiped" ? 0 : 130), card.MiddleY - (what == "swiped" ? 90 : 0));
+            isSecond = false;
+            desk.Pass(Picture);
+            var before = Spent(desk);
+            gestures.Down(1, card.MiddleX, card.MiddleY);
+            gestures.Up(1, card.MiddleX, card.MiddleY);
+            for (var i = 0; i < 3; i++) desk.Pass(Picture);
+            Assert.AreEqual(before + 1, Spent(desk), what);
+        }
+
+        /// <summary>"Tap to begin" lies over Auto, the pace and the menu too: the second tap switches nothing, and the next one does.</summary>
+        [Test]
+        public void ASecondTapSwitchesNothing([Values(0, 1, 2)] int size, [Values("Auto", "Speed", "Menu")] string button)
+        {
+            var desk = new Game.BattleOverlay.Tests.Desk(FightOrder.Test(PaperMenu.Config, 1).Start(PaperMenu.Config));
+            var (glass, movement) = (PaperMenu.Glasses[size].Glass, desk.Fight.Rules.Movement);
+            desk.Overlay.Fit(glass, new FieldLayout(glass.Width, glass.Height, glass.Below, movement.FieldWidthMilli, movement.FieldDepthMilli));
+            desk.Fight.SkipMoment();
+            desk.Picture(Picture);
+            var (pressed, isSecond, isAuto) = (0, true, desk.Overlay.IsAuto);
+            desk.Overlay.Gestures.IsSecondTap = () => isSecond;
+            desk.Overlay.Hands.Button += _ => pressed++;
+            var box = desk.Overlay.Sheet.Groups.Single(g => g.Id == button).Box;
+            Tap();
+            Assert.AreEqual(0, pressed);
+            Assert.AreEqual(isAuto, desk.Overlay.IsAuto);
+            isSecond = false;
+            Tap();
+            Assert.AreEqual(1, pressed, "the next one");
+            if (button == "Auto") Assert.AreNotEqual(isAuto, desk.Overlay.IsAuto);
+
+            void Tap()
+            {
+                desk.Overlay.Gestures.Down(1, box.MiddleX, box.MiddleY);
+                desk.Overlay.Gestures.Up(1, box.MiddleX, box.MiddleY);
+                desk.Picture(Picture);
             }
         }
 
@@ -175,9 +258,11 @@ namespace Game.Client.Tests
             string Read(string file) => File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game", file));
             StringAssert.Contains("public void Close(bool letsThrough = false) => _live.Close(letsThrough);", Read("UiKit/KitScreen.cs"));
             StringAssert.Contains("public void Close() => _screen.Close();", Read("Menu/KitGlass.cs"));
-            var others = Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Assets/Game"), "*.cs", SearchOption.AllDirectories).Select(f => f.Replace('\\', '/')).Where(f => !f.Contains("/Tests/"))
-                .Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"\.Close\((letsThrough: )?true\)")).Select(Path.GetFileName);
-            CollectionAssert.AreEqual(new[] { "BattleScreen.cs" }, others);
+            var all = Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Assets/Game"), "*.cs", SearchOption.AllDirectories).Select(f => f.Replace('\\', '/')).Where(f => !f.Contains("/Tests/"));
+            CollectionAssert.AreEquivalent(new[] { "BattleScreen.cs", "KitScreen.cs", "LiveScreen.cs" }, all.Where(f => LetsThrough(File.ReadAllText(f))).Select(Path.GetFileName));
+            foreach (var way in new[] { "_box.Close(true);", "_box.Close(letsThrough: true);", "_box.Close(letsThrough: on);", "_box.Close(on);", "_box?.Close(!_pays);", "_box.Close(\n    Goes());" })
+                Assert.IsTrue(LetsThrough("KitScreen? _box; " + way), way);
+            Assert.IsFalse(LetsThrough("KitScreen? _box; _box.Close(); Desk.Close(this);"));
 
             // And where somebody pays: the button that asks goes, and as long as it is seen it takes every finger over what lies behind.
             foreach (var name in new[] { "buy", "pull", "spend" })
@@ -191,6 +276,11 @@ namespace Game.Client.Tests
                 Assert.IsFalse(box.Press("Yes"), "and does nothing with it");
             }
         }
+
+        /// <summary>It says the word, or it has a screen of the kit and closes something with a word of its own, however that is written. Desk.Close(popUp) takes a pop-up away and is no such word.</summary>
+        private static bool LetsThrough(string source) =>
+            source.Contains("letsThrough", StringComparison.Ordinal) ||
+            (source.Contains("KitScreen", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(source, @"(?<!\b[Dd]esk)\.Close\(\s*[^)\s]"));
 
         /// <summary>The field takes fingers before the card in front of it lets them through: else the first picture after it has nobody who listens. Only Unity compiles these two.</summary>
         [Test]
@@ -208,13 +298,24 @@ namespace Game.Client.Tests
         }
 
         /// <summary>The guard against a second tap is asked in the real fight, and it is told of the tap, of the card that goes and of the time. Only Unity compiles these two.</summary>
-        [TestCase("BattleOverlay/OverlayScreen.cs", "overlay.Hands.IsSecondTap = () => _screen.IsSecondTap;")]
+        [TestCase("BattleOverlay/OverlayScreen.cs", "overlay.Gestures.IsSecondTap = () => _screen.IsSecondTap;")]
         [TestCase("BattleView/BattleScreen.cs", "public bool IsSecondTap => _second.IsOn;")]
         [TestCase("BattleView/BattleScreen.cs", "_second.Tapped();")]
         [TestCase("BattleView/BattleScreen.cs", "_second.Goes();")]
         [TestCase("BattleView/BattleScreen.cs", "_second.Pass(GameTime.Delta);")]
         public void TheRealFightAsksForTheSecondTap(string file, string line) =>
             StringAssert.Contains(line, File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game", file)));
+
+        /// <summary>What LiveScreen asks for when the card has faded, only Unity compiles: each thing that is drawn gets clear by itself, and all of it is off before Unity destroys it (T-275).</summary>
+        [Test]
+        public void WhatHasFadedIsClearByItself()
+        {
+            var source = File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/UiKit/CanvasSurface.cs"));
+            string Body(string of) => source.Substring(source.IndexOf(of, StringComparison.Ordinal)).Split("\n        }\n")[0];
+            StringAssert.Contains("foreach (var g in node.Graphics) g.canvasRenderer.SetAlpha(0);", Body("public void Vanish()"));
+            var away = Body("public void Dispose()");
+            Assert.IsTrue(away.IndexOf("_root.gameObject.SetActive(false);", StringComparison.Ordinal) is var off && off > 0 && off < away.IndexOf("Destroy(_root.gameObject);", StringComparison.Ordinal));
+        }
 
         /// <summary>A place for a finger is an Image without a picture, so none may stay when the card goes. And what the empty places for items show is there.</summary>
         [Test]
@@ -242,6 +343,8 @@ namespace Game.Client.Tests
             public bool Takes(float x, float y) => _at.Values.Any(b => x >= b.X && x < b.Right && y >= b.Y && y < b.Bottom);
             public void Touch(string part, Box place, Hand hand) => _at.Add(part, place);
             public void LetThrough() => _at.Clear();
+            public void Vanish() { }
+            public void Hold(string part, IKitSurface before) { }
             public float ListAt { get; set; }
             public void List(Box window, float height) { }
             public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) { }

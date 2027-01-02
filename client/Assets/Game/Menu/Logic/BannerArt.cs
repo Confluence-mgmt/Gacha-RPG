@@ -10,10 +10,20 @@ namespace Game.Menu
     /// </summary>
     public static class BannerArt
     {
-        public const string Missions = "banner_missions", Sky = "banner_sky", Join = "banner_join", Town = "banner_town", Arena = "banner_yard", Raid = "banner_giant", Event = "banner_event";
+        public const string Missions = "banner_missions", Sky = "banner_sky", Join = "banner_join", Town = "banner_town", Arena = "banner_yard", Raid = "banner_giant", Event = "banner_event", Cloud = "ground_cloud";
 
-        /// <summary>The dark and quiet ground behind lists.</summary>
+        /// <summary>The painted ground behind what is to be read, one for each part of the app, by the names of the colors in look.json without "hue_".</summary>
+        public static readonly IReadOnlyList<string> Grounds = new[] { "units", "equip", "shop", "quests", "people" };
+
+        /// <summary>The evening sky by night, for the news: its own pictures shine on it, and both blind judges liked it best there.</summary>
         public const string Quiet = "ground_quiet";
+
+        /// <param name="hue">Look.HueOf a page. The raid and the Arena keep the dark stone: their own pictures glow, and five blind judges of five liked them better on black. So do the pages of a summon, whose posters fade into it. So do pages of mere facts, such as the options.</param>
+        public static string GroundOf(string? hue)
+        {
+            var name = hue != null && hue.StartsWith("hue_", StringComparison.Ordinal) ? hue.Substring(4) : "";
+            return Grounds.Contains(name) ? "ground_" + name : MenuPage.QuietGround;
+        }
 
         /// <summary>Chapters that are painted, and the places in each. A later one shows them again until its own are there, as the map does.</summary>
         private const int Chapters = 3, Places = 5;
@@ -39,7 +49,7 @@ namespace Game.Menu
         /// <summary>Who stands before the shrine of an element.</summary>
         private static readonly Dictionary<string, string> Heroes = new Dictionary<string, string>(StringComparer.Ordinal) { ["fire"] = "u01", ["water"] = "u02", ["earth"] = "u07", ["light"] = "u05", ["dark"] = "u15" };
 
-        /// <summary>Not u14: his painting stands in a frame.</summary>
+        /// <summary>Not u14: nobody has cut a banner out of his figure yet.</summary>
         private static readonly HashSet<string> CutOut = new HashSet<string>(StringComparer.Ordinal) { "u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u15" };
 
         /// <summary>Every name that anything here can answer. A test looks for the file of each.</summary>
@@ -47,7 +57,7 @@ namespace Game.Menu
             Enumerable.Range(1, Chapters).SelectMany(c => Enumerable.Range(1, Places).Select(p => OfPlace(c, p)))
                 .Concat(Events.Values.Select(e => "banner_" + e)).Concat(Events.Values.Select(e => "card_" + e)).Append("card_event")
                 .Concat(Elements.Select(e => "banner_shrine_" + e)).Concat(CutOut.Select(u => "banner_" + u))
-                .Concat(new[] { "banner_giant_fire", "banner_giant_iron", "banner_tools", "banner_gold", Missions, Sky, Join, Town, Arena, Raid, Event, Quiet });
+                .Concat(new[] { "banner_giant_fire", "banner_giant_iron", "banner_tools", "banner_gold", Missions, Sky, Join, Town, Arena, Raid, Event, Cloud, Quiet }).Concat(Grounds.Select(g => "ground_" + g));
 
         /// <summary>From 1, both.</summary>
         public static string OfPlace(int chapter, int place) => "banner_c" + ((Math.Max(1, chapter) - 1) % Chapters + 1) + "_" + ((Math.Max(1, place) - 1) % Places + 1);

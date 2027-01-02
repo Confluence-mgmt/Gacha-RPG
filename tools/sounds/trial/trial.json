@@ -1,0 +1,84 @@
+{
+  "about": "T-277: what may be bought for the trial of paid sounds, from whom, with which words and for how much. buy.py reads nothing else. A limit changes only with a written reason and a new review.",
+  "limits": { "usd": 1.20, "takes": 3, "why": "The ticket gives 1.20 USD in all. One take of each costs 0.30 USD, three of each 0.90." },
+  "models": {
+    "mirelo": {
+      "maker": "Mirelo SFX 2.1", "model": { "1": "mirelo-ai/sfx2.1/text-to-audio/mono", "2": "mirelo-ai/sfx2.1/text-to-audio" }, "unit": "seconds", "usd": { "1": 0.015, "2": 0.02 },
+      "length": "duration", "fixed": { "num_samples": 1, "upload_audio_format": "wav", "negative_prompt": "bell, chime, harp, coin, music, melody, voice, speech, second hit" },
+      "read_on": "2027-01-02",
+      "licence": [
+        { "page": "https://mirelo.ai/terms", "of": "Last updated: 2026-12-25", "says": "To the extent any intellectual property rights arise in the Output, such rights shall vest exclusively in you." },
+        { "page": "https://mirelo.ai/terms", "of": "Last updated: 2026-12-25", "says": "You are permitted to use the Output outside of the Services in accordance with the rights granted to you in these Terms." }
+      ],
+      "sold_game": "Yes, for the trial only: the result is ours, and fal.ai marks this model for commercial use. But their terms give commercial use to those with a paid plan at Mirelo itself, and we pay fal.ai. No use in the game before a clear sentence from Mirelo or fal.ai",
+      "public_file": "Yes. The result is ours, and no sentence forbids to give the file on. Each file keeps a mark that nobody hears; cutting and mixing in ordinary use is allowed (7.5), taking the mark out on purpose is not. Nobody may train a model with it"
+    },
+    "stable_small": {
+      "maker": "Stable Audio 3 Small SFX", "model": { "1": "fal-ai/stable-audio-3/small/sfx/text-to-audio", "2": "fal-ai/stable-audio-3/small/sfx/text-to-audio" }, "unit": "audios", "usd": { "1": 0.0206, "2": 0.0206 },
+      "length": "duration", "fixed": { "output_format": "wav", "enable_prompt_expansion": false },
+      "read_on": "2027-01-02",
+      "licence": [
+        { "page": "https://stability.ai/terms-of-use", "of": "Effective: July 31, 2025", "says": "we assign to you all of our right, title, and interest (if any) in the Outputs" },
+        { "page": "https://stability.ai/community-license-agreement", "of": "Last Updated: July 5, 2024", "says": "You own any outputs generated from the Models or Derivative Works to the extent permitted by applicable law." }
+      ],
+      "sold_game": "Yes. The result is ours. Their limit of 1 million USD a year is about running the model oneself; fal.ai runs it and marks it for commercial use",
+      "public_file": "Yes. The result is ours, and no sentence forbids to give the file on. Nobody may build a foundation model with it, and nobody may say that a person made it"
+    },
+    "stable_medium": {
+      "maker": "Stable Audio 3 Medium", "model": { "2": "fal-ai/stable-audio-3/medium/text-to-audio" }, "unit": "audios", "usd": { "2": 0.0376 },
+      "length": "duration", "fixed": { "output_format": "wav", "enable_prompt_expansion": false },
+      "read_on": "2027-01-02",
+      "licence": [
+        { "page": "https://stability.ai/terms-of-use", "of": "Effective: July 31, 2025", "says": "we assign to you all of our right, title, and interest (if any) in the Outputs" },
+        { "page": "https://stability.ai/community-license-agreement", "of": "Last Updated: July 5, 2024", "says": "You own any outputs generated from the Models or Derivative Works to the extent permitted by applicable law." }
+      ],
+      "sold_game": "Yes, as Stable Audio 3 Small SFX",
+      "public_file": "Yes, as Stable Audio 3 Small SFX"
+    },
+    "lyria": {
+      "maker": "Lyria 4", "model": { "2": "google/lyria-4" }, "unit": "audios", "usd": { "2": 0.1 },
+      "length": null, "fixed": { "output_format": "wav" },
+      "read_on": "2027-01-02",
+      "licence": [
+        { "page": "https://cloud.google.com/terms/service-terms", "of": "(Last modified December 20, 2026)", "says": "Google does not assert any ownership rights in any new intellectual property created in the Generated Output." },
+        { "page": "https://ai.google.dev/gemini-api/terms", "of": "Effective March 23, 2026", "says": "Google won't claim ownership over that content." }
+      ],
+      "sold_game": "Yes. Google claims nothing in the result, and fal.ai marks this model for commercial use",
+      "public_file": "Yes. Google claims nothing in the result, and no sentence forbids to give the file on. Nobody may build a model like theirs with it"
+    }
+  },
+  "out": {
+    "elevenlabs/sound-effects/v3": "Out. https://elevenlabs.io/sound-effects-terms, read on 2027-01-02, forbids to \"make Output available as isolated audio files or samples\": that is what a file in a public repository is",
+    "sonilo/v1.1": "Out. https://sonilo.com/terms-of-service, read on 2027-01-02: commercial use hangs on a plan with them, and a game of a team above 200,000 USD needs a larger one: unclear when bought through fal.ai"
+  },
+  "cues": {
+    "arts_light": {
+      "file": "Blows/arts_light", "channels": 2, "seconds": 2,
+      "words": {
+        "mirelo": "One single impact of holy light in a fantasy game: a hard bright crack at the very start, a deep heavy body right with it, then a wide burning shimmer like white fire that falls apart into fine glowing dust. Dry and close.",
+        "stable_small": "One single magical impact of holy light, fantasy game sound effect: hard bright crack at the very start, deep heavy boom with it, then a wide burning shimmer of white fire that crumbles into fine glowing dust. Dry, close, high quality."
+      }
+    },
+    "rise_light": {
+      "file": "Blows/rise_light", "channels": 1, "seconds": 3,
+      "words": {
+        "mirelo": "A steady bed of gathering energy in a fantasy game: white heat that hums and crackles while air is drawn into it, the same strength from start to end so that it can go round. Close, tense, even.",
+        "stable_small": "Steady loop of gathering magical energy, fantasy game sound effect: humming, crackling white heat with air being drawn into it, constant strength from start to end, tense, close, high quality."
+      }
+    },
+    "hit_steel": {
+      "file": "Blows/hit_steel", "channels": 1, "seconds": 1,
+      "words": {
+        "mirelo": "One single sword cut that lands on armor in a fantasy game: a short hard edge of steel at the very start, a dull heavy thud of leather and body right under it, over within a third of a second. Dry and close.",
+        "stable_small": "One single sword hit on armor, fantasy game sound effect: short hard steel edge at the very start, dull heavy thud of leather and body under it, very short, dry, close, high quality."
+      }
+    },
+    "giant_boss_upper": {
+      "file": "Music/giant_boss_upper", "channels": 2, "seconds": 123.43,
+      "words": {
+        "stable_medium": "Upper layer for an orchestral boss battle, instrumental, 175 BPM, C minor: wordless low and high choir in short stabs, french horns holding long notes, taiko and war drums doubling the beat. Dense and dark from the first second to the last, the same strength all the way, no melody in front.",
+        "lyria": "Compose a 124-second instrumental upper layer for an orchestral boss battle at 175 BPM in C minor, 4/4. Wordless low and high choir in short stabs, french horns holding long notes, taiko and war drums doubling the beat. Full strength from the first bar to the last: no intro, no ending, no fade, so that it can loop. No melody in front, no bells, no cymbal swells, no spoken or sung words."
+      }
+    }
+  }
+}

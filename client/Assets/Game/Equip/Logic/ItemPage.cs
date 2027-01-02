@@ -13,6 +13,8 @@ namespace Game.Equip
     /// <summary>One piece of equipment: its picture, level, breaks, values and what it does. Places: Units/README.md.</summary>
     public sealed class ItemPage : MenuPage
     {
+        public override bool HasScene => true;
+
         private readonly long _id;
         private GetItemReply? _look;
 
