@@ -318,7 +318,8 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
             code, said, asked = pretend(part)
             self.assertEqual(0, code, said)
             # Each command as far as it is written in the step: "timed" puts more words behind it.
-            commands = [" ".join(one).split(" --filter")[0] for one in asked]
+            # And of what is cut inside one part each program for itself: red together they would hide that nobody waits for one of them.
+            commands = [" ".join(one) if one[2:3] and one[2] in self.beside and "--filter" in one else " ".join(one).split(" --filter")[0] for one in asked]
             self.assertGreaterEqual(len(commands), len(steps(part)), "a step that calls nothing: " + str(commands))
             cases = [(command, how) for command in commands for how in RED if not (command in SAYS_NOTHING and how in ("finds no test", "runs none"))]
             with concurrent.futures.ThreadPoolExecutor() as many:  # each runs in a folder of its own

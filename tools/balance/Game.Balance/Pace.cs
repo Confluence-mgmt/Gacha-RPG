@@ -50,13 +50,13 @@ public sealed class Pace(GameConfig config, Party party, int level, Search? sear
     /// The first fights of these plans, each played once: the same seed ends the same way every time. A search asks for 8 fights of every plan, for 32 of the best ones and for the same 32 of
     /// the last two, and looks again after the others have chosen.
     /// </summary>
-    private ArraySegment<Try> Searched(BattleSetup setup, IReadOnlyList<Plan> plans, int fights)
+    public IReadOnlyList<Try> Searched(BattleSetup setup, IReadOnlyList<Plan> plans, int fights)
     {
         var played = _played.GetOrCreateValue(setup);
         var four = new Four([.. plans]);
         var known = played.GetValueOrDefault(four, []);
         if (known.Length < fights) played[four] = known = [.. known, .. Play(setup, plans, fights - known.Length, FirstSeed + known.Length)];
-        return new(known, 0, fights);
+        return new ArraySegment<Try>(known, 0, fights);
     }
 
     /// <summary>The plans of a team, as a key.</summary>

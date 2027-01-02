@@ -21,6 +21,9 @@ public sealed class PurchasesSettings
     /// <summary>A store that has not answered after so long is away. Half of one try of the app (NetTimes.OneTry, 10 seconds), so that it says so before the app gives up and asks again. SilentStoreTests.</summary>
     [Range(1, 60)] public int StoreSeconds { get; set; } = 5;
 
+    /// <summary>The same for a page of what we missed (StoreNotices/CatchUpJob.cs). Nobody waits for that one, and what it does not find is lost.</summary>
+    [Range(1, 600)] public int PageSeconds { get; set; } = 30;
+
     /// <summary>How often the server looks for starts that are over and for stores that have to be told something.</summary>
     [Range(1, 3600)] public int LookEverySeconds { get; set; } = 60;
 
