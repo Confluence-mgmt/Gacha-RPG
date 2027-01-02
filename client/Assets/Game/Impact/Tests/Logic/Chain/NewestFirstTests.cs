@@ -51,6 +51,30 @@ namespace Game.Impact.Tests
             Assert.That(shares.SelectMany(s => s).Count(s => Math.Abs(s - .6f) < .001f), Is.GreaterThan(10));
         }
 
+        /// <summary>While the large painted fire of one is on the glass, nobody else has a large light there (T-264).</summary>
+        [Test]
+        public void WhileTheBigOneBurnsNobodyElseIsLarge()
+        {
+            var (large, before, burns) = (0, 0, 0);
+            double since = -1;
+            for (var seed = 1ul; seed <= 3; seed++)
+                CastingTests.Play(ArtsStage.Giant, 4, seed, stage =>
+                {
+                    if (stage.Effects.Big < 0) since = -1;
+                    else if (since < 0) since = stage.Fight.Clock.Time;
+                    var there = Great(stage).Count(q => q.Light > .01f);
+                    if (since < 0) before += there;
+                    else if (stage.Fight.Clock.Time - since > EffectShow.StepsBack + 1)
+                    {
+                        burns++;
+                        large = Math.Max(large, there);
+                    }
+                });
+            Assert.That(before, Is.GreaterThan(30), "the others have one else");
+            Assert.That(burns, Is.GreaterThan(60));
+            Assert.That(large, Is.Zero);
+        }
+
         [Test]
         public void TheGroundHasTheColorOfTheElement()
         {
@@ -73,7 +97,7 @@ namespace Game.Impact.Tests
             }
             Assert.That(watched, Is.Not.Null);
             var then = colors.First(c => c.Ms >= 115);
-            Assert.That(Math.Max(then.Red, Math.Max(then.Green, then.Blue)) / 255f, Is.InRange(.33f, .55f));
+            Assert.That(Math.Max(then.Red, Math.Max(then.Green, then.Blue)) / 255f, Is.InRange(.2f, .33f)); // .33 to .55 in T-258: that bright it was one flat color, and the place was lost in it (T-264)
             Assert.That(then.Blue, Is.GreaterThan(then.Red), "water");
             Assert.That(then.Alpha, Is.GreaterThan(.75f)); // .8 is all of it: the place shows through
             Assert.That(stage.Show.Field[0].Alpha, Is.Zero, "and it goes");
