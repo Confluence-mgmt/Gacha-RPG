@@ -38,6 +38,17 @@ The one that fails is the one that goes by itself: first the hero fades, then th
 [Halden, Long Shadow](06-halden-arts-each-tenth.jpg) from 419.7 s and [Pell, Tangled Up](07-pell-arts-each-tenth.jpg) from 467.4 s, both at 1x, 5 s each.
 In both about 1.1 s go by between the end of the painting and his first blow, and for the first 0.2 to 0.3 s of that everybody stands still.
 
-## Weapons, so far
+## Weapons and the forge
 
-Old Breach Spear, from level 1 to 2: a ring of light, "ENHANCED", ATK 24 to 27 counted up, 500 gold taken, next step ready about 1.5 s later. The picture is sharp and large. On the tall phone the spear stands at the right edge and the middle of the page is empty.
+With test gifts (5,000 crystals, not bought) I summoned eleven times in The Open Armory.
+
+**Worst first**
+
+1. **The Armory shows a sword and calls it Breach Spear.** Large picture, 5 stars, ATK 75, but a sword ([left](08-weapons-wrong-picture-and-signs.jpg)). The painted spear is in the app and nobody sees it where it is sold. `BannerView.cs:386` takes the general sign (`"icon_" + Things.Icon(about)`) instead of `Things.OwnPicture`, which `RevealPopUp.cs:384` uses.
+2. **On "What came" all eleven carry the sign of a sword**, also vials, glasses and seals ([middle](08-weapons-wrong-picture-and-signs.jpg)). In the item list the same pieces have the right signs and colors: staff, shield, cross, horn ([right](08-weapons-wrong-picture-and-signs.jpg)). `RevealPopUp.cs:350`, `Things.Icon(card.Id)` knows no type.
+3. Small: "New" stands on the last of several equal pieces there, so the first two Old Mending Vials look known and the third one new.
+4. Small: on the tall phone the spear on the enhance page stands at the right edge, and the middle is empty ([picture](10-spear-at-the-edge.jpg)). Under the item list and the forge half of the page is sky.
+
+**Good:** old, polished and best are told apart at once: dull with brown feathers, steel with red feathers, gold with a glow. The best piece comes last, large and in gold light. Enhancing from level 1 to 2: a ring of light, "ENHANCED", ATK counted up from 24 to 27, 500 gold taken, next step ready about 1.5 s later.
+
+**The forge** opens before anything can be made in it: all five say "After chapter 1 of the story", and the page of each one says so again over a dull button ([picture](09-forge-after-chapter-1.jpg)). Clear, but the brightly lit house in town promises more. Behind it lies a bright sky and not a smithy.
