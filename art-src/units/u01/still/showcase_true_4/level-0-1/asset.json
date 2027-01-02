@@ -1,0 +1,80 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "showcase_true_4",
+  "trial": "showcases",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "d15110bd1a239d00677bdfc322654b5bc5f748c9ecaabb0d9e316819ec8b71ef",
+    "bytes": 4098346
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "2bc046afc71ef5e318b0119b74b75d38eae636a941ef4e33b21acf226ce86a12"
+  },
+  "provider": "fal.ai",
+  "model": "openai/gpt-image-2.6/sunburst/edit",
+  "prompt": "Picture 1 shows pose, framing and proportions only: copy them exactly.\nPicture 2 shows who this is: same face, same body, same clothes and weapon.\nA grown woman of 27, tall and slim, with a fine grown face, freckles, strong brows and long copper red curls. Wind blows hair and coat to the right. The greatsword is set point down before her: one straight unbroken blade that runs out at the lower edge, clearly brighter than her dark trousers, orange light in the cracks of its pale clay shell. She stands upright like a knight, stern. Cut at the middle of the thighs.\nThe hand at the left of the picture grips the black handle right below the gold pommel.\nThe hand at the right of the picture grips the same black handle right above the gold guard.\nBoth eyes look at us. Clear green eyes, the same in both.\nYoung, slim, smooth hands, each with four tapered fingers and a thumb.\nModern anime card illustration: clean ink line, two flat steps of shadow with hard edges, one light from the left.\nFlat bright blue #0047FF background, nothing else.",
+  "date": "2027-01-01T22:09:56Z",
+  "terms": {
+    "read_on": "2027-01-01",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-01/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-01/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=openai/gpt-image-2.6/sunburst/edit",
+        "copy": "artifacts/art/terms/2027-01-01/model-730f93f4a5e9.json",
+        "sha256": "730f93f4a5e9ea28639d54b534f950ecd0a6a1f2b661fbd444679daf81615c5b"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "auto"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/pose_true/pose_true.png",
+      "sha256": "0537aa803219f0a694503abbedf9faf53c4faac9e04b0ba63fc2c1fa68a92d0b"
+    },
+    {
+      "path": "art-src/units/u01/still/showcase_arts_2/level-0-1/generated.png",
+      "sha256": "e5e7d4de1f602ea1ef98059b68fcad06ddeb462a5be1c0ebfba0e3da5b81f306"
+    }
+  ],
+  "request_id": "01a2d34d-70bd-7c81-9a04-ea98dc63f25b",
+  "reservation": "3518b59b80ff4d38ad97a8838a47bb0a",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.3444,
+    "state": "list_price",
+    "estimate_usd": 0.3444,
+    "basis": "at most 1043 tokens text_in, 14000 tokens image_in, 12000 tokens text_out, 3568 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

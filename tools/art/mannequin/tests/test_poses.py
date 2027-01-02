@@ -272,6 +272,8 @@ EDGES = [
     ("forearm seen", "R", .80, (.772, .768), lambda x: free(TRUE, at=[-1.9 + .2 * x, -.5 + x, 2.8])),
     ("forearm seen", "R", 1.25, (-1.228, -1.232), lambda x: free(TRUE, at=[-1.9 - x, -.5, 2.8])),
     ("forearm in sight", "R", .60, (2.14, 2.19), lambda x: changed(TRUE, hands={"R": {**FIST, "at": [-1.9 + x, -.9, 1.2], "fingers": [.9, .1, .3], "palm": [.3, -.1, -.9], "elbow": 60}})),
+    ("elbow seen", "R", 40, (-2.03, -2.06), lambda x: free(TRUE, at=[-1.9 + .2 * x, -.5 + x, 2.8])),
+    ("elbow seen", "R", 150, (1.76, 1.70), lambda x: free(TRUE, at=[-1.9 + .2 * x, -.5 + x, 2.8])),
     ("arm raised", "R", 170, (0.8242, 0.8281), lambda x: free(TRUE, at=[-1.9 + .9 * x, -.5 + 7 * x, 2.8 - 3.4 * x], elbow=20)),
     ("shoulder up", "R", 45, (45.38, 45.78), lambda x: changed(TRUE, shoulders={"R": {"up": x, "front": 8}})),
     ("shoulder up", "R", -10, (-10.05, -10.16), lambda x: changed(TRUE, shoulders={"R": {"up": x, "front": 8}})),
@@ -339,7 +341,7 @@ for told_as, check, low, high in (("front", "thigh forward", -18, 133), ("out", 
               for limit in (low, high)]
 # Ends of a limit that no body can pass, because the number stops there by itself
 # "face behind the picture's parts" and "laid finger behind cloth" have their bad ones in Face and Laid, because they need parts that are drawn.
-NEVER = {("forearm in sight", 1), ("laid finger behind cloth", 0), ("laid finger behind cloth", .15), ("laid finger bend", 0), ("laid finger beside the next", 0), ("face behind the picture's parts", 0), ("face behind the picture's parts", .10), ("elbow bend", 0), ("arm raised", 0), ("wrist bend, grip", 0), ("wrist bend, resting", 0), ("head turned", 0), ("waist turned", 0), ("hand off the shaft", 0),
+NEVER = {("forearm in sight", 1), ("finger in the shaft", 9), ("thumb before the palm", 9), ("laid finger behind cloth", 0), ("laid finger behind cloth", .15), ("laid finger bend", 0), ("laid finger beside the next", 0), ("face behind the picture's parts", 0), ("face behind the picture's parts", .10), ("elbow bend", 0), ("arm raised", 0), ("wrist bend, grip", 0), ("wrist bend, resting", 0), ("head turned", 0), ("waist turned", 0), ("hand off the shaft", 0),
          ("fist against the shaft", 0), ("reach missed", 0), ("fingers closed", 330), ("finger off the shaft", 0), ("hand off the hip", 0), ("eye off the point", 0),
          ("eye turned", 0), ("knee missing", 0), ("blade toward the lens", -90), ("weapon in the picture", 1), ("blade seen", 1), ("hands in the picture", 1),
          ("face hidden", 0), ("plate on the wrong side", 0), ("blade unbroken", 0)}
@@ -352,7 +354,7 @@ class Edges(unittest.TestCase):
         for name, (low, high, why) in checks.LIMITS.items():
             self.assertRegex(why, r"star|CDC|AAOS|ours|person", name)
             for limit in (low, high):
-                if limit < 9:
+                if limit < 99:  # 99 stands for: no limit at this end
                     self.assertTrue((name, limit) in here or (name, limit) in NEVER, f"{name} {limit}")
         for name, limit in here:
             self.assertIn(limit, checks.LIMITS[name][:2], name)
