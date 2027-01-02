@@ -20,14 +20,14 @@ namespace Game.BattleOverlay
         private const float RingGrows = 8, ChainApart = 38;
         private const float RingSeconds = 0.35f, NoFlash = 0.25f, PlateSeconds = 0.87f, LastSeconds = 1.55f, OpeningFade = 10;
 
-        /// <summary>Ticks after the last wave has fallen: the strip and the rules of the boss come with the light, the large word strikes while the line still stands.</summary>
-        private const float BossFrom = 62, LastFrom = 78;
+        /// <summary>Ticks after the last wave has fallen: the strip and the rules of the boss come with the light, the large word strikes when the line has just gone, for both stand in the sky.</summary>
+        private const float BossFrom = 62, LastFrom = 78, LineGoes = 6;
 
         /// <summary>Who has seen the word of the last battle for so many seconds has read it.</summary>
         private const float LastRead = .9f;
 
         /// <summary>In ticks. So long after a cut-in the word of the last battle still waits: when the next one follows at once, it would strike between the two and be gone again.</summary>
-        private const float LastWaits = 10;
+        private const float LastWaits = 18;
 
         private static LightBox LightOf(Box box) => new LightBox(box.X, box.Y, box.Right, box.Bottom);
 
@@ -146,6 +146,9 @@ namespace Game.BattleOverlay
         /// <summary>1, or less when the player wants no flashes (spec 14.4).</summary>
         public float Calm { get; set; } = 1;
 
+        /// <summary>The player wants less shaking (spec 14.4).</summary>
+        public bool IsStill { get; set; }
+
         /// <summary>Somebody plays by himself, or will with the next tick: a tap counts at once, also while the fight stands still.</summary>
         public bool IsAuto => _autoWanted ?? IsAutoInTheSim;
 
@@ -232,9 +235,7 @@ namespace Game.BattleOverlay
             _endDark = sheet.Add("End", new Box(0, 0, glass.Width, glass.Height));
             _endDark.Picture("", _endDark.Box, "ground", "scrim");
             var (place, middle) = At("Words");
-            // On a short glass it stands a little lower than the other two, because it strikes while the line of the way is still there.
-            var under = _way["/Count"].Box.Bottom - (middle.MiddleY - BigWord.Half);
-            _last = new BigWord(sheet, "Last", Words[TextIds.Last], place, middle.Moved(0, Math.Max(0, under)), WordWay.Strike, "danger", _width);
+            _last = new BigWord(sheet, "Last", Words[TextIds.Last], place, middle, WordWay.Strike, "danger", _width);
             _victory = new BigWord(sheet, "Victory", Words[TextIds.Victory], place, middle, WordWay.Spin, "title", _width, () => _shine = new VictoryLight(sheet, middle));
             _defeat = new BigWord(sheet, "Defeat", Words[TextIds.Defeat], place, middle, WordWay.Sink, "shade", _width);
 
@@ -295,7 +296,7 @@ namespace Game.BattleOverlay
             var clear = 1 - Math.Max(Math.Max(dark, _way.On ? _way.Alpha : 0), _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
             StepBack(seconds);
             clear *= _ahead;
-            foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
+            foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On && !_last.IsOn); // the ring hangs in the same sky as the line and the large word
             // Who gives way to whom: README.md. What stands still, the names of the enemies, the Arts Chain, great numbers, names of items, all other numbers.
             StandStill();
             Numbers.Hold(_board, time);
@@ -303,14 +304,14 @@ namespace Game.BattleOverlay
             SpareOverHeads();
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear, _board);
             _board.Spared = faces;
-            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On && !_loot.IsOn, Fight.IsOver);
+            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On && !_loot.IsOn && !_last.IsOn, Fight.IsOver);
             foreach (var tag in _tags) tag.GiveWayTo(Chain.Taken);
             if (Chain.Taken is { } chain)
             {
                 Numbers.GiveWayTo(chain);
                 _board.Take(chain);
             }
-            _loot.Draw(seconds, Calm, Fight.Flashes);
+            _loot.Draw(seconds, Calm, Fight.Flashes, _buttonsAhead);
             Numbers.Pass(_field, time, _ahead);
             Numbers.Put(_board, time, true);
             DrawPlates(seconds, time);
@@ -336,11 +337,16 @@ namespace Game.BattleOverlay
         private void StepBack(float seconds)
         {
             var isCovered = Fight.Gate.Hides(LightSheet.CutIn, new LightBox(0, 0, _field.Width, _field.FieldHeight)) > OfAPainting;
-            _ahead = Math.Min(1, Math.Max(0, _ahead + ((isCovered ? -1 : 1) * seconds / StepsBackSeconds)));
+            _ahead = Step(_ahead, isCovered);
+            _buttonsAhead = Step(_buttonsAhead, _isOverButtons && (_last.HasAPlace || _victory.HasAPlace || _defeat.HasAPlace));
+            float Step(float now, bool isBack) => Math.Min(1, Math.Max(0, now + ((isBack ? -1 : 1) * seconds / StepsBackSeconds)));
         }
 
+        /// <summary>So much of the field, or of the place of a large word, is under a cut-in: then the word waits.</summary>
+        private const float OfACutIn = .05f;
+
         private const float OfAPainting = .3f, StepsBackSeconds = .1f;
-        private float _ahead = 1;
+        private float _ahead = 1, _buttonsAhead = 1; // those at the top also make room for a large word on a low glass
 
         private Func<int, bool>? _isPulled;
 
@@ -496,7 +502,8 @@ namespace Game.BattleOverlay
         private void Buttons()
         {
             // One lay on the face of a hero. A finger finds them in their places all the same.
-            _menu.Alpha = _speed.Alpha = _auto.Alpha = _ahead;
+            _auto.Alpha = _ahead;
+            _menu.Alpha = _speed.Alpha = _ahead * _buttonsAhead;
             _speed["/Label"].Say(Fight.Clock.Speed, "", "x");
             // After the last blow they do nothing any more.
             _speed.On = Hands.IsSolo && End.Phase == EndPhase.Fighting;
@@ -680,7 +687,8 @@ namespace Game.BattleOverlay
             _way.On = moment.Kind == MomentKind.Between;
             if (_way.On)
             {
-                _way.Alpha = moment.LineAtTime(time);
+                // The line is gone when the large word strikes: both stand in the sky.
+                _way.Alpha = Math.Min(moment.LineAtTime(time), moment.LeadsToTheLast ? (float)Math.Min(1, Math.Max(0, (moment.Since + LastFrom - time) / LineGoes)) : 1);
                 var at = _wayLine.Right - _wayLine.Width * moment.MarkAtTime(time);
                 _wayMark.Box = new Box(at - 32, _wayLine.MiddleY - 32, 64, 64);
                 _wayGone.Box = new Box(at, _wayLine.Y, _wayLine.Right - at, _wayLine.Height);
@@ -698,21 +706,45 @@ namespace Game.BattleOverlay
             var since = (float)(time - _lastSince) / SimInfo.TicksPerSecond;
             // Never over a cut-in: both are red and both say something. It waits until that is gone, and whoever could not read it yet sees it from the beginning (T-274). In a room no cut-in holds the
             // time, so what the last gate lets through is asked too.
-            var isBehind = (Fight.Clock.Holds & Hold.CutIn) != 0 || Fight.Gate.Hides(LightSheet.CutIn, LightOf(_last.Place)) > .05f;
+            var isBehind = (Fight.Clock.Holds & Hold.CutIn) != 0 || Fight.Gate.Hides(LightSheet.CutIn, new LightBox(0, 0, _field.Width, _field.FieldHeight)) > OfACutIn || Fight.Gate.Hides(LightSheet.CutIn, LightOf(_last.Place)) > OfACutIn;
             if (isBehind && since >= -LastWaits / SimInfo.TicksPerSecond)
             {
                 _lastSince = since < LastRead ? time + LastWaits : double.NegativeInfinity;
                 since = -1;
             }
-            _last.Draw(End.Phase == EndPhase.Fighting ? since : -1, LastSeconds - BigWord.Length(0, WordWay.Strike), Calm, Fight.Flashes);
+            if (End.Phase != EndPhase.Fighting) since = -1;
+            if (_last.NeedsAPlace(since)) PutInTheSky(_last);
+            _last.Draw(since, LastSeconds - BigWord.Length(0, WordWay.Strike), Calm, Fight.Flashes, IsStill);
         }
+
+        /// <summary>
+        /// The large words stand in the sky: under the buttons and over the highest head (R120: the word of a victory hid a hero completely). Where there is not room enough for all of it the buttons step back
+        /// for it, as they do for a painting.
+        /// </summary>
+        private void PutInTheSky(BigWord word)
+        {
+            var foot = _field.BandTop;
+            for (var i = 0; i < Fight.Figures.Count; i++)
+            {
+                var figure = Fight.Figures[i];
+                if (figure.Unit.Present && figure.Unit.Alive) foot = Math.Min(foot, Fight.PlaceOnGlass(_field, figure).HeadY);
+            }
+            foot -= OverHead;
+            var top = Math.Max(At("Menu").Box.Bottom, _loot.IsOn ? _loot.Place.Bottom : 0) + UnderButtons;
+            _isOverButtons = foot - top < word.Wants;
+            word.Stand(_isOverButtons ? Sheet.Glass.Above + UnderButtons : top, foot);
+        }
+
+        private const float OverHead = 14, UnderButtons = 8;
+        private bool _isOverButtons;
 
         private void DrawEnd()
         {
             var isWon = End.Outcome == BattleOutcome.Victory;
-            _shine.Draw(isWon ? End.WordSince : -1, Calm);
-            _victory.Draw(isWon ? End.WordSince : -1, EndFlow.WordStays, Calm, Fight.Flashes);
-            _defeat.Draw(isWon ? -1 : End.WordSince, EndFlow.WordStays, Calm, Fight.Flashes);
+            if ((isWon ? _victory : _defeat) is var word && word.NeedsAPlace(End.WordComes)) PutInTheSky(word);
+            _shine.Draw(isWon ? End.WordSince : -1, Calm, _victory.Lower);
+            _victory.Draw(isWon ? End.WordComes : -1, EndFlow.WordStays, Calm, Fight.Flashes);
+            _defeat.Draw(isWon ? -1 : End.WordComes, EndFlow.WordStays, Calm, Fight.Flashes);
             _endDark.On = End.Dark > 0;
             _endDark.Alpha = End.Dark;
         }

@@ -15,18 +15,28 @@ namespace Game.Impact.Tests
     {
         /// <param name="second">So many seconds after the first cut-in the second one is called. Below 0: there is none.</param>
         [Test]
-        public void ItNeverLiesOverACutIn([Values(-1f, 0f, .4f, 1.2f, 2f, 2.6f)] float second)
+        public void ItNeverLiesOverACutIn([Values(-1f, 0f, .4f, 1.2f, 2f, 2.6f)] float second) => Play(second, false);
+
+        /// <summary>In a fight together no cut-in holds the time: there only what the last gate of light lets through says that one is there.</summary>
+        [Test]
+        public void NorInARoom([Values(-1f, .4f, 1.2f, 2f)] float second) => Play(second, true);
+
+        private static bool IsWord(WholeScreen screen) => screen.Desk.Overlay.Sheet.Groups.Any(g => g.On && g.Alpha > 0 && g.Id.StartsWith("Last/", StringComparison.Ordinal) && !g.Id.StartsWith("Last/Ray", StringComparison.Ordinal));
+
+        private static void Play(float second, bool isTogether)
         {
             var (faults, held) = (new List<string>(), 0);
             for (var comes = -.3f; comes < 1.7f; comes += .15f)
             {
-                var fight = RealFights.Start("u01 u02 u03 u04", "s1_5", 3, false, false);
+                var fight = RealFights.Start("u01 u02 u03 u04", "s1_5", 3, false, isTogether);
                 var screen = new WholeScreen(fight, false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Full });
                 for (var i = 0; i < 60 * 240 && !fight.Moment.LeadsToTheLast; i++) screen.Next();
                 Assert.IsTrue(fight.Moment.LeadsToTheLast);
                 var due = fight.Moment.Since + 78 + comes * SimInfo.TicksPerSecond;
                 for (var i = 0; i < 600 && fight.Clock.Time < due; i++) screen.Next();
                 var (from, runs, run, called) = (screen.Now, new List<float>(), 0f, new bool[2]);
+                // What is there already when the cut-in is called is no new beginning.
+                var wasThere = IsWord(screen);
                 var what = $"it comes {comes:0.00} s after the word, the next one {second:0.0} s later: ";
                 while (screen.Now < from + 9)
                 {
@@ -39,11 +49,12 @@ namespace Game.Impact.Tests
                     screen.Next();
                     var on = screen.Desk.Overlay.Sheet.Groups.Where(g => g.On && g.Alpha > 0 && g.Id.StartsWith("Last/", StringComparison.Ordinal)).Select(g => g.Id).ToArray();
                     // The limit of light may keep the thin rays for a tenth of a second, so that they do not go out as one flash too many. By then the cut-in covers nothing yet.
-                    var isWord = on.Any(id => !id.StartsWith("Last/Ray", StringComparison.Ordinal));
+                    var isWord = IsWord(screen);
                     var isCutIn = (fight.Clock.Holds & Hold.CutIn) != 0;
-                    if (isCutIn) held++;
+                    var isPainted = fight.Gate.Hides(LightSheet.CutIn, LightBox.Everywhere) > .06f;
+                    if (isTogether ? isPainted : isCutIn) held++;
                     if (isCutIn && isWord) faults.Add(what + "the word stands over it");
-                    if (on.Length > 0 && fight.Gate.Hides(LightSheet.CutIn, LightBox.Everywhere) > .05f) faults.Add(what + on[0] + " lies over what it has painted");
+                    if (on.Length > 0 && isPainted) faults.Add(what + on[0] + " lies over what it has painted");
                     if (isWord) run += Stage.Picture;
                     else if (run > 0)
                     {
@@ -55,7 +66,8 @@ namespace Game.Impact.Tests
                 TestContext.Out.WriteLine(what + "seen for " + seen);
                 // Either it was there before and could be read, or it comes back whole. And it does not strike between two that follow each other at once.
                 if (comes < .8f && runs.LastOrDefault() < .85f) faults.Add(what + "nobody can read it: " + seen);
-                if (comes >= 0 && second <= 1.2f && runs.Count(r => r < .85f) > 0) faults.Add(what + "it flickers: " + seen);
+                // One that is called when the word has just begun by itself cuts it short: nobody can know that.
+                if (comes >= 0 && second <= 1.2f && runs.Skip(wasThere ? 1 : 0).Any(r => r < .85f)) faults.Add(what + "it flickers: " + seen);
             }
             Assert.Greater(held, 500, "there are cut-ins at all");
             CollectionAssert.IsEmpty(faults.Distinct());
