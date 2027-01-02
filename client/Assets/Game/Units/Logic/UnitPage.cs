@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Game.Config;
 using Game.Contracts;
 using Game.Menu;
+using Game.UiKit;
 using Element = Game.UiKit.Element;
 using State = Game.UiKit.State;
 
@@ -77,15 +78,20 @@ namespace Game.Units
             var growth = _growth?.Unit.Id == unit.Id ? _growth : null;
             var worn = _slots?.UnitId == unit.Id ? _slots : null;
             // The lit ground under the feet; it stays when the next unit comes in. All of it lies over the boxes and within the glass, and so do his feet.
-            const float X = 420, Y = 246, Wide = 651, High = 1050;
-            yield return Make.Part("Ground", "art", "between", X, Y, Wide, High, e => (e.Art, e.Held) = ("home_ground", true));
+            // On a higher glass than drawn they keep their size and stand lower: larger ones would run over its edge and behind the values (T-279).
+            const float Right = 1071, Largest = 1050, Shape = 651 / Largest;
+            var more = Math.Max(0, Desk.GlassHigh - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow));
+            float from = 246 + more, tall = Largest - more, broad = tall * Shape, side = Right - (Largest * Shape + broad) / 2;
+            yield return Make.Part("Ground", "art", "between", side, from, broad, tall, e => (e.Art, e.Held) = ("home_ground", true));
             // As high as the glass leaves room. A picture for each unit, so that the next one comes in and does not only change.
-            var (left, top, wide, high) = HeroArt.Stand(unit.Unit, X, Y, Wide, High);
+            var (left, top, wide, high) = HeroArt.Stand(unit.Unit, side, from, broad, tall);
             yield return Make.Part("Picture/" + unit.Id, "art", "between", left, top, wide, high, e => // in the shape of the paintings, and right of the values
             {
                 (e.Means, e.Art, e.Swipe, e.Form, e.Icon) = (unit.Id.ToString(), Things.Figure(unit.Unit), "Unit", "lit", Things.ElementOf(Desk.Config, unit.Unit));
                 // Between the arrows, and clear of everything else that a finger may mean.
-                e.HitNumbers = new float[] { 130, 660, 820, 420 };
+                // On a higher glass than drawn the picture grows by so much around its middle, and the finger's place lies as much lower as he does.
+                float grows = (high + more) / high, edge = left + (wide - wide * grows) / 2;
+                e.HitNumbers = new[] { left + (130 - edge) / grows, top + (660 + more - top) / grows, 820 / grows, 420 / grows };
             });
             // The boxes of a hero have the color of their element.
             var element = Things.ElementOf(Desk.Config, unit.Unit);
