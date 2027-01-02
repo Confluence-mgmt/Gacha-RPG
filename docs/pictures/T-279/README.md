@@ -11,6 +11,7 @@ Drawn by `UiKit/Preview~/preview.mjs`, not by Unity. Each picture: small phone 1
 | `personal-data.jpg` | 40 % empty | a way to ask us | after, clearly |
 | `deleted.jpg` | 30 % empty | the same | after, weakly to clearly |
 | `team.jpg` | the wall pulled to 666, its limit is 560 | cut to its place | **before**, weakly: it likes the two golden bands, which the cut takes away. Kept all the same: pulled by a half, the leaves on the wall were too thin |
+| `hero.jpg` | the platform ran 38 over the edge, and what he wears adds lay behind him; the finger that turns him reached under the arrow | as large as on the tall phone, standing lower (after: opened from a list, so with arrows) | not asked |
 
 One judge, sides mixed, it saw only the pictures of 1080 x 2400. In the town it found the arrow lying on the trees. After that the arrows went to the edge and the island became a little smaller; and the row under "Delete the account" became a little higher; nobody judged these last steps anew.
 

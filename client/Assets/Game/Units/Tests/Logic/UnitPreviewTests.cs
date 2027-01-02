@@ -73,7 +73,7 @@ namespace Game.Units.Tests
         [Test]
         public void EachHeroStandsBesideTheValues()
         {
-            foreach (var (name, glass) in PaperMenu.WithoutHigh)
+            foreach (var (name, glass) in PaperMenu.Glasses)
                 foreach (var unit in HeroArt.Painted.Append("u06").Where(u => PaperMenu.Config.Tables.UnitTable.TryFindById(u, out _)))
                 {
                     using var menu = new PaperMenu(glass, Places());
@@ -84,13 +84,20 @@ namespace Game.Units.Tests
                     menu.Pass(1000);
                     menu.Tap("Units_list");
                     menu.Pass(1000);
-                    menu.Desk.Go(new UnitPage(101));
+                    menu.Desk.Go(new UnitPage(101, new long[] { 101, 102, 104 })); // with the arrows, as from the list
                     menu.Pass(1000);
                     menu.WritePieces("Unit-" + unit, name);
                     var picture = menu.Place("Picture/101");
                     var ground = menu.Place("Ground");
                     Assert.AreEqual(unit == "u06" ? 720 / 864f : 1050 / 1694f, picture.Width / picture.Height, .003f, name + " " + unit);
                     Assert.AreEqual(ground.Y + HeroArt.FootLine * ground.Height, unit == "u06" ? picture.Bottom : picture.Y + HeroArt.FootLine * picture.Height, unit == "u06" ? 14 : 1f, name + " " + unit); // the shadow has a frame of its own, and stands a little further back on the stone of a short glass
+                    // A finger that turns him does not take what the arrows beside him are for (T-279).
+                    var turns = menu.Pieces.Single(p => p.Id == "Picture/101").Hit!.Value;
+                    foreach (var arrow in new[] { "Before", "Next" })
+                    {
+                        var hit = menu.Pieces.Single(p => p.Id == arrow).Hit!.Value;
+                        Assert.IsTrue(turns.X >= hit.Right || turns.Right <= hit.X || turns.Y >= hit.Bottom || turns.Bottom <= hit.Y, name + " " + unit + ": " + arrow + " under the finger that turns him");
+                    }
                     // He is there to be seen, from head to foot: no box lies over his feet, and the edge of the glass cuts neither him nor his ground (T-245).
                     Assert.IsTrue(ground.X >= 0 && ground.Right <= menu.Width && picture.X >= 0 && picture.Right <= menu.Width + (unit == "u06" ? 40 : 0), name + " " + unit + ": within the glass"); // the frame of the shadow has clear sides
                     foreach (var box in menu.Ids.Where(id => id.StartsWith("Passive/", StringComparison.Ordinal) || id.StartsWith("Worn", StringComparison.Ordinal) || id.StartsWith("Arts", StringComparison.Ordinal)))
