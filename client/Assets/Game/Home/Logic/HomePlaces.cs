@@ -26,7 +26,7 @@ namespace Game.Home
             new MenuPlace("Missions", () => new MissionsPage())
             {
                 Feature = "Daily",
-                Mark = player => player.Daily.Missions.Any(m => m.State == MissionProgress.Ready) ? "!" : null,
+                Mark = player => player.Daily.Missions.Any(MissionsPage.IsReadyHere) ? "!" : null,
             },
         };
     }

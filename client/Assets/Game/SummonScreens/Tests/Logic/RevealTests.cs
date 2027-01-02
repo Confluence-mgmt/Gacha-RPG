@@ -242,7 +242,7 @@ namespace Game.SummonScreens.Tests
             for (var i = 0; i < 10_000; i++)
             {
                 var lowest = dice.Next(4);
-                var cards = Enumerable.Range(0, 11).Select(_ => Card(tiers[dice.Next(lowest, tiers.Length)], dice.Next(2) == 0)).OrderBy(c => c.Tier).ToArray();
+                var cards = Enumerable.Range(0, 11).Select(k => new RevealCard("u" + k, tiers[dice.Next(lowest, tiers.Length)], false, dice.Next(2) == 0, ReceivedAs.Unit)).OrderBy(c => c.Tier).ToArray();
                 var reveal = new Reveal(cards);
                 var others = Math.Max(0, cards.Count(c => c.Tier == SummonTier.Ascended) - 1);
                 Assert.That(reveal.Lasts, Is.LessThanOrEqualTo(Reveal.Longest + others * (Reveal.OpenTime + Reveal.RingsTime + Reveal.ArriveTime + Reveal.ArtTime)), string.Join(" ", cards.Select(c => c.Tier)));
@@ -311,7 +311,7 @@ namespace Game.SummonScreens.Tests
             }
         }
 
-        /// <summary>The order in which they come, whatever order the server drew them in: by stars, then those of the banner, and of two alike the new one later. So the hero of the banner is the last one, and has the whole show.</summary>
+        /// <summary>The order in which they come, whatever order the server drew them in: by stars, then those of the banner, and of two alike the new one later. Who comes twice and is new says so the first time he is shown, and his other one comes right behind him (T-276). So the hero of the banner is the last one, and has the whole show.</summary>
         [Test]
         public void TheOneOfTheBannerComesLast()
         {
@@ -323,13 +323,35 @@ namespace Game.SummonScreens.Tests
                 var cards = RevealCard.Of(new PullReply { Pulls = pulls, Received = new Received { Lines = Array.Empty<ReceivedLine>() } }, new PlayerStore(null!));
                 Assert.AreEqual(("u01", true), (cards[^1].Id, cards[^1].Featured), "turn " + turn);
                 Assert.AreEqual("u04", cards[0].Id);
-                Assert.AreEqual(("u02", false), (cards[1].Id, cards[1].IsNew), "the second one of her is not new, and runs by before the new ones");
-                Assert.IsTrue(cards.Skip(2).All(c => c.IsNew));
+                CollectionAssert.AreEqual(new[] { ("u02", true), ("u02", false), ("u05", true) }, cards.Skip(1).Take(3).Select(c => (c.Id, c.IsNew)));
                 CollectionAssert.Contains(Beats(new Reveal(cards)), (Beat.Arrive, 4));
             }
             // An Ascended one is rarer still.
             var best = RevealCard.Of(new PullReply { Pulls = drawn.Append(Pull("u07", SummonTier.Ascended)).ToArray(), Received = new Received { Lines = Array.Empty<ReceivedLine>() } }, new PlayerStore(null!));
             Assert.AreEqual("u07", best[^1].Id);
+        }
+
+        /// <summary>As in the picture of the fourth build: Sable and Garrick came twice as if the player had them, and only then as new ones. Whoever comes first of each is new, in any order of the server.</summary>
+        [Test]
+        public void WhoIsNewIsNewTheFirstTime()
+        {
+            var (dice, last) = (new Random(276), 0);
+            for (var turn = 0; turn < 500; turn++)
+            {
+                var pulls = Enumerable.Range(0, 11).Select(_ => new PulledOne { Id = "u0" + dice.Next(1, 8), Tier = SummonTier.Star5 }).ToArray();
+                foreach (var pull in pulls) pull.Tier = pull.Id == "u07" ? SummonTier.Ascended : pull.Id == "u06" ? SummonTier.Star4 : SummonTier.Star5;
+                var cards = RevealCard.Of(new PullReply { Pulls = pulls, Received = new Received { Lines = Array.Empty<ReceivedLine>() } }, new PlayerStore(null!));
+                Assert.AreEqual(11, cards.Length);
+                var seen = new HashSet<string>();
+                foreach (var card in cards) Assert.AreEqual(seen.Add(card.Id), card.IsNew, "{0}", string.Join(" ", cards.Select(c => c.Id + (c.IsNew ? "!" : ""))));
+                // The show is for somebody new, also when one more of him is the last.
+                if (cards.Any(c => c.Tier == SummonTier.Ascended)) continue;
+                var best = Enumerable.Range(0, 11).Last(i => cards[i].IsNew);
+                Assert.AreEqual(SummonTier.Star5, cards[best].Tier);
+                CollectionAssert.Contains(Beats(new Reveal(cards)), (Beat.Arrive, best));
+                if (best < 10) last++;
+            }
+            Assert.Greater(last, 5, "the case was there");
         }
 
         /// <summary>One tap is enough for each: to the one who comes, and from him to the next. Eleven are through with one for each and three more for the best.</summary>

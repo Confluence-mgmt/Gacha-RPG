@@ -171,11 +171,11 @@ public sealed class MissionBook
         return DailyAnswer<MissionChange>.No(today ? DailyRefusal.AlreadyClaimed : DailyRefusal.NotFinished);
     }
 
-    /// <summary>Gives every reward that waits.</summary>
-    public DailyAnswer<MissionChange> ClaimAll(MissionState state, DateTimeOffset now)
+    /// <summary>Gives every reward that waits. only: of these missions. One that nobody knows is no fault: the config may have changed meanwhile.</summary>
+    public DailyAnswer<MissionChange> ClaimAll(MissionState state, DateTimeOffset now, IReadOnlyCollection<string>? only = null)
     {
         var open = Open(state, now);
-        var ready = missions.SelectMany(mission => Waiting(open, mission).Select(row => (Row: row, mission.Gets))).ToArray();
+        var ready = missions.Where(mission => only == null || only.Contains(mission.Id)).SelectMany(mission => Waiting(open, mission).Select(row => (Row: row, mission.Gets))).ToArray();
         return ready.Length == 0
             ? DailyAnswer<MissionChange>.No(DailyRefusal.NothingToClaim)
             : DailyAnswer<MissionChange>.Yes(new(Claimed(open, [.. ready.Select(one => one.Row)]), Amounts.Merge(ready.SelectMany(one => one.Gets))));

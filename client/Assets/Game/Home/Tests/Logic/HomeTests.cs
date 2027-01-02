@@ -226,12 +226,9 @@ namespace Game.Home.Tests
             // Missions: first what can be claimed, then the others with a way there.
             menu.Tap("Missions");
             menu.Pass(600);
-            CollectionAssert.AreEqual(new[] { "Mission/stage_won_daily", "Mission/login_weekly", "Mission/summoned_daily", "Mission/story_first" }, menu.Ids.Where(i => i.StartsWith("Mission/", StringComparison.Ordinal)));
+            CollectionAssert.AreEqual(new[] { "Mission/stage_won_daily", "Mission/login_weekly", "Mission/summoned_daily" }, menu.Ids.Where(i => i.StartsWith("Mission/", StringComparison.Ordinal)));
             Assert.AreEqual("Win stages: 3", menu.Part("Mission/stage_won_daily").Text);
             Assert.AreEqual("Gold x5,000", menu.Part("Mission/stage_won_daily").Text2);
-            Assert.AreEqual("1/10", menu.Part("Done/story_first").Text);
-            Assert.AreEqual("A task for you", menu.Part("Mission/story_first").Text, "one that nobody has words for");
-            Assert.IsFalse(menu.Has("Go/story_first"), "nobody knows where");
             menu.Tap("Claim/stage_won_daily");
             menu.Pass(1700);
             Assert.AreEqual("199,250", menu.Part("Top/Gold").Text);

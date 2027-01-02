@@ -24,11 +24,15 @@ namespace Game.Client.Tests
         /// <summary>Pixels for a unit of the canvas. STAGE_SCALE=1 is as large as on the glass, and takes four times as long.</summary>
         private static readonly float Scale = float.Parse(Environment.GetEnvironmentVariable("STAGE_SCALE") ?? ".5", System.Globalization.CultureInfo.InvariantCulture);
 
+        /// <summary>Of the stage: a small phone. STAGE_HIGH=1282 is the one of 1080 x 2400.</summary>
+        private static readonly int High = int.Parse(Environment.GetEnvironmentVariable("STAGE_HIGH") ?? "983", System.Globalization.CultureInfo.InvariantCulture);
+
         [Test]
         public void OfEachMove([ValueSource(typeof(StageFightTests), nameof(StageFightTests.WithSheets))] string unit, [Values("skill", "arts", "true_arts", "super_arts")] string move)
         {
             if (!PaintedGlass.IsFetched) Assert.Pass("the pictures are not fetched (git lfs pull)");
             var stage = StageFightTests.Of(unit);
+            stage.Fit(StageFight.Wide, High);
             // Glass shows a whole phone. Of it the stage is the field, which is as high.
             var painted = new WithFire(new PaintedGlass(Place.Dusk, true), stage, unit == "u01" ? new Drawings(CameraPictures.Read) : null);
             var glass = new Glass(stage.Fight, stage.Layout, Scale) { Painted = painted };

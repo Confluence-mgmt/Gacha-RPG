@@ -1,15 +1,15 @@
-"""Halden (u14) from head to foot, for pages on which several heroes stand side by side (T-266). Everybody else stands there as figure_<unit>; his is a painting in an arch.
-  tools/art/post/run.sh makes the environment; then from the root of the repo:  <its python> client/Assets/Game/FirstSession/Preview~/whole.py
+"""Halden (u14) from head to foot: figure_u14 (T-266; since T-276 on every page, before he stood in an arch that ended at his knees). Everybody else: frame.py. Afterwards: frame.py record
+  tools/art/post/run.sh makes the environment; then from the root of the repo:  <its python> client/Assets/Art/Heroes/Paint~/whole.py
 Nothing is bought, downloaded or painted: the body comes out of the key picture that we own (art-src/units/u01/still/key_u14), with GrabCut (Rother and others, 2004, in OpenCV) and edges that were traced by eye.
-The great ring behind him stays behind. His raised hand has five fingers and no thumb (Art/Heroes/Paint~/frame.py), so the light that he calls shines there and covers it.
+The great ring behind him stays behind. His raised hand has five fingers and no thumb (frame.py), so the light that he calls shines there and covers it.
 """
 import os
 import cv2
 import numpy as np
 from PIL import Image
 KEY = 'art-src/units/u01/still/key_u14/level-0-1/generated.png'
-OUT = 'client/Assets/Game/FirstSession/Resources/Looks/Plain/Pictures/whole_u14.png'
-W, H, FOOT = 1050, 1694, 1600  # the frame of Art/Heroes/Paint~/frame.py, and the line on which all stand
+OUT = 'client/Assets/Art/Heroes/Resources/Looks/Plain/Pictures/figure_u14.png'
+W, H, FOOT = 1050, 1694, 1600  # the frame of frame.py, and the line on which all stand
 # All places in a picture 700 wide. Somewhere in here he is,
 MAY = [(318, 122), (345, 124), (372, 136), (385, 165), (392, 190), (430, 190), (455, 160), (458, 138), (455, 118), (452, 92), (470, 82), (488, 70), (510, 66), (520, 80), (508, 105), (508, 130), (516, 160), (512, 200), (500, 212), (470, 232), (520, 228), (560, 240), (592, 280), (592, 345), (560, 392), (530, 396), (470, 362), (440, 362),
        (432, 375), (450, 430), (490, 500), (512, 546), (555, 598), (605, 638), (655, 690), (655, 704), (622, 738), (600, 788), (558, 822), (552, 822), (520, 760), (480, 760), (482, 800), (500, 870), (506, 915), (462, 922), (440, 885), (440, 830), (400, 715), (320, 722), (326, 790), (324, 835), (290, 856), (222, 868), (212, 856),
