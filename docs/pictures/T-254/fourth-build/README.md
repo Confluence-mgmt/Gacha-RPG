@@ -84,12 +84,20 @@ Films of 4 s: [1-4](black-field-1-4.mp4), [1-5](black-field-1-5.mp4). [Strip](10
 **It is not the dark between two battles, and the app did not stutter.** That dark was over 0.6 s before. In a robot play each picture is exactly 1/30 s of the game, however long it takes to draw (`RobotRunner.cs:70`), so a slow picture cannot stretch it. The pictures that are missing to 30 are those in which a cut-in stands still. The log of the app shows no loading during the fights. One picture took long (8.8 s in 1-4, 4.6 s in 1-5); for the game that is 1/30 s too. Nobody flicked: Auto was on.
 Nothing of the line is in the black. Heroes, enemies, names, bars, numbers and the cut-in stand over it; only sky and ground are gone.
 
-**The cause, read in the code of this build and not yet run as a test** (`client/Assets/Game/Impact/Logic/ImpactShow.cs`, `Darken`, 810 to 845):
+**The cause, read in the code of this build and proven below** (`client/Assets/Game/Impact/Logic/ImpactShow.cs`, `Darken`, 810 to 845):
 1. An Arts that has struck wants the field quite dark (`_struck[i]`, `strikeBp` 10000). Normally the color of its element lies there instead, at 80 %.
 2. Its blow ends the battle. On the way to the next one the fight does not tick, so the Arts is still running afterwards, and `_struck` is still set.
 3. The color is gone by then: it stays only 6 ticks after the last blow (`Flood.cs`), and the clock of the display runs on along the way. What is left is the full dark with no color: black.
 4. The guard against flashes holds it back at first. The next cut-in lets it in (`Aim`, `goesAlong`).
 5. A cut-in stops the fight, so the old Arts does not end, and the black stays for the length of every cut-in that follows.
+
+**Proven without Unity:** [a probe](black-field-probe.cs.txt) plays 1-4 and 1-5 thirty times each on Auto in the logic of the fight, with the team of this play (Pell, Sable, Oriel, Dorrin). Seed 11 of 1-4 is black for 1.5 s, for example.
+
+| Code | Black with no color, 60 fights |
+|---|---|
+| `6d4a0fe5`, this build | 90 times, and all 90 after an Arts that went on over the way |
+| The same, with `_struck[i]` forgotten on the way (one line) | never |
+| `6b958180`, the next build, as it is | never: since `ff7fe858c` no dark covers more than three quarters of the place |
 
 It fits all that the film shows: black only after a battle that an Arts ended, the start with a cut-in, the end with the next blow or the end of the old Arts. **To make it happen in a test:** a battle whose last enemy falls to a blow of an Arts that has not ended, and in the next one another hero's Arts at once.
 

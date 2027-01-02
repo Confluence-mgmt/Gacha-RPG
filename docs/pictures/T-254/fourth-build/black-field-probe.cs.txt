@@ -1,0 +1,66 @@
+using System;
+using System.Linq;
+using Game.BattleView;
+using Game.Sim;
+using Game.Sim.FromConfig;
+using NUnit.Framework;
+
+namespace Game.Impact.Tests
+{
+    public sealed class BlackProbe
+    {
+        // The party of the play: Pell, Sable, Oriel, Dorrin with their numbers of then.
+        private static Fight Start(string stage, ulong seed, string[] ids)
+        {
+            var config = Fights.Config;
+            var (hp, atk, def) = (new[] { 1245, 1099, 1149, 1386 }, new[] { 577, 422, 405, 367 }, new[] { 464, 422, 439, 524 });
+            var units = ids.Select((id, i) => new PlayerUnit { UnitId = id, MaxHealth = hp[i], Attack = atk[i], Defense = def[i], Equipment = new string?[3], PlayerSlot = 0, UnitSlot = i }).ToArray();
+            var setup = SetupFromConfig.Make(config, stage, units);
+            var all = ids.Concat(config.Tables.StageTable.FindById(stage).Waves.SelectMany(w => w.Enemies).Select(s => s.Enemy!)).ToArray();
+            var fight = new Fight(RulesFromConfig.Make(config), setup, seed, all, config.Combat.Auto.SoloSpeeds);
+            fight.SkipMoment();
+            return fight;
+        }
+
+        [Test]
+        public void WhereItIsBlack()
+        {
+            var (fights, black, fits) = (0, 0, 0);
+            foreach (var stageId in new[] { "s1_4", "s1_5" })
+                for (ulong seed = 1; seed <= 30; seed++)
+                {
+                    var fight = Start(stageId, seed, IDS);
+                    var stage = Stage.Of(fight);
+                    fights++;
+                    var (since, left, wave, t) = (0f, "", 0, 0f);
+                    var was = MomentKind.None;
+                    for (var i = 0; i < 60 * 150 && !fight.IsOver; i++)
+                    {
+                        stage.Next();
+                        t += Stage.Picture;
+                        var now = fight.Moment.Kind;
+                        if (was == MomentKind.Between && now != MomentKind.Between)
+                        {
+                            wave++;
+                            left = string.Join(",", fight.Figures.Take(4).Where(f => f.Unit.Action.Phase != ActionPhase.None && ImpactRows.IsArts(f.Unit.Action.Slot)).Select(f => f.Id + " " + f.Unit.Action.Phase));
+                        }
+                        was = now;
+                        var dark = stage.Show.Field[0];
+                        var isBlack = dark.Alpha > BLACK && dark.Shade == 0;
+                        if (isBlack) since += Stage.Picture;
+                        else if (since > 0)
+                        {
+                            if (since > .1f)
+                            {
+                                black++;
+                                if (left != "") fits++;
+                                TestContext.Out.WriteLine($"{stageId} seed {seed}: black for {since:0.00} s until {t:0.0}, battle {wave + 1}, an Arts went on over the way: {(left == "" ? "none" : left)}");
+                            }
+                            since = 0;
+                        }
+                    }
+                }
+            TestContext.Out.WriteLine($"{fights} fights, black {black} times, {fits} of them after an Arts that went on over the way");
+        }
+    }
+}
