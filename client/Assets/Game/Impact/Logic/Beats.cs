@@ -11,7 +11,7 @@ namespace Game.Impact
     public sealed partial class ImpactShow
     {
         /// <summary>In seconds on a real clock, with a picture to spare.</summary>
-        private const float ClimaxApart = .3f, APicture = 1 / 30f;
+        private const float ClimaxApart = .25f, APicture = 1 / 30f;
 
         /// <summary>It never stands quite still: that would look as if the app hangs.</summary>
         private const float Slowest = .06f;
@@ -20,7 +20,7 @@ namespace Game.Impact
         /// While somebody who was asked for waits for the one before him, the fight runs faster: one after the other they need as long as they did when they lay over each other (T-264, ChainLengthTests).
         /// At the usual speed it still runs slower than the button for it lets it.
         /// </summary>
-        private const float HurriesSlow = 2, HurriesFast = 1.75f;
+        private const float HurriesSlow = 1.2f, HurriesFast = 1.5f;
 
         /// <summary>So much faster or slower it gets in a second: nobody sees a step.</summary>
         private const float HurriesBy = 2.5f;

@@ -238,7 +238,10 @@ namespace Game.Impact
         public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, AskFor(kind, 0), default, true, Touch.Steel, 1, 0);
 
         /// <summary>One Arts begins. Fights do it by themselves; this is for looking at one.</summary>
-        public void Call(int unit, ActionSlot level)
+        public void Call(int unit, ActionSlot level) => Call(unit, level, false);
+
+        /// <param name="isLate">It had no time when it was called. The fight runs until his painting is there, and stands for it only shortly.</param>
+        private void Call(int unit, ActionSlot level, bool isLate)
         {
             if (Seen.Mode == CutInMode.Off) return;
             if (!HasTimeFor(_waits + 1))
@@ -253,8 +256,8 @@ namespace Game.Impact
             if (at == MostWaiting) return;
             _waits = Math.Min(_waits + 1, MostWaiting);
             Array.Copy(_waiting, at, _waiting, at + 1, _waits - 1 - at);
-            _waiting[at] = new Called { Unit = unit, Level = level, IsMine = isMine, IsWhole = isMine || !_lengths.CoopOnlyCasterSeesFull };
-            if (_holds) _fight.Clock.Set(Hold.CutIn, true);
+            _waiting[at] = new Called { Unit = unit, Level = level, IsMine = isMine, IsWhole = isMine || !_lengths.CoopOnlyCasterSeesFull, IsLate = isLate };
+            if (_holds && !isLate) _fight.Clock.Set(Hold.CutIn, true);
             // Mine begins with its Arts, whatever somebody else's name is doing.
             if (!_isOn || _goodbye > 0 || (isMine && !_now.IsMine)) Begin();
         }
@@ -1228,7 +1231,11 @@ namespace Game.Impact
             // An effect that may not come yet: its hits have their plain sparks, from the next picture on.
             for (var i = 0; i < _without && isLate && _layout != null; i++) _hits.Throw(_bare[i].Row, _bare[i].Target, _bare[i].Element, _layout);
             _without = 0;
-            if (!_came && _isOn && _painting != null && !_isTheOneBefore && CutInShow.HasFigure(_over)) (_came, _cameAt) = (true, _ms);
+            if (!_came && _isOn && _painting != null && !_isTheOneBefore && CutInShow.HasFigure(_over))
+            {
+                (_came, _cameAt) = (true, _ms);
+                if (_now.IsLate) StandForHim();
+            }
             if (_came || !_isOn || !CutInShow.HasFigure(_over)) _staysFor = false;
             if (_isOn && !_staysFor) _onTheGlass = (_now.Unit, _now.Level);
             (_nameBefore, _levelBefore) = (_name, _levelWord);
@@ -1320,7 +1327,7 @@ namespace Game.Impact
             ShowcaseShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _painting!, _now.Tint, _hasPanel && isSeen ? _panel : null, _hasFigure && isSeen, _hasBand, _isFollowed, _isStill, _from > 0, _share, _holds ? (float?)null : _clear, _layout!);
             // The bar belongs to the painting. Alone it would cut the figures of the fight at their legs.
             if (!_holds || CutInShow.HasPanel(_over) || _from > 0) return;
-            if (_hasRushed && !IsLeaving)
+            if (_hasRushed && !IsLeaving && !_now.IsLate)
             {
                 // She waits for her light: her name says meanwhile whose Arts holds the fight, under the feet of them all.
                 CutInShow.LowerName(_over, UnderTheFeet);
@@ -1502,7 +1509,7 @@ namespace Game.Impact
         {
             public int Unit;
             public ActionSlot Level;
-            public bool IsMine, IsWhole;
+            public bool IsMine, IsWhole, IsLate;
             public string Tint;
         }
     }

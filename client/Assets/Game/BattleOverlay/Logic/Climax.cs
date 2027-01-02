@@ -7,8 +7,8 @@ namespace Game.BattleOverlay
     /// <summary>When the heaviest blow of an Arts falls. It is the moment that the eye waits for, and two of them in one moment are none (T-258).</summary>
     public static class Climax
     {
-        /// <summary>In ticks: so long after the last blow of one Arts the first of the next one falls at the soonest (T-264). That is a light one, and its heaviest comes long after.</summary>
-        public const int TicksApart = 1;
+        /// <summary>In ticks: so long after the heaviest blow of one Arts that of the next one falls at the soonest (T-264): a third of a second. Each tick more is one in which the enemy strikes.</summary>
+        public static int TicksApart(float speed) => speed > 1 ? 16 : 12;
 
         /// <summary>Its hit with the most power, and of equals the last. -1: it strikes nobody.</summary>
         public static int HitOf(ActionConfig action)

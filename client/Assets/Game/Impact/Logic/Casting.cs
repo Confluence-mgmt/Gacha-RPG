@@ -153,7 +153,7 @@ namespace Game.Impact
             foreach (var figure in _fight.Figures) (figure.StageX, figure.StageY, figure.Front, figure.Poised, figure.Goes, figure.Hops, figure.KeepsOff, figure.StandsStill) = (0, 0, 0, null, 1, 1, 0, false);
         }
 
-        /// <summary>One works on an Arts, and another one who was asked for it waits for him; and then until the last of them strikes for the first time.</summary>
+        /// <summary>One works on an Arts, and another one who was asked for it waits for him; and then until the heaviest blow of the last one.</summary>
         internal bool HasQueue { get; private set; }
 
         private void Queues()
@@ -163,7 +163,7 @@ namespace Game.Impact
             {
                 if (!_seats[i].Casts) continue;
                 (works, waits) = (works || !_seats[i].IsCalled, waits || _seats[i].IsCalled);
-                isComing |= !_seats[i].IsCalled && _fight.Figures[i].Unit.Action.NextHit == 0;
+                isComing |= !_seats[i].IsCalled && BattleOverlay.Climax.Left(_fight, _fight.Figures[i].Unit) != null;
             }
             HasQueue = works && (waits || (HasQueue && isComing));
         }

@@ -103,11 +103,17 @@ namespace Game.Impact
         /// <summary>So long each needs, its light included, for its picture to be seen. In ms.</summary>
         private const float EachNeedsMs = 500;
 
-        /// <summary>Whom one has seen for so long one knows. In ms.</summary>
-        private const float KnownAfterMs = 220;
+        /// <summary>A latecomer is seen for so long, and the fight stands for it. In ms.</summary>
+        private const float LateMs = 420;
 
-        /// <summary>It had to end before the light had room for his picture: that comes once more, as he begins.</summary>
-        private void WasHeSeen() => _isLate[_now.Unit] |= _holds && _painting != null && (!_came || _ms - _cameAt < KnownAfterMs) && !_cameLate[_now.Unit] && _goodbye <= 0;
+        private void StandForHim()
+        {
+            if (_holds) _fight.Clock.Set(Hold.CutIn, true);
+            (_length, _still) = (_ms + LateMs, 0);
+        }
+
+        /// <summary>It had to end before the light had room for his picture: that comes as he begins. Whoever was seen, for however short a time, does not come twice.</summary>
+        private void WasHeSeen() => _isLate[_now.Unit] |= _holds && _painting != null && !_came && !_cameLate[_now.Unit] && _goodbye <= 0;
 
         /// <summary>Who began when no time was left has his cut-in now, when the fight has gone on for a moment and he has not struck yet.</summary>
         private void Latecomers()
@@ -119,7 +125,7 @@ namespace Game.Impact
                 var canCome = unit.Alive && !_fight.IsOver && unit.Action.Phase != ActionPhase.None && IsArts(unit.Action.Slot) && unit.Action.NextHit == 0;
                 if (_isAhead[i] || (canCome && !HasTimeFor(1))) continue; // his Arts is still to come, or no time yet
                 (_isLate[i], _cameLate[i]) = (false, true);
-                if (canCome) Call(i, unit.Action.Slot);
+                if (canCome) Call(i, unit.Action.Slot, true);
             }
         }
 

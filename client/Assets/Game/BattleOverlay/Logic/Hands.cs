@@ -324,20 +324,20 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>
-        /// One ability after the other, in the order of the flicks (T-264): four at once lay over each other, and none had a peak that one could see. So the order of the next one goes out when his first blow falls
-        /// after the last one of those before him. Only this player's orders wait, the sim knows nothing of it, and each flick is answered at once (<see cref="Called"/>). Whom Auto would send anyway goes at once, or Auto
+        /// One peak after the other, in the order of the flicks (T-264): the heaviest blow of the next one falls so many ticks after that of the one before him. Their run-ups and light blows overlap, for to wait for all of it
+        /// cost the party a fifth more blows of the enemy. Only this player's orders wait, the sim knows nothing of it, and each flick is answered at once (<see cref="Called"/>). Whom Auto would send anyway goes at once, or Auto
         /// would take another Arts than the one he was asked for. Who strikes nobody goes at once too: a healer who waits comes too late.
         /// </summary>
         private bool IsItsTurn(Column c)
         {
             if (c.Unit.Auto[AutoSlot.Arts] != AutoMode.Off) return true;
-            if (Climax.First(_fight, c.Unit, c.WishSlot) is not { } first) return true;
+            if (Climax.Of(_fight, c.Unit, c.WishSlot) is not { } mine) return true;
             foreach (var other in _columns)
             {
                 if (other == c) continue;
                 if (other.HasWish && IsArts(other.WishSlot) && other.Turn < c.Turn && CouldGo(other)) return false;
-                var last = other.PressedAt == _fight.State.Tick && IsArts(other.PressedSlot) ? Climax.LastOf(_fight, other.Unit, other.PressedSlot) : Climax.LastLeft(_fight, other.Unit);
-                if (last is { } left && first < left + Climax.TicksApart) return false;
+                var his = other.PressedAt == _fight.State.Tick && IsArts(other.PressedSlot) ? Climax.Of(_fight, other.Unit, other.PressedSlot) : Climax.Left(_fight, other.Unit);
+                if (his is { } left && mine < left + Climax.TicksApart(_fight.Clock.Speed)) return false;
             }
             return true;
         }
