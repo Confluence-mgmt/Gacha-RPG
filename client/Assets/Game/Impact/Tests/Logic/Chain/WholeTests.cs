@@ -83,8 +83,14 @@ namespace Game.Impact.Tests
                 if (k % 2 == 0) count.Look(stage, glass, $"{ms:0}", true);
                 if (new[] { 3050, 5300, 5550 }.Any(m => ms >= m && ms < m + (ArtsStage.Picture * 1000))) moments.Look(stage, glass, $"{ms:0}", true);
             }
-            count.Say();
-            moments.Say();
+            TestContext.Out.WriteLine($"{count.Good:0.000} no more than a quarter, {count.Faces:0.000} faces free, longest {count.Longest * 2 * ArtsStage.Picture:0.00} s: {count.WhoLongest}");
+            // On the way to the enemy and home they pass each other, and that may be seen; but nobody stands before another one. Measured in January 2027: .13 s at most, .935 and .936 at least.
+            // Before, in the same chain, one face was behind somebody for 1.3 s.
+            Assert.That(count.Longest * 2 * ArtsStage.Picture, Is.LessThanOrEqualTo(.15f), $"hidden by more than half: {count.WhoLongest}");
+            Assert.That(count.Good, Is.GreaterThanOrEqualTo(.93f), count.Who);
+            Assert.That(count.Faces, Is.GreaterThanOrEqualTo(.93f), count.WhoseFace);
+            Assert.That(moments.Faces, Is.EqualTo(1), moments.WhoseFace);
+            Assert.That(moments.Most, Is.LessThanOrEqualTo(.3f), moments.Who);
         }
 
         /// <summary>How far each one reaches behind him while he rests, in pixels of the art: Casting.Behind holds these numbers.</summary>
@@ -162,6 +168,14 @@ namespace Game.Impact.Tests
             /// <summary>Also who leads and who is on the way.</summary>
             public bool AsksAll { get; init; }
 
+            private const float Half = .5f;
+            private readonly Dictionary<int, int> _since = new Dictionary<int, int>();
+            private readonly Dictionary<int, string> _from = new Dictionary<int, string>();
+
+            /// <summary>In how many looks in a row somebody, or his face, is hidden by more than half.</summary>
+            public int Longest { get; private set; }
+            public string WhoLongest { get; private set; } = "";
+
             public float Most { get; private set; }
             public float Face { get; private set; }
             public string Who { get; private set; } = "";
@@ -204,6 +218,10 @@ namespace Game.Impact.Tests
                     _all++;
                     if (share <= AQuarter) _good++;
                     if (ofFace <= AFace) _faces++;
+                    // In one stretch: somebody who passes is no heap, somebody who stands before another one is.
+                    _since[i] = ofFace > Half || share > Half ? _since.GetValueOrDefault(i) + 1 : 0;
+                    if (_since[i] == 1) _from[i] = when;
+                    if (_since[i] > Longest) (Longest, WhoLongest) = (_since[i], $"{figures[i].Id} from {_from[i]} to {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}; {Places()}");
                     if (share > Most) (Most, Who) = (share, $"{share:0.00} of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}, {Places()}");
                     if (ofFace > Face) (Face, WhoseFace) = (ofFace, $"{ofFace:0.00} of the face of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(face.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}, {Places()}");
                 }
