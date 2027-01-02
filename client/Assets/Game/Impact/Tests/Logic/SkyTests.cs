@@ -25,10 +25,13 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>One stage for each kind of last battle.</summary>
-        private static IEnumerable<string> Stages()
+        private static IEnumerable<string> Stages() => Kinds(true);
+        private static IEnumerable<string> Singles() => Kinds(false);
+
+        private static IEnumerable<string> Kinds(bool hasMore)
         {
             var seen = new HashSet<string>();
-            foreach (var stage in Fights.Config.Tables.StageTable.All.Where(s => s.Waves.Count > 1))
+            foreach (var stage in Fights.Config.Tables.StageTable.All.Where(s => s.Waves.Count > 1 == hasMore))
                 if (seen.Add(System.Text.RegularExpressions.Regex.Replace(string.Join(",", stage.Waves.Last().Enemies.Select(e => e.Boss ?? e.Enemy)), "_(l[0-9]+|first|easy|advanced|hard|expert)", ""))) yield return stage.Id;
         }
 
@@ -38,13 +41,18 @@ namespace Game.Impact.Tests
         [Test]
         public void EveryLastBattleUnderTheWords([ValueSource(nameof(Stages))] string stage) => Play("u01 u02 u04 u07", stage);
 
-        private static void Play(string team, string stage)
+        /// <summary>1-1 and the raids have one battle only, so nothing says that it is the last. The two giants of the raids are seen nowhere else.</summary>
+        [Test]
+        public void EverySingleBattleUnderTheWords([ValueSource(nameof(Singles))] string stage) => Play("u01 u02 u04 u07", stage, false);
+
+        private static void Play(string team, string stage, bool hasLast = true)
         {
             var seen = new HashSet<string>();
             var faults = new List<string>();
             foreach (var wins in new[] { true, false })
             {
-                var fight = RealFights.Start(team, stage, 3, false, false);
+                // Whoever shall win stands long enough: those of 1-1 fall at the first blow.
+                var fight = RealFights.Start(team, stage, 3, false, false, setup => wins ? setup : setup with { Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => e with { Unit = e.Unit with { MaxHealth = e.Unit.MaxHealth * 50 } }).ToArray() }).ToArray() });
                 var desks = Enumerable.Range(0, Desk.Glasses.Length).Select(i => new Desk(fight, i)).ToArray();
                 for (var i = 0; i < 60 * 300 && desks[0].Overlay.End.Phase <= EndPhase.Word; i++)
                 {
@@ -52,7 +60,7 @@ namespace Game.Impact.Tests
                     foreach (var unit in fight.State.Units.Where(u => u.Present && u.Alive))
                     {
                         var isMine = unit.Setup.PlayerSlot >= 0 && fight.Figures[unit.Index].IsEnemy == false;
-                        var isLast = fight.State.Wave == fight.State.WaveCount - 1 && fight.Moment.Kind == MomentKind.None && seen.Contains((wins ? "won" : "lost") + " Last gone");
+                        var isLast = fight.State.Wave == fight.State.WaveCount - 1 && fight.Moment.Kind == MomentKind.None && (hasLast ? seen.Contains((wins ? "won" : "lost") + " Last gone") : i > 120);
                         if (isMine) unit.Health = isLast && !wins ? Math.Min(unit.Health, 1) : unit.MaxHealth;
                         else if (wins || !isLast) unit.Health = Math.Min(unit.Health, !isLast && fight.State.Wave == fight.State.WaveCount - 1 ? unit.Health : 1);
                     }
@@ -62,7 +70,7 @@ namespace Game.Impact.Tests
                 }
             }
             CollectionAssert.IsEmpty(faults.Distinct().Take(20));
-            CollectionAssert.IsSupersetOf(seen, new[] { "Last", "Victory", "Defeat" });
+            CollectionAssert.IsSupersetOf(seen, hasLast ? new[] { "Last", "Victory", "Defeat" } : new[] { "Victory", "Defeat" });
         }
 
         private static void Look(Desk desk, string glass, bool wins, HashSet<string> seen, List<string> faults)

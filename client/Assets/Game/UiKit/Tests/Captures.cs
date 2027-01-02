@@ -88,6 +88,12 @@ namespace Game.UiKit.Tests
             TestGlass.Count(clock, TestGlass.Part.Waiting);
         }
 
+        private static void LookAgain(List<MonoBehaviour> asleep)
+        {
+            foreach (var one in asleep)
+                if (one != null && one is ILooksAgain who) who.LookAgain();
+        }
+
         private static void Wake(List<MonoBehaviour> asleep)
         {
             foreach (var other in asleep.Where(o => o != null)) other.enabled = true;
@@ -98,13 +104,19 @@ namespace Game.UiKit.Tests
         private static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions, List<MonoBehaviour> asleep, Beside files, bool isMeasured = true)
         {
             var clock = Stopwatch.StartNew();
-            for (var i = 0; i < 3; i++) yield return null; // the canvas takes its new size
+            // The canvas takes its new size, and who sleeps since the size before lays his screens out for it: no time passes for him, so it is still the same moment.
+            for (var i = 0; i < 3; i++)
+            {
+                yield return null;
+                LookAgain(asleep);
+            }
             var screens = Screens();
             var end = Time.realtimeSinceStartup + Patience;
             while (screens.Any(s => !s.Ready))
             {
                 if (Time.realtimeSinceStartup > end) Assert.Fail($"{name} on {glass}: waited {Patience} seconds for {screens.First(s => !s.Ready).name}");
                 yield return null;
+                LookAgain(asleep); // the screen before goes when the new one is ready
                 screens = Screens();
             }
             foreach (var screen in screens.Where(s => !s.Frozen))
@@ -113,7 +125,11 @@ namespace Game.UiKit.Tests
                 screen.Now += 5000; // everything has arrived
             }
             // With those five seconds a box that was just closing is gone.
-            for (var i = 0; i < 2; i++) yield return null;
+            for (var i = 0; i < 2; i++)
+            {
+                LookAgain(asleep);
+                yield return null;
+            }
             screens = screens.Where(s => s != null).ToArray();
             var waiting = Others();
             foreach (var other in waiting) other.enabled = false;

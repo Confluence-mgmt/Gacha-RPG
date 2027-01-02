@@ -15,7 +15,7 @@ namespace Game.Menu
     /// the scene: after a fight he stands where he left.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class MenuRoot : MonoBehaviour
+    public sealed class MenuRoot : MonoBehaviour, ILooksAgain
     {
         private static PlayerStore? _player;
         private static MenuWay _way = new MenuWay();
@@ -83,6 +83,8 @@ namespace Game.Menu
             Desk = new MenuDesk(new KitGlass(_frame), _player, GameNet.Server, _words!, _config!, () => SignIn.Now, _way, Debug.LogException);
             Desk.Start();
         }
+
+        void ILooksAgain.LookAgain() => Desk?.Tick(0);
 
         private void Update()
         {

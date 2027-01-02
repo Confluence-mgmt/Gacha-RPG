@@ -79,7 +79,7 @@ the tests of your own feature, with `"Game.UiKit.Tests"` in their asmdef, and in
 ```
 
 - `OpenHome` is your `IEnumerator`: it loads the scene and ends when the screen stands. It is called once, and then the same page is
-  drawn in the three sizes, with every clock of the game stopped. A fight says `eachAnew: true` and is opened for each size.
+  drawn in the three sizes, with every clock of the game stopped. A fight says `eachAnew: true` and is opened for each size. Whoever lays screens out by the size of the glass is an `ILooksAgain`: he is asked between the sizes, or a small phone is drawn with the page of a tall one.
   Wait with an end, never `while (!ready)`: a test has three minutes.
 - All `KitScreen`s of the scene are found, brought to rest and measured together. What moves by itself, such as a fight, you hold still.
 - **Its name is a new line in `client/ci/screens.txt`** (sorted), or `UnityJobTests.NoPictureIsLost` goes red. What it costs: `client/README.md`.
