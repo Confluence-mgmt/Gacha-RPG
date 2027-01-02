@@ -164,6 +164,9 @@ namespace Game.BattleView
             Apply();
             _whenReady?.Invoke();
             _whenReady = null;
+            // This picture has had its Update, so the next one is the first that would draw the stage. Undrawn, its dark for the way to the next battle is a white sheet over the whole field,
+            // and the card in front of it already fades: a pale grey flash at the start of every fight (T-264). After whoever waited: they hide the plain bars and bring the bodies.
+            _stage.Draw();
             TakeTheCard(); // in the same picture, and only now: the overlay wears the same look, so it is not made twice
         }
 
