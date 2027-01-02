@@ -30,7 +30,7 @@ namespace Game.Client.Tests
         {
             var pages = await EveryPage.Fresh(typeof(ResultPlaceTests).Assembly.GetType(typeof(ResultPlaceTests).Namespace + "." + of)!.GetMethod(test)!);
             foreach (var screen in screens)
-                foreach (var glass in new[] { "tall", "small", "tablet" })
+                foreach (var glass in new[] { "tall", "small", "tablet", "high" })
                 {
                     var page = pages[screen + " " + glass];
                     var share = FlatAndDark(page);
