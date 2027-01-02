@@ -100,10 +100,12 @@ namespace Game.Units
             if (_before == null) yield break;
             if (_phase == 0)
                 foreach (var e in Lights()) yield return e;
-            if (_phase == 1 || _phase == 2)
+            if (WordStands)
             {
-                // The platform lies under it: a quiet band, so that the word is read.
-                yield return Make.Part("Word/Band", "art", "amid", 560, 1160, 516, 146, e => (e.Art, e.Tint) = ("band", "shade"));
+                // Where the material lay, for it is used up: there the word has the whole width, and lies neither on him nor on the values.
+                yield return Make.Part("Word/Band", "panel", "bottom", 4, 1562, 1072, 323);
+                // A tap there ends the show, as one on the places does.
+                yield return Make.Part("Word/Light", "art", "bottom", 90, 1574, 900, 300, e => (e.Art, e.HitNumbers) = ("strip_light", new float[] { 4, 1562, 1072, 323 }));
                 yield return Word();
             }
             if (_phase != 3) yield break;
@@ -248,8 +250,25 @@ namespace Game.Units
             }
         }
 
+        /// <summary>He has more levels than before the step. A boost or a break says its own word, and never that his level went up.</summary>
+        private bool Rises => _before?.Level is { } before && Sheet()?.Level is { } now && now.Now > before.Now;
+
+        /// <summary>How full a bar is that begins anew with each step: to its end, a short stand, from nothing again, and after the last one to where it is now.</summary>
+        private float Filling(float from, float to)
+        {
+            var steps = Math.Max(0, (_since - RunFrom) / StepTime);
+            var step = Math.Min(_steps - 1, (int)steps);
+            var part = (steps - step) / Share;
+            if (part < 1) return (step == 0 ? from : 0) + (1 - (step == 0 ? from : 0)) * part;
+            var rest = (_since - RunFrom - (step + Share) * StepTime - FullFor) / (UpFor - FullFor);
+            return step < _steps - 1 || rest < 0 ? 1 : Math.Min(1, rest) * to;
+        }
+
         /// <summary>The words of the show stand where the plate with his level is.</summary>
         private bool InTheWords => _before != null && _phase > 0;
+
+        /// <summary>The large word has the place of the material.</summary>
+        private bool WordStands => _before != null && (_phase == 1 || _phase == 2);
 
         private static float[] PlaceAt(int place) => new[] { 32f + 211.5f * place, 1618, 160, 160 };
 
@@ -309,6 +328,7 @@ namespace Game.Units
                 yield return Make.Part("More", "icon-button", "bottom", 940, 1388, 124, 124, e => (e.Icon, e.Tint) = ("plus", s.AtMost ? "off" : null));
             }
 
+            if (WordStands) yield break; // where the material lay
             yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);
             yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 1000, 48, s.PlacesTitle, "label");
             // What nobody can use is no place with a lock, but one line that says why.
@@ -371,7 +391,7 @@ namespace Game.Units
                 yield return Make.Text("Star/Then", "top", 500, 551, 50, 52, Then(star), "gain");
             }
             if (s.Level is { } level && !InTheWords) yield return Make.Text("Level", "amid", TeamStrip.GrowMiddle - 95, 1210, 190, 50, level.Write(At(level, _before?.Level)), "number", "center");
-            var full = _before == null ? s.Full : _before.Full + (s.Full - _before.Full) * run;
+            var full = _before == null ? s.Full : s.Anew && Rises ? Filling(_before.Full, s.Full) : _before.Full + (s.Full - _before.Full) * run;
             var more = _before == null ? Math.Max(0, s.FullThen - s.Full) : 0;
             yield return Make.Part("Bar", "progress-bar", "bottom", 24, 1512, s.HasSteps || s.Next == null ? 1032 : 660, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
             yield return (s.HasSteps ? Make.Text("Next", "bottom", 710, 1404, 224, 92, s.Next, "small", "center", true) : Make.Text("Next", "bottom", 700, 1506, 356, 46, s.Next, "small", "right"));
@@ -381,7 +401,7 @@ namespace Game.Units
         /// <summary>Under the feet of the figure, where his level stands when nothing runs: never over the values. A letter stays where it came.</summary>
         private string? Up()
         {
-            if (_before == null) return null;
+            if (_before == null || !Rises) return null;
             var step = (int)Math.Floor((_since - RunFrom) / StepTime - Share);
             var age = _since - RunFrom - (step + Share) * StepTime;
             if (step < 0 || step >= _steps || age >= UpFor) return null;
@@ -390,7 +410,10 @@ namespace Game.Units
         }
 
         /// <summary>How long a fire burns, and when its ribbon leaves. The fires begin one after the other, and the ribbon of the last one arrives with Threads, however many there are.</summary>
-        private const float FireFor = 380, RibbonAfter = 120;
+        private const float FireFor = 380, RibbonAfter = 120, BurstFor = 420;
+
+        /// <summary>So long a full bar stands after the last step, before it shows how far the next one is.</summary>
+        private const float FullFor = 250;
         private float FireEvery => _from.Length < 2 ? 0 : Math.Min(240, 480f / (_from.Length - 1));
         private float RibbonFor => Threads - RibbonAfter - FireEvery * Math.Max(0, _from.Length - 1);
 
@@ -413,6 +436,10 @@ namespace Game.Units
                 var fire = burns <= 0 || burns >= 1 ? 2 : 210 * (float)Math.Sin(Math.PI * burns);
                 var (x, y) = (_from[i][0] + 80, _from[i][1] + 80);
                 yield return Make.Part("Fire/" + i, "art", "bottom", x - fire / 2, y + 90 - fire * 1.2f, fire, fire * 1.2f, e => e.Art = "grow_fire");
+                // And it bursts: a star of its color comes out behind the fire, once (R85), each at another place.
+                var bursts = (_since - FireEvery * i - RibbonAfter) / BurstFor;
+                var star = bursts <= 0 || bursts >= 1 ? 2 : 330 * (float)Math.Sin(Math.PI * bursts);
+                yield return Make.Part("Burst/" + i, "art", "bottom", x - star / 2, y - star / 2, star, star, e => (e.Art, e.Tint) = ("burst", Colors[i % Colors.Length]));
                 for (var tail = 0; tail < 3; tail++)
                 {
                     var t = Math.Max(0, Math.Min(1, (_since - FireEvery * i - RibbonAfter - 45 * tail) / (RibbonFor - 90)));
@@ -429,15 +456,15 @@ namespace Game.Units
             yield return Make.Part("Flash", "art", "amid", toX - ring / 2, toY - ring / 2, ring, ring, e => (e.Art, e.Tint) = ("tap_ring", "lost"));
         }
 
-        /// <summary>What was done, letter by letter at the feet of the figure, beside the values that it changed. A letter stays where it came.</summary>
+        /// <summary>What was done, letter by letter over the whole width, as large as a word of the fight. A letter stays where it came.</summary>
         private Element Word()
         {
-            // A long one is smaller, from its first letter on, and each stands in the middle under him, as far as the glass and the values leave it room.
-            const float From = 566, Room = 506;
-            var role = PlayerNames.Role(Desk.Look, _word, Room, "mainBig", "title", "section");
+            // A long one is smaller, from its first letter on, and each stands in the middle.
+            const float From = 20, Room = 1040;
+            var role = PlayerNames.Role(Desk.Look, _word, Room, "battle", "mainBig", "title");
             var wide = PlayerNames.Wide(_word) * Desk.Look.Role(role).Size;
-            var left = Math.Max(0, Math.Min(Room - wide, TeamStrip.GrowMiddle - From - wide / 2));
-            return Make.Text("Word", "amid", From + left, 1143, Room - left, 180, Letters(_word, _since - Flash, WordComes), role);
+            var left = Math.Max(0, (Room - wide * .92f) / 2); // Wide is on the safe side, and the letters take a little less
+            return Make.Text("Word", "bottom", From + left, 1630, Room - left, 190, Letters(_word, _since - Flash, WordComes), role);
         }
 
         private static string Letters(string word, float age, float all) => word.Substring(0, Math.Max(1, Math.Min(word.Length, 1 + (int)(age / all * word.Length))));
