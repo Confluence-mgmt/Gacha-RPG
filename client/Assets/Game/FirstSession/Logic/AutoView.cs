@@ -22,7 +22,7 @@ namespace Game.FirstSession
             for (var i = 0; i < team.Length; i++)
             {
                 var (unit, (x, y, wide, high)) = (team[i], row[i]);
-                yield return Make.Part("Member/" + (i + 1), "art", "bottom", x, y, wide, high, e => e.Art = Things.Fighter(unit));
+                yield return Make.Part("Member/" + (i + 1), "art", "bottom", x, y, wide, high, e => e.Art = Things.Figure(unit));
             }
             yield return Make.Part("Panel", "panel", "bottom", 60, 1470, 960, 330);
             // The button as he knows it from the fight, with its tick. It only shows.

@@ -157,8 +157,14 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
                 phone.Tap("Column/LoginRewards");
                 phone.Tap(MenuFrame.Main);
             }
-            phone.FromHome("Missions");
-            if (phone.Has(MenuFrame.Main)) phone.Tap(MenuFrame.Main);
+            foreach (var page in new[] { "Starter", "Missions" }) // each shows its own, and the first steps are gone when they are done
+            {
+                phone.GoHome();
+                phone.Pass(1.5f);
+                if (!phone.Has(page)) continue;
+                phone.FromHome(page);
+                if (phone.Has(MenuFrame.Main)) phone.Tap(MenuFrame.Main);
+            }
             if (Me.Box.MailWaiting > 0) phone.TakeGifts();
             if (Me.Crystals >= 50)
             {

@@ -43,8 +43,11 @@ public sealed class DailyService(
     public async UnaryResult<DailyReply> ClaimMission(ClaimMissionRequest request) => await ClaimAsync("Daily.ClaimMission", request,
         (state, now) => book.Missions.Claim(state, request.Mission ?? throw RefusedException.BadRequest(), now));
 
+    /// <summary>More missions than a page will ever show.</summary>
+    internal const int MostNamed = 200;
+
     public async UnaryResult<DailyReply> ClaimAllMissions(ClaimAllMissionsRequest request) =>
-        await ClaimAsync("Daily.ClaimAllMissions", request, book.Missions.ClaimAll);
+        await ClaimAsync("Daily.ClaimAllMissions", request, (state, now) => request.Missions is { Length: > MostNamed } ? throw RefusedException.BadRequest() : book.Missions.ClaimAll(state, now, request.Missions));
 
     public async UnaryResult<DailyReply> BuyEnergy(BuyEnergyRequest request) => await ChangeAsync("Daily.BuyEnergy", request, async change =>
     {

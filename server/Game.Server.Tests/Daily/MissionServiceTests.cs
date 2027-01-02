@@ -124,6 +124,21 @@ public sealed class MissionServiceTests : IClassFixture<DailyServer>
         await Refusal.IsAsync(StatusCode.AlreadyExists, ErrorCodes.RequestIdReused, async () => await service.ClaimMission(new() { RequestId = one.RequestId, Mission = "week" }));
     }
 
+    /// <summary>"Claim all" of a page names what it shows. The other one waits, a list as long as nobody has missions is refused, and the same request with another list is another one.</summary>
+    [Fact]
+    public async Task ClaimAllOfAPage()
+    {
+        using var player = await _daily.PlayerAsync();
+        await player.ReportAsync(MissionKinds.StageWon, 10);
+        var service = player.Phone.Service<IDailyService>();
+        ClaimAllMissionsRequest request = new() { RequestId = Guid.NewGuid(), Missions = ["today"] };
+        Assert.Equal("Goods crystals 11", BoxSamples.Show((await service.ClaimAllMissions(request)).Received));
+        await Refusal.IsAsync(StatusCode.AlreadyExists, ErrorCodes.RequestIdReused, async () => await service.ClaimAllMissions(new() { RequestId = request.RequestId, Missions = ["week"] }));
+        await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, async () => await service.ClaimAllMissions(new() { RequestId = Guid.NewGuid(), Missions = new string[DailyService.MostNamed + 1] }));
+        await RefusedAsync(DailyErrorCodes.NothingToClaim, async () => await service.ClaimAllMissions(new() { RequestId = Guid.NewGuid(), Missions = ["today", "nobody_knows", null!] }));
+        Assert.Equal("Goods crystals 14", BoxSamples.Show((await player.ClaimAllAsync()).Received));
+    }
+
     [Fact]
     public async Task AnUnknownMissionIsNotThere()
     {

@@ -527,8 +527,8 @@ namespace Game.BattleOverlay.Tests
                 // The last gate of light knows where each ray lies, turned as it is: in its middle, and over the band of the word.
                 foreach (var ray in rays.Where(r => r.Alpha > .5f))
                 {
-                    float far = ray.Marks[0].Box.Height * ray.Scale / 2, x = ray.Box.MiddleX - (float)Math.Sin(ray.Turn * Math.PI / 180) * far, y = ray.Box.MiddleY - (float)Math.Cos(ray.Turn * Math.PI / 180) * far;
-                    if (x < 60 || x > desk.Glass.Width - 60 || y < 60 || y > desk.Field.FieldHeight - 60 || Math.Abs(y - ray.Box.MiddleY) < 200) continue; // the band of the word is told for itself
+                    float far = ray.Marks[0].Box.Height * ray.Scale / 2, x = ray.Box.MiddleX - (float)Math.Sin(ray.Turn * Math.PI / 180) * far, y = ray.Box.MiddleY + ray.Y - (float)Math.Cos(ray.Turn * Math.PI / 180) * far;
+                    if (x < 60 || x > desk.Glass.Width - 60 || y < 60 || y > desk.Field.FieldHeight - 60 || Math.Abs(y - ray.Box.MiddleY - ray.Y) < 200) continue; // the band of the word is told for itself
                     var hides = desk.Fight.Gate.Hides(LightSheet.Words, new LightBox(x - 45, y - 45, x + 45, y + 45));
                     Assert.Greater(hides, .1f, ray.Id + " is not told to the gate");
                     told = Math.Max(told, hides);
@@ -555,6 +555,8 @@ namespace Game.BattleOverlay.Tests
             var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
             desk.Until(() => desk.Overlay.Bosses[0].IsShown);
             desk.Rest(2);
+            desk.Until(() => desk.Group("Next blow").On); // it comes when the large word has gone: both hang in the sky (T-274)
+            desk.Rest(.1f);
             Assert.AreEqual(1, desk.Group("Boss").Alpha, "it stands there");
             var (lines, filled) = (desk.Overlay.Bosses[0].AreRulesShown, desk.Group("Boss").Marks.Count(m => m.Picture == "orb_on"));
             desk.Fight.Clock.Set(why, true);

@@ -23,19 +23,27 @@ namespace Game.Home
         /// <summary>There once for each account too, but nobody can do anything for them today: they stand among the missions alone. A test holds these to config/missions.json.</summary>
         public static readonly IReadOnlyList<string> DaysOfPlay = new[] { "first_return", "first_two_weeks", "first_four_weeks" };
 
+        /// <summary>It stands on the page "Missions", and its reward waits.</summary>
+        public static bool IsReadyHere(MissionInfo m) => !IsStep(m) && m.State == MissionProgress.Ready;
+
         /// <summary>One of the first steps: there once for each account, and done by doing something.</summary>
         private static bool IsStep(MissionInfo m) => m.Repeat == MissionRepeat.Once && !DaysOfPlay.Contains(m.Id);
 
         /// <summary>One of the first steps, and its reward still waits.</summary>
         public static bool IsStarter(MissionInfo m) => IsStep(m) && m.State != MissionProgress.Claimed;
 
-        private IEnumerable<MissionInfo> Shown => Desk.Player.Daily.Missions.Where(m => (m.State == MissionProgress.Claimed) == _claimed && (!_starter || IsStep(m)));
+        /// <summary>
+        /// Each page shows its own (T-276): "Starter" the first steps, "Missions" those that come again and the days of play. Until then "Missions" had the steps too, and both looked the same. When the last step is
+        /// claimed "Starter" is gone, and what was claimed there is kept here.
+        /// </summary>
+        private IEnumerable<MissionInfo> Shown => Desk.Player.Daily.Missions.Where(m => (m.State == MissionProgress.Claimed) == _claimed
+            && (_starter ? IsStep(m) : !IsStep(m) || _claimed && !Desk.Player.Daily.Missions.Any(IsStarter)));
 
         public override string? Title => Desk.Words.Text(_starter ? TextIds.Starter : TextIds.Missions);
         public override string? Ground => BannerArt.Quiet;
 
-        /// <summary>Claims everything that is ready, so it is only on the page that shows everything.</summary>
-        public override string? Main => !_starter && !_claimed && Shown.Count(m => m.State == MissionProgress.Ready) > 0 ? Desk.Words.Text(TextIds.ClaimAll) : null;
+        /// <summary>Claims what is ready on this page, and nothing that stands on the other one.</summary>
+        public override string? Main => !_claimed && Shown.Count(m => m.State == MissionProgress.Ready) > 0 ? Desk.Words.Text(TextIds.ClaimAll) : null;
 
         public override IEnumerable<Element> Parts()
         {
@@ -90,7 +98,7 @@ namespace Game.Home
                 Show();
             }
             else if (id == MenuFrame.Main)
-                _ = Desk.ChangeAsync(new ClaimAllMissionsRequest { RequestId = Guid.NewGuid() }, (s, r) => s.Service<IDailyService>().ClaimAllMissions(r),
+                _ = Desk.ChangeAsync(new ClaimAllMissionsRequest { RequestId = Guid.NewGuid(), Missions = Shown.Where(m => m.State == MissionProgress.Ready).Select(m => m.Id).Distinct().ToArray() }, (s, r) => s.Service<IDailyService>().ClaimAllMissions(r),
                     reply => Got(reply, Shown.Where(m => m.State == MissionProgress.Ready).Select(m => Row + m.Id).ToArray()));
             else if (id.StartsWith(ClaimOne, StringComparison.Ordinal))
                 _ = Desk.ChangeAsync(new ClaimMissionRequest { RequestId = Guid.NewGuid(), Mission = Mission(id, ClaimOne) }, (s, r) => s.Service<IDailyService>().ClaimMission(r),
