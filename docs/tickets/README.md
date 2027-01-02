@@ -278,3 +278,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-272 | The pages Unity really draws | serial | none | merged |
 | T-274 | A win feels like a win | serial | T-223 | review |
 | T-275 | No picture too many, and a heavy hit weighs | serial | T-270, T-264 | merged |
+| T-278 | No tap on Home is lost | serial | T-250 | in flight |

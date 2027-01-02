@@ -539,7 +539,7 @@ namespace Game.Units.Tests
             StringAssert.Contains("no material that helps", Says(menu));
         }
 
-        /// <summary>On every glass, before, in and after the show: nothing of it crosses the plate with the values, and on a tall phone no hole is left under it (review of 55118eaa).</summary>
+        /// <summary>On every glass, before, in and after the show: nothing of it crosses the plate with the values, and on a tall phone no hole is left under it (review of 55118eaa) and no empty plane in it.</summary>
         [Test]
         public void NothingCrossesTheValues([Values("Units_enhance", "Units_break", "Units_evolve")] string page, [Values(0, 1, 2)] int glass)
         {
@@ -552,7 +552,11 @@ namespace Game.Units.Tests
                 foreach (var id in new[] { "Bar", "Next", "Up", "Word", "Word/Band", "Level", "Level/Plate", "Tag", "Panel", "Says" })
                     if (menu.Has(id) && menu.Place(id) is { Width: > 1 } box && box.Within(plate) is { } both)
                         Assert.That(Math.Min(both.Width, both.Height), Is.LessThan(1), id + " " + when);
-                Assert.That(menu.Place("Bar").Y - plate.Bottom, Is.InRange(0, 40), "no hole " + when);
+                // The plate ends with its last line, and from there to the bar one sees the lit stage and no bare ground (T-245: the plate itself was the empty plane on a tall phone).
+                var last = menu.Ids.Where(id => id.StartsWith("Value/", StringComparison.Ordinal) || id.StartsWith("Plate/", StringComparison.Ordinal)).Max(id => menu.Place(id).Bottom);
+                Assert.That(plate.Bottom - last, Is.InRange(8, 40), "no empty plane " + when);
+                Assert.That(menu.Place("Bar").Y, Is.GreaterThanOrEqualTo(plate.Bottom), when);
+                Assert.That(menu.Place("StripFloor").Bottom, Is.GreaterThanOrEqualTo(menu.Place("Panel").Y), "no hole " + when);
                 Assert.That(menu.Place("Panel").Y - menu.Place("Bar").Bottom, Is.InRange(0, 40), "no hole " + when);
             }
             Look("before");
@@ -1070,6 +1074,15 @@ namespace Game.Units.Tests
                         later.Add(menu.Place("Value/0/Arrow").Width);
                     }
                     Assert.AreEqual(!less, later.Max() - later.Min() > 8);
+                    // And it costs nearly nothing: most pictures make not one byte.
+                    var free = 0;
+                    for (var i = 0; i < 150; i++)
+                    {
+                        var before = GC.GetAllocatedBytesForCurrentThread();
+                        menu.Desk.Page!.Tick(PaperMenu.Picture);
+                        if (GC.GetAllocatedBytesForCurrentThread() == before) free++;
+                    }
+                    Assert.GreaterOrEqual(free, 90);
                     if (less) Assert.AreEqual(1, arrow.Distinct().Count());
                     else Assert.IsTrue(arrow.Max() - arrow.Min() > 8 && arrow.Max() <= 42.1f, arrow.Min() + " to " + arrow.Max());
                 }
