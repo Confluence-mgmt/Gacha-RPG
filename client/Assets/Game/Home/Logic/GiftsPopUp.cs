@@ -18,6 +18,9 @@ namespace Game.Home
 
         /// <summary>The oldest of the page before each page that was opened. The first one begins with the newest mail.</summary>
         private readonly List<long> _pages = new List<long> { 0 };
+
+        /// <summary>How much lay on each of those before this one.</summary>
+        private readonly List<int> _before = new List<int>();
         private GetMailReply? _mail;
 
         public override float MostStretch => 1; // a window ends where it ends, and higher rows would only tear a gift and its reason apart
@@ -51,16 +54,14 @@ namespace Game.Home
                 }
             }
             // The strip: how many pages, which one, how much waits. Beside the page the ways to the next ones, when there are any.
-            // The box was asked before some of them came. What lies here is there, and a first page without another one is all of it.
-            var waiting = mail == null ? Desk.Player.Box.MailWaiting : _pages.Count == 1 && !_mail!.More ? mail.Length : Math.Max(Desk.Player.Box.MailWaiting, mail.Length);
             yield return Make.Part("Strip", "name-plate", "bottom", 50, 1759, 980, 120);
             yield return Make.Part("Close", "second-button", "bottom", 64, 1893, 270, 112, e => e.Text = words.Text(Menu.TextIds.Close)); // also while it loads
             if (mail == null) yield break;
-            var most = Math.Max(1, _pages.Count + (_mail!.More ? 1 : 0));
-            var pages = Math.Max(most, (waiting + PageSize - 1) / PageSize);
-            yield return Make.Text("Pages", "bottom", 90, 1789, 230, 60, words.Text(TextIds.GiftsPages, ("pages", Written.Number(pages))), "label");
+            // The server says only that there are more. So it is a number with a plus until the last page is open: the one of the box may be old, and a wrong one is worse than none (T-279).
+            string Known(int count) => Written.Number(count) + (_mail!.More ? "+" : "");
+            yield return Make.Text("Pages", "bottom", 90, 1789, 230, 60, words.Text(TextIds.GiftsPages, ("pages", Known(_pages.Count + (_mail!.More ? 1 : 0)))), "label");
             yield return Make.Text("Page", "bottom", 440, 1789, 200, 60, words.Text(TextIds.GiftsPage, ("page", _pages.Count)), "label", "center");
-            yield return Make.Text("Count", "bottom", 760, 1789, 230, 60, words.Text(TextIds.GiftsCount, ("count", Written.Number(waiting))), "label", "right");
+            yield return Make.Text("Count", "bottom", 760, 1789, 230, 60, words.Text(TextIds.GiftsCount, ("count", Known(Seen))), "label", "right");
             if (_pages.Count > 1) yield return Make.Part("Newer", "icon-button", "bottom", 322, 1757, 124, 124, e => e.Icon = "before");
             if (_mail.More) yield return Make.Part("Older", "icon-button", "bottom", 634, 1757, 124, 124, e => e.Icon = "next");
             yield return Make.Part("All", "main-button", "bottom", 656, 1893, 360, 112, e =>
@@ -70,12 +71,13 @@ namespace Game.Home
             });
         }
 
-        /// <summary>So many the server gives at once (Box/Mailbox.cs). Only the count of pages is made of it.</summary>
-        private const int PageSize = 20;
+        /// <summary>How much lies on the pages up to this one.</summary>
+        private int Seen => _before.Sum() + (_mail?.Mail.Length ?? 0);
 
         public override async Task LoadAsync()
         {
             _mail = await Desk.Server.Service<IBoxService>().GetMail(new GetMailRequest { Before = _pages[_pages.Count - 1] });
+            Desk.Player.MailSeen(Seen, _mail.More);
             Show();
         }
 
@@ -83,8 +85,16 @@ namespace Game.Home
         {
             if (Desk.Busy) return; // what does not fit into the box is said here
             if (id == "Close") Desk.Close(this);
-            else if (id == "Older") Turn(() => _pages.Add(_mail!.Mail[_mail.Mail.Length - 1].Id));
-            else if (id == "Newer") Turn(() => _pages.RemoveAt(_pages.Count - 1));
+            else if (id == "Older") Turn(() =>
+            {
+                _before.Add(_mail!.Mail.Length);
+                _pages.Add(_mail.Mail[_mail.Mail.Length - 1].Id);
+            });
+            else if (id == "Newer") Turn(() =>
+            {
+                _before.RemoveAt(_before.Count - 1);
+                _pages.RemoveAt(_pages.Count - 1);
+            });
             else if (id == "All") Claim(_mail!.Mail.Where(m => m.Things.Length > 0).Take(ClaimMailRequest.Most).Select(m => m.Id).ToArray());
             else if (id.StartsWith(ClaimOne, StringComparison.Ordinal)) Claim(new[] { long.Parse(id.Substring(ClaimOne.Length)) });
         }
@@ -109,6 +119,7 @@ namespace Game.Home
             if (reply.Left.Length > 0) Desk.Say(reply.Left[0].Why);
             if (_mail?.Mail.Length != 0) return;
             _pages.RemoveRange(1, _pages.Count - 1);
+            _before.Clear();
             Desk.Load(this);
         });
     }

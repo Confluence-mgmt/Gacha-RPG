@@ -186,10 +186,10 @@ namespace Game.Menu.Tests
 
         /// <summary>A long list draws only the rows in sight. Its window is as high as before when the page is drawn anew at its end, where others are in sight (review of 55118eaa: it grew by 33).</summary>
         [Test]
-        public void TheWindowStaysWhenThePageIsDrawnAnew([Values(4, 20, 61, 100, 333)] int count, [Values(0, 1, 2)] int glass)
+        public void TheWindowStaysWhenThePageIsDrawnAnew([Values(4, 20, 61, 100, 333)] int count, [Values(0, 1, 2, 3)] int glass)
         {
             Cards.Count = count;
-            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
             menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(1000);
@@ -209,10 +209,10 @@ namespace Game.Menu.Tests
 
         /// <summary>The arrow says that something follows. Empty space is nothing.</summary>
         [Test]
-        public void NoArrowOverEmptySpace([Values(20, 61, 100)] int count, [Values(0, 1, 2)] int glass)
+        public void NoArrowOverEmptySpace([Values(20, 61, 100)] int count, [Values(0, 1, 2, 3)] int glass)
         {
             Cards.Count = count;
-            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
             menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(1000);

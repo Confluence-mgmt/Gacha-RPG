@@ -25,7 +25,7 @@
    - Hero page, all heroes: 38 of the platform are cut by the glass, and the worn things reach 39 into the picture
    - Hero who grows: what is used up lands 75 under the feet
    - Arena ranking: no fault, only its test counts three rows on "tall" alone
-2. The gifts say how many wait as they are, also when the box was asked before they came
+2. The gifts say how many wait as they are, also when the box was asked before they came. While the server has more than the open pages show, it is the least with a plus: "20+ waiting"
 3. In the bag no word of our own: the tab is called after what one does there, and it speaks of heroes. The energy is blue like its neighbours. The tokens say when they come: only for one more copy of a hero with all limit breaks
 4. Before and after on three glasses and on 1080 x 2400, and a blind judge for the pages with holes: `docs/pictures/T-279/`
 

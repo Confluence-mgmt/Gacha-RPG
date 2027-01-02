@@ -93,6 +93,8 @@ namespace Game.Units.Tests
                     Assert.AreEqual(ground.Y + HeroArt.FootLine * ground.Height, unit == "u06" ? picture.Bottom : picture.Y + HeroArt.FootLine * picture.Height, unit == "u06" ? 14 : 1f, name + " " + unit); // the shadow has a frame of its own, and stands a little further back on the stone of a short glass
                     // A finger that turns him does not take what the arrows beside him are for (T-279).
                     var turns = menu.Pieces.Single(p => p.Id == "Picture/101").Hit!.Value;
+                    // And it is felt at the same height of him on each glass.
+                    Assert.AreEqual(414 / 1050f, (turns.Y - ground.Y) / ground.Height, .04f, name + " " + unit + ": where the finger that turns him is felt");
                     foreach (var arrow in new[] { "Before", "Next" })
                     {
                         var hit = menu.Pieces.Single(p => p.Id == arrow).Hit!.Value;
@@ -107,6 +109,28 @@ namespace Game.Units.Tests
                     foreach (var i in new[] { 0, 1, 2 })
                         Assert.That(menu.Place("Value/" + i + "/Worn").Right, Is.LessThanOrEqualTo(picture.X + (unit == "u06" ? 56 / 720f : 30 / 1050f) * picture.Width + 3), name + " " + unit);
                 }
+        }
+
+        /// <summary>However high a phone is: the glass cuts nothing of him or his ground, and the finger that turns him does not reach the arrows (T-279, review of cc6323ae).</summary>
+        [Test]
+        public void HeStandsWholeOnEveryHeight([Values("u01", "u06")] string unit)
+        {
+            for (var high = 2340; high <= 2640; high += 20)
+            {
+                using var menu = new PaperMenu(new Glass(1080, high, 90, 60), Places());
+                Many(menu.Player);
+                menu.Player.Units.Single(u => u.Id == 101).Unit = unit;
+                menu.Start();
+                menu.Desk.Go(new UnitPage(101, new long[] { 101, 102, 104 }));
+                menu.Pass(1000);
+                var (ground, turns) = (menu.Place("Ground"), menu.Pieces.Single(p => p.Id == "Picture/101").Hit!.Value);
+                Assert.IsTrue(ground.X >= 0 && ground.Right <= menu.Width && ground.Bottom <= menu.Place("Passive/0").Y, high + ": " + ground);
+                foreach (var arrow in new[] { "Before", "Next" })
+                {
+                    var hit = menu.Pieces.Single(p => p.Id == arrow).Hit!.Value;
+                    Assert.IsTrue(turns.X >= hit.Right || turns.Right <= hit.X || turns.Y >= hit.Bottom || turns.Bottom <= hit.Y, high + ": " + arrow + " under the finger that turns him, " + turns);
+                }
+            }
         }
 
         /// <summary>T-218: the strip in each of its colors, with every figure on its platform, and a team that is empty. The second one has the largest weapons beside each other.</summary>
