@@ -214,6 +214,8 @@ namespace Game.Client.Tests
             menu.Pass(1000);
             menu.Tap("Start");
             menu.Pass(1000);
+            menu.Scroll(4000);
+            menu.Pass(300);
             Shows(menu, "Raid", "Level/0/Gives/0", "Level/0/Gives/1", "Level/0/Gives/2", "Level/0/Gives/3");
         }
 
