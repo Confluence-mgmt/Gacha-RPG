@@ -365,6 +365,34 @@ class Play(unittest.TestCase):
         empty = Path(tempfile.mkdtemp()); self.addCleanup(empty.rmdir)
         with self.assertRaises(machine.Broken): play.rescue(empty)
 
+    def test_a_run_that_still_goes_on_is_not_rescued(self):
+        """It would take the film and the sound away under the hands that write them."""
+        refused = []
+        def steps(p):
+            p.wait(6000)
+            with self.assertRaisesRegex(machine.Broken, "still going on") as no: play.rescue(p.folder)
+            refused.append(no.exception); self.assertTrue((p.folder / "silent.mp4").exists()); self.assertTrue((p.folder / "sound.raw").exists())
+        green, report, _, out = self.play(first_days(), self.script(steps), with_film=True)
+        self.assertTrue(green, report); self.assertEqual(1, len(refused))
+
+    def test_a_run_that_came_to_its_end_keeps_its_report(self):
+        for page, word in ((None, "GREEN"), ("Starter", "RED")):
+            pages = first_days()
+            if page: pages[page]["ways"] = {"Hero/u08": None}
+            _, report, _, out = self.play(pages)
+            self.assertTrue(report.startswith(word), report)
+            with self.assertRaisesRegex(machine.Broken, "came to its end"): play.rescue(out)
+            self.assertEqual(report, (out / "report.txt").read_text())
+
+    def test_what_was_cut_in_the_middle_of_a_word_does_no_harm(self):
+        left = self.cut(8)
+        with open(left / "finds.txt", "ab") as book: book.write("Home: Glück".encode()[:-3])
+        self.assertIn("Home: a cut word", self.rescue(left))
+        for half in ("", '{"size": "108x1', "[]", '{"size": "108x192"}'):
+            with self.subTest(half):
+                (left / "run.json").write_text(half)
+                with self.assertRaisesRegex(machine.Broken, "no run of the robot"): play.rescue(left)
+
     def test_step_by_step_it_tells_only_what_a_player_sees(self):
         door, said = Path(tempfile.mkdtemp()) / "hand", []
         self.addCleanup(door.parent.rmdir)
