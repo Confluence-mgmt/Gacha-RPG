@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Logging;
+
 namespace Game.Server.Tests;
 
 public sealed class StoodWatchTests
@@ -29,6 +33,41 @@ public sealed class StoodWatchTests
         }
     }
 
+    /// <summary>A request that came and has no answer: it says so, and what the network code of both sides waits for. One that has its answer is only among the last ones.</summary>
+    [Fact]
+    public async Task ItSaysWhichRequestsAServerStillHas()
+    {
+        var file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            using var watch = new StoodWatch(file, TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(500));
+            var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = Path.GetTempPath() }); // not with the settings of the game server
+            builder.WebHost.UseUrls("http://127.0.0.1:0");
+            builder.Logging.ClearProviders();
+            await using var server = builder.Build();
+            server.MapGet("/quick", () => "");
+            server.MapGet("/stands", async () => await _never.Task);
+            await server.StartAsync();
+            using var phone = new HttpClient { BaseAddress = new(server.Urls.Single()) };
+            await phone.GetStringAsync("/quick");
+            await WhenSaidAsync(file, phone.GetStringAsync("/stands"), "/stands");
+
+            var said = await File.ReadAllTextAsync(file);
+            // On a slow machine it speaks before the request is there too. What counts is the first report that has it.
+            var open = said.LastIndexOf("have no end yet", said.IndexOf("/stands", StringComparison.Ordinal), StringComparison.Ordinal);
+            var (last, network) = (said.IndexOf("The last ones", open, StringComparison.Ordinal), said.IndexOf("of the network code", open, StringComparison.Ordinal));
+            Assert.Contains("/stands", said[open..last], StringComparison.Ordinal);
+            Assert.DoesNotContain("/quick", said[open..last], StringComparison.Ordinal);
+            Assert.Contains("/quick", said[last..network], StringComparison.Ordinal);
+            Assert.Contains("System.Net.Http.", said[network..], StringComparison.Ordinal);
+            Assert.Contains("Microsoft.AspNetCore.Server.Kestrel.", said[network..], StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     [Fact]
     public async Task ItIsQuietAboutWhatIsQuick()
     {
@@ -43,16 +82,16 @@ public sealed class StoodWatchTests
 
     private async Task StandsAsync() => await _never.Task;
 
-    private async Task WhenSaidAsync(string file, Task stands)
+    private async Task WhenSaidAsync(string file, Task stands, string what = nameof(StandsAsync))
     {
-        var said = SaidAsync(file);
+        var said = SaidAsync(file, what);
         await await Task.WhenAny(stands, said);
         _never.SetResult();
         await stands;
     }
 
-    private static async Task SaidAsync(string file)
+    private static async Task SaidAsync(string file, string what)
     {
-        for (var i = 0; i < 1000 && !(File.Exists(file) && (await File.ReadAllTextAsync(file)).Contains(nameof(StandsAsync), StringComparison.Ordinal)); i++) await Task.Delay(20);
+        for (var i = 0; i < 1000 && !(File.Exists(file) && (await File.ReadAllTextAsync(file)).Contains(what, StringComparison.Ordinal)); i++) await Task.Delay(20);
     }
 }

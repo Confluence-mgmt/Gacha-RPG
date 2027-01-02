@@ -27,9 +27,11 @@ namespace Game.ShopScreens
                 var units = line.Gives[0].Item == ShopsItems.UnitPlaces;
                 yield return Make.Part(Row + line.Id, "list-row", "middle", 100, y, 880, 184, e =>
                 {
-                    (e.Icon, e.Text, e.Text2) = (ShopWords.Icon(line.Gives[0].Item), ShopWords.All(words, line.Gives), ShopWords.All(words, line.Price));
+                    e.Means = line.Id + " " + ShopWords.All(words, line.Price);
+                    (e.Icon, e.Text, e.Text2) = (ShopWords.Icon(line.Gives[0].Item), ShopWords.All(words, line.Gives), "");
                     if (line.Refused != null) e.Tint = "off";
                 });
+                foreach (var e in ShopArt.Line(Desk, Row + line.Id + "/Costs", "middle", new Box(288, y + 98, 270, 54), TextIds.Costs, "body", line.Price, p => Desk.Player.Count(p.Item) < p.Count, 96, false)) yield return e;
                 yield return Make.Text(Row + line.Id + "/Now", "middle", 560, y + 100, 330, 54, words.Text(TextIds.Room, ("count", Written.Number(units ? Desk.Player.Box.UnitPlaces : Desk.Player.Box.ItemPlaces))), "label", "right");
                 y += 200;
             }

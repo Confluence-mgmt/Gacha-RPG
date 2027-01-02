@@ -172,7 +172,8 @@ namespace Game.Quests
                 var nothing = line.Thing.Kind == DropKind.Nothing;
                 all.Add(Make.Part(id + i, "list-row", "list", Side, y, Width, 96, e =>
                 {
-                    (e.Form, e.Icon) = ("button", nothing ? "minus" : Things.Icon(line.Thing.Id));
+                    (e.Form, e.Icon) = ("button", "minus");
+                    if (!nothing) Things.Show(Desk.Config, e, line.Thing.Id);
                     (e.Text, e.Text3) = (nothing ? Desk.Words.Text(TextIds.DropsNothing) : Stages.Thing(Desk, line.Thing.Id, line.Thing.Count), Desk.Words.Text(TextIds.Percent, ("percent", line.Percent)));
                     if (line.Main) e.Tint = "title";
                 }));

@@ -30,6 +30,27 @@ namespace Game.Client.Tests
             CollectionAssert.IsEmpty(lent);
         }
 
+        /// <summary>
+        /// T-283: the sword and the helmet stand for a thing that has no picture. Each weapon and each hero has one, so wherever these two are seen they mean something else, and it is said here what. A page that
+        /// shows a thing and is not in this list has forgotten to ask for its picture (Things.Show).
+        /// </summary>
+        private static readonly Regex MeansNoThing = new(
+            @"^(Power|Go/\d|Units|Units_list|Change)/Icon$" + // how strong a team is, into the raid, to the heroes
+            @"|^(Has/Units|Room/places_unit)/Icon$|^Ticket/Sign$" + // how many heroes, more room for them, a ticket for one of them
+            @"|^(Before|Stage)/Element$" + // what is summoned of no element
+            @"|^(Praise/\d/Sign|Phrase/\d/Picture)$" + // who struck hardest
+            @"|^(Card|Slot|Pick|Drop)/[\w/]+/Kind$|^Type$" + // the kind of weapon, small beside itself
+            @"|^Slot/\d/\d/Icon$|^Worn/\d/Icon$|^Equip\d/Icon$|^Empty \d/Sign$" + // what fits into an empty place
+            @"|^Next blow/Icon$"); // the kind of a blow
+
+        [TestCaseSource(nameof(Tests))]
+        public async Task EveryThingIsItself(MethodInfo test)
+        {
+            if (EveryPage.FeatureOf(test) == "UiKit") return; // the samples of the kit
+            var signs = (await EveryPage.Of(test, false)).Values.SelectMany(page => page.Pieces.Where(p => p.Picture is "icon_blade" or "icon_units" && !MeansNoThing.IsMatch(p.Id)).Select(p => page.Name + ": " + p.Id + " " + p.Picture)).Distinct().ToArray();
+            CollectionAssert.IsEmpty(signs);
+        }
+
         [Test]
         public async Task TheyAreReallySeen()
         {

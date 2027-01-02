@@ -1,4 +1,4 @@
-"""What the app shows of the painted items (T-261), looked at in the real files. So it needs Git LFS and runs in the part "config" of the full check: without the pictures it is skipped, and there that is red."""
+"""What the app shows of the painted items (T-261), looked at in the real files. So it needs Git LFS and runs in the part "pictures" of the full check: without the pictures it is skipped, and there that is red."""
 import json, sys, unittest
 import unittest.mock
 from pathlib import Path
@@ -83,20 +83,20 @@ class InTheApp(unittest.TestCase):
             pic = opened(self.place(name)); h, s, v = cv2.split(cv2.cvtColor(pic[20:110, 20:120, :3], cv2.COLOR_RGB2HSV)); hue = np.median(h[(s > 110) & (v > 90) & (pic[20:110, 20:120, 3] > 200)] if "large" not in name else h[45:][(s > 110)[45:] & (v > 90)[45:]])
             with self.subTest(name): self.assertEqual((element, element), (next((e for e, (a, b) in hues.items() if a <= hue <= b), hue), min(signs, key=lambda e: np.abs(pic[106:190, 106:190].astype(int) - signs[e])[signs[e][..., 3] > 200].mean())))
 
-    def state(self, pic):
-        """Out of the light around it: none is an old one, silver a polished one, gold the best."""
-        a = np.asarray(pic).astype("f4"); ring = a[(a[..., 3] > 15) & (a[..., 3] < 200)]
-        if len(ring) < 3500: return "worn"  # only the soft edge of the thing itself
-        red, _, blue = np.average(ring[:, :3], axis=0, weights=ring[:, 3]); return "polished" if blue > red else "best"
+    def state(self, pic, cut=False):
+        """Out of the light around it: golden the best, silver a polished one, none an old one, where only its own brown edge is left. Of the button of the fight only what lies above its dark foot (into_app.button)."""
+        a = np.asarray(pic).astype("f4"); a = a[:125, 173:] if cut else a; ring = a[(a[..., 3] > 15) & (a[..., 3] < 200)]
+        red, _, blue = np.average(ring[:, :3], axis=0, weights=ring[:, 3]); return "best" if red - blue > 50 else "polished" if blue > red else "worn"
 
     def test_each_is_as_old_or_as_good_as_its_name_says(self):
         """And old and polished swapped in the script are found: each picture alone is clean, and shows the right thing."""
         said = lambda name: next((s for s in ("worn", "polished") if name.startswith(f"item_{s}_")), "best"); items = [n for n in self.shown if n.startswith("item_")]; self.assertEqual(17, len(items))
         for name in items:
             with self.subTest(name): self.assertEqual(said(name), self.state(opened(self.place(name))))
+            with self.subTest(name + "_cut"): self.assertEqual(said(name), self.state(opened(self.place(name + "_cut")), True))
         real = into_app.states; turned = lambda thing, one: (lambda of: {**of, **({"worn_": of["polished_"], "polished_": of["worn_"]} if "worn_" in of else {})})(real(thing, one))
         with unittest.mock.patch.object(into_app, "states", turned): made = {f.stem: p for f, p in into_app.made().items()}
-        self.assertEqual({n for n in items if said(n) != "best"}, {n for n in items if self.state(made[n]) != said(n)})
+        other = {n for n in items if said(n) != "best"}; self.assertEqual(other, {n for n in items if self.state(made[n]) != said(n)}); self.assertEqual(other, {n for n in items if self.state(made[n + "_cut"], True) != said(n)})
 
     def test_two_things_that_were_swapped_are_found(self):
         """The fault that the review planted: shard and prism swapped in the script, and all made anew. Clean pictures, no two alike, and each one the wrong one."""

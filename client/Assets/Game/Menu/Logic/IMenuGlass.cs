@@ -11,6 +11,9 @@ namespace Game.Menu
         event Action<string, int>? Swiped;
         event Action? Closed;
 
+        /// <summary>Asked with each finger that comes down on a button: false, and it has pressed nothing (Haste). Told when it lifts.</summary>
+        Func<string, Touching, bool>? MayPress { set; }
+
         /// <summary>It is drawn: what it takes the place of can go.</summary>
         bool Ready { get; }
         float ListAt { get; set; }

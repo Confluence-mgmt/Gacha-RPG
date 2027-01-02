@@ -90,7 +90,12 @@ namespace Game.ShopScreens.Tests
             using var menu = Open(out _);
             menu.Tap(Pack);
             menu.Pass(300);
-            Assert.AreEqual("You pay War Coin x40".Replace("War Coin", Things.Name(PaperMenu.Words, "market_bell")), menu.Part("Price").Text);
+            // What it costs and what he has: each with its word, its picture and how many (T-281).
+            var coin = Things.Name(PaperMenu.Words, "market_bell");
+            Assert.AreEqual(("Costs", "40 " + coin, "You have", "130 " + coin), (menu.Part("Price").Text, menu.Part("Price/0").Text, menu.Part("Held").Text, menu.Part("Held/0").Text));
+            Assert.AreEqual("icon_" + Things.Icon("market_bell"), menu.Part("Price/0/Sign").Art);
+            Assert.AreEqual(menu.Part("Price/0/Sign").Art, menu.Part("Held/0/Sign").Art);
+            Assert.AreEqual("body", menu.Part("Held/0").Role, "enough");
             Assert.AreEqual("Smith's Powder x50", menu.Part("Gives/4/Name").Text, "here all of it stands");
             CollectionAssert.DoesNotContain(menu.Server.Calls, "Buy");
             menu.Tap("Close");
@@ -103,7 +108,7 @@ namespace Game.ShopScreens.Tests
             menu.Pass(50);
             Assert.AreEqual("2", menu.Part("Count").Text);
             Assert.AreEqual("Gold x40,000", menu.Part("Gives/1/Name").Text);
-            StringAssert.EndsWith("x80", menu.Part("Price").Text);
+            StringAssert.StartsWith("80 ", menu.Part("Price/0").Text);
             Assert.IsTrue(menu.Tap("Buy"));
             menu.Tap("Buy");
             menu.Pass(1000);
@@ -183,7 +188,7 @@ namespace Game.ShopScreens.Tests
             Assert.AreEqual(130, menu.Player.Wallet["market_bell"]);
             menu.Tap("Close");
             menu.Pass(300);
-            StringAssert.EndsWith("x60", menu.Part("Price").Text);
+            StringAssert.StartsWith("60 ", menu.Part("Price/0").Text);
             Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "Buy"));
             menu.Tap("Buy");
             menu.Pass(500);
@@ -210,7 +215,13 @@ namespace Game.ShopScreens.Tests
             menu.Tap("After/sh_tokens");
             menu.Pass(400);
             Assert.AreEqual("off", menu.Part("Offer/sh_tokens/tokens_unit/Price").Tint, "he has 5 of 900");
+            Assert.AreEqual("low", menu.Part("Offer/sh_tokens/tokens_unit/Held").Role, "and it is red");
             Assert.AreEqual("You have 5", menu.Part("Offer/sh_tokens/tokens_unit/Held").Text, "a dull price is explained, also where the name has no room");
+            menu.Tap("Offer/sh_tokens/tokens_unit");
+            menu.Pass(300);
+            Assert.AreEqual(("section", "low"), (menu.Part("Price/0").Role, menu.Part("Held/0").Role), "what is too little is red in the question too");
+            menu.Tap("Close");
+            menu.Pass(1000);
             menu.Tap("Offer/sh_tokens/tokens_unit");
             menu.Pass(300);
             StringAssert.Contains("Still missing: Echo Token x895", menu.Part("Notes").Text);

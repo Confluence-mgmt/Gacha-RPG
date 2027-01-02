@@ -325,6 +325,7 @@ public sealed class RealFirstSessionTests(PostgresFixture postgres, ITestOutputH
             public float ListAt { get; set; }
             public void Change(string id, Action<Game.UiKit.Element> change) => change(layout.Elements.Single(e => e.Id == id));
             public void Roll(string id, long from, long to) { }
+            public Func<string, Touching, bool>? MayPress { get; set; }
             public void HandTo(IMenuScreen next) { }
             public void Close() => Leaves = true;
             public void Drop() => Gone = true;

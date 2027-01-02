@@ -467,7 +467,8 @@ namespace Game.Results
             {
                 (Thing, Place) = (thing, place);
                 Light = new ChestSpot("Total/" + thing + "/Light", "chest_glow", "chosen") { IsLight = true };
-                Picture = new ChestSpot("Total/" + thing + "/Hit", "icon_" + Game.Menu.Things.Icon(thing), Game.Menu.Things.Tint(thing));
+                var (art, tint) = Game.Menu.Things.Picture(thing);
+                Picture = new ChestSpot("Total/" + thing + "/Hit", art, tint ?? "");
             }
 
             public string Thing { get; }

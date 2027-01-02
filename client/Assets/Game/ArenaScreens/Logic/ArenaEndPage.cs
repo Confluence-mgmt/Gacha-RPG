@@ -134,7 +134,11 @@ namespace Game.ArenaScreens
             if (_reply == null) yield break;
             foreach (var line in _reply.Received.Lines)
             {
-                yield return Make.Part("Got/" + line.Id, "list-row", "top", 150, y, 780, 116, e => (e.Form, e.Icon, e.Text) = ("button", Menu.Things.Icon(line.Id), Quests.Stages.Thing(Desk, line.Id, line.Count)));
+                yield return Make.Part("Got/" + line.Id, "list-row", "top", 150, y, 780, 116, e =>
+                {
+                    Menu.Things.Show(Desk.Config, e, line.Id);
+                    (e.Form, e.Text) = ("button", Quests.Stages.Thing(Desk, line.Id, line.Count));
+                });
                 y += 128;
             }
             if (Stand(_reply) is { } stand) yield return Make.Part("Stand", "list-row", "top", 150, y, 780, 116, e => (e.Form, e.Icon, e.Text, e.Text2, e.Tint) = ("button", "arena", stand.Text, stand.About, "title"));

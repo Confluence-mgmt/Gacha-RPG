@@ -99,7 +99,7 @@ namespace Game.Client.Tests
                 foreach (var (glass, of) in Glasses)
                 {
                     using var menu = Open(of, name, open, name.EndsWith("one") ? 1 : name.EndsWith("six") ? 6 : 0);
-                    menu.Desk.Go(Pages[name](menu));
+                    Show(menu, name);
                     menu.Pass(1500);
                     if (name.EndsWith("no event")) menu.Tap("Pages/events");
                     menu.Pass(1000);
@@ -116,6 +116,9 @@ namespace Game.Client.Tests
             finally { KitFiles.LetterScale = 1; }
             CollectionAssert.IsEmpty(faults);
         }
+
+        /// <summary>A place of the bar is reached by the bar, as a player does: there its tab shines, and stands a little higher than the others.</summary>
+        private static bool Show(PaperMenu menu, string name) => name.StartsWith("exploring") ? menu.Desk.Go("Exploring") : menu.Desk.Go(Pages[name](menu));
 
         private static PaperMenu Open(Glass glass, string name, bool open, int many)
         {
@@ -143,7 +146,7 @@ namespace Game.Client.Tests
                     if (name.EndsWith("six")) Keep(menu, 6);
                     if (name.StartsWith("story")) menu.Player.Progress.Stages = menu.Player.Progress.Stages.Where(s => s.Id == "s1_1" || s.Id == "s1_2" && !name.EndsWith("one stage")).ToArray();
                     menu.Start();
-                    Assert.IsTrue(menu.Desk.Go(Pages[name](menu)));
+                    Assert.IsTrue(Show(menu, name));
                     menu.Pass(1500);
                     if (name.EndsWith("no event"))
                     {
@@ -170,7 +173,7 @@ namespace Game.Client.Tests
             foreach (var u in menu.Player.Progress.Unlocks) u.Open = false;
             if (name.EndsWith("six")) Keep(menu, 6);
             menu.Start();
-            menu.Desk.Go(Pages[name](menu));
+            Show(menu, name);
             menu.Pass(1500);
             string[] Fill() => menu.Ids.Where(i => i.StartsWith("Free/") || i == "House").ToArray();
             Assert.IsNotEmpty(Fill());
