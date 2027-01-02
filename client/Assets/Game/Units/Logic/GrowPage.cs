@@ -291,15 +291,15 @@ namespace Game.Units
             {
                 var (text, then, tint, later) = s.Plates[i];
                 var y = PlateAt(s, i);
-                yield return Make.Part("Plate/" + i, "name-plate", "top", 25, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
+                yield return Make.Part("Plate/" + i, "name-plate", "top", 28, y, 220, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
                 if (then == null) continue;
                 if (later)
                 {
                     yield return Make.Text("Plate/" + i + "/Then", "top", 270, y, 270, 51, then, "quiet");
                     continue;
                 }
-                yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 270, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
-                yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 322, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
+                yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 261, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
+                yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 308, y, 220, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
             }
             if (s.Level != null && !InTheWords) yield return Make.Part("Level/Plate", "name-plate", "amid", TeamStrip.GrowMiddle - 100, 1208, 200, 54);
             if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "amid", 656, 1268, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));

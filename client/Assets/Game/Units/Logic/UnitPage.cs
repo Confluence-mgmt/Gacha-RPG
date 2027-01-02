@@ -26,7 +26,7 @@ namespace Game.Units
         };
 
         /// <summary>So many letters of a passive stand in one line on every glass.</summary>
-        private const int OneLine = 60;
+        private const int OneLine = 70;
 
         private readonly long[] _all;
         private int _at, _kind;
