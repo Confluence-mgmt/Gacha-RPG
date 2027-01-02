@@ -91,8 +91,9 @@ class Sheets(World):
     # ---- what stays closed
 
     def test_other_kinds_and_units_stay_closed(self):
-        for unit in ("u01", "u03", "e01", "en_wolf", "boss_fire", "menu", "items"):
+        for unit in ("u01", "u03", "e01", "en_wolf", "boss_fire", "menu"):
             with self.subTest(unit): self.no_sheet(f"a still of {unit} is not bought any more", {**self.sheet(), "unit": unit})
+        self.no_sheet("art-src/items/words.json is not the file that was reviewed", {**self.sheet(), "unit": "items"})  # its own door: test_items.py
         for kind in set(KINDS) - {"paint", "still"}: self.assertNotIn(kind, gate.NORTH["own_way"])
         pose = {"kind": "pose", "unit": "u02", "action": "arts", "pose": "p", "still": "art-src/units/u02/still/guide/guide.png", "change": "x", "model": NANO, "trial": "a"}
         self.no_sheet("a pose is not bought any more", pose)

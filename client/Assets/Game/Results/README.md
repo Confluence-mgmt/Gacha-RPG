@@ -41,7 +41,7 @@ A defeat after the time limit of the battle (`timeLimitMs`) says "Time is up", a
 
 Behind both pages lies the place of the stage (`WonGround`, the pictures `ground_*` from `Preview~/grounds.py`), dimmed, with a few sparks that rise. After a win stands on it who did the most damage, at least 45 % of the glass high and breathing;
 after the first tap nothing makes anybody wait. The drops take the largest size that fits (`DropsPage.Sizes`), and the edge of a rare one breathes. `FilledPagesTests` paints the pages and holds that less than 40 % of each is flat and dark
-(it was about 70 and 84 %). Waiting, between two fights and the sum of many stay on the quiet ground: there is no one place to show. Pictures and films: `docs/pictures/T-274/`. The hero ends behind one opaque plate (`Floor`) that holds the goals and the numbers: between single rows slivers of his coat and his fire showed (`HeEndsBehindOnePlate`, every painted hero).
+(it was about 70 and 84 %). Waiting, between two fights and the sum of many stay on the quiet ground: there is no one place to show. Pictures and films: `docs/pictures/T-274/`. The hero ends behind one opaque plate (`Floor`) that holds the goals and the numbers: between single rows slivers of his coat and his fire showed (`HeEndsBehindOnePlate`, every painted hero). With more than two notes on a low glass the rows of the goals are lower, so that he is seen to his hips (`ManyNotesEndAboveNext`).
 
 ## The chests (T-223)
 
@@ -57,7 +57,7 @@ is made while it runs. Only a number or a word that is new goes through the page
 
 - No chest opens later than before (`NothingWaitsLonger`), and OK, Again and Details work all the time. One tap above the foot, or a window, and everything is there at once.
 - Every light goes through the `LightGate` of the fight (R85, `ChestLight`). `TheLightHolds` looks at the show with an eye that does not know the gate, `TheGateHoldsLightAtItsWorst` at light made up to get past it. Fewer flashes: no flash and no rays. Less shaking: nothing trembles, hops or swells.
-- What a win brings beside the drops (`Drops.Beside`: for the first win of a stage and for its goals) has no chest and stands over "Total" in two groups of its own, "First win" and "Goals". The first page counts it into "Gold earned". The robot read 2,500 there and 1,000
+- What a win brings beside the drops (`Drops.Beside`: for the first win of a stage and for its goals) has no chest and stands over "Total" in two groups of its own, "First win" and "Goals". Over them stands a line with the gold of copies that were sold (`Sold`). The first page counts it into "Gold earned". The robot read 2,500 there and 1,000
   here after 1-5: the purse had got 2,500, 1,000 from the chest and 1,500 for the first win. `GoldOfAWinTests` compares both pages with the purse at the real server, for a first and a second win.
 - The goods of an event come from no list of drops. `Drops.OfEvents` finds them in what was received, for both pages and the one between two fights.
 - The closed and the rare chest are made out of our own painted one: `Preview~/chests.py`. To look at the film: `CHEST_FILM=1 dotnet test client/Dotnet/Tests --filter Name~ChestFilm`, then `Preview~/film.mjs`.

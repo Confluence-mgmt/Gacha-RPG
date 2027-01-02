@@ -99,7 +99,7 @@ def all_():
     )
     for n in sys.argv[1:] or make: finish(n, *make[n](), **(dict(dark=.5) if n == 'tools' else {})); print(n) # the page of the forge shows all of that one, and its left half was black
 
-# Head to waist of each painted hero of ../../Heroes (T-215): left, top and width in its figure shown 400 wide. u14 stands in a frame there, so nothing can be cut out.
+# Head to waist of each painted hero of ../../Heroes (T-215): left, top and width in its figure shown 400 wide. Not yet u14: until T-276 he stood in a frame there, and nothing could be cut out.
 HEROES = dict(u01=(86, 69, 265), u02=(77, 77, 316), u03=(68, 66, 326), u04=(6, 116, 337), u05=(15, 60, 302), u07=(82, 217, 318), u08=(54, 94, 312), u10=(29, 136, 342), u15=(51, 57, 339))
 def heroes(where):
     for u, (x, y, w) in HEROES.items():

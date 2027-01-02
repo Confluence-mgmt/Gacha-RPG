@@ -106,6 +106,67 @@ namespace Game.Results.Tests
             at.Menu.WritePieces("Results-first-win", name);
         }
 
+        /// <summary>The gold of sold copies is in "Gold earned" on the first page and is neither a drop nor a reward: so the second names it too, and both pages together say the same number.</summary>
+        [Test, TestCase(0), TestCase(1), TestCase(2)]
+        public void TheGoldOfSoldCopiesIsNamed(int size)
+        {
+            SoldCopies(size, false);
+            SoldCopies(size, true);
+        }
+
+        private static void SoldCopies(int size, bool hasMore)
+        {
+            var (name, glass) = PaperMenu.Glasses[size];
+            using var at = new ChestTests.Stand(glass) { As = "s1_5" };
+            at.Calls.Own = new[] { Thing("gold", 1000, DropKind.Currency), Thing("xp_small", 2) };
+            at.Calls.Luck = Array.Empty<DropThing>();
+            at.Calls.Also = reply =>
+            {
+                reply.Sold = new AutoSold { Items = new[] { new AutoSoldLine { Count = 2 } }, Gold = 1500 };
+                reply.Received.Lines = reply.Received.Lines.Where(l => hasMore || l.Id != "crystals").ToArray();
+            };
+            at.Fight();
+            at.Menu.Tap(AfterPage.Anywhere);
+            Assert.AreEqual("2,500", at.Menu.Part("Gold").Text);
+            at.Menu.Tap(AfterPage.Anywhere);
+            for (var i = 0; i < 60 && !at.Menu.Has("Total/Band"); i++) at.Menu.Pass(PaperMenu.Picture);
+            at.Menu.Pass(6000);
+            EverythingIsOnTheGlass(at.Menu, glass, "on " + name);
+            Assert.AreEqual("x1,000", at.Menu.Part("Drop/0/Count").Text);
+            Assert.AreEqual("Copies sold for you: 2, for 1,500 gold.", at.Menu.Part("Sold").Text);
+            var sold = at.Menu.Place("Sold/Band");
+            foreach (var id in at.Menu.Ids.Where(i => i.StartsWith("Drop/") || i.StartsWith("Name/") || i.StartsWith("Total") || i.EndsWith("/Band") && !i.StartsWith("Sold")))
+                Assert.IsNull(at.Menu.Place(id).Within(sold), id + " on " + name);
+            Assert.AreEqual(hasMore, at.Menu.Has("Goals"));
+            at.Menu.WritePieces("Results-sold" + (hasMore ? "-goals" : ""), name);
+        }
+
+        /// <summary>A tap anywhere between the name of the stage and the foot ends the show of the chests. Below and above that it does not: there are buttons.</summary>
+        [Test]
+        public void ATapOnTheChestsEndsTheShow([Values(0, 1, 2)] int size)
+        {
+            var glass = PaperMenu.Glasses[size].Glass;
+            var side = (glass.Width - 1080) / 2;
+            float top = glass.Above - 140, foot = glass.Height - glass.Below;
+            foreach (var (x, y, ends) in new[] { (side + 540, top + 760, true), (side + 20, top + 760, true), (side + 1060, top + 1300, true), (side + 540, top + 660, true), (side + 540, foot - 140, false), (side + 540, top + 420, false) })
+            {
+                using var at = new ChestTests.Stand(glass);
+                at.ToTheDrops();
+                var page = (DropsPage)at.Menu.Desk.Page!;
+                Assert.IsNotNull(page.Now, "it runs");
+                // Whatever lies uppermost there and can be pressed.
+                var pressed = at.Menu.Pieces.LastOrDefault(p => p.Hit is { } hit && hit.Holds(x, y))?.Id ?? "";
+                if (ends)
+                {
+                    Assert.AreEqual(EndPage.Anywhere + "/Up", pressed, $"{x}, {y} on {PaperMenu.Glasses[size].Name}");
+                    Assert.IsTrue(at.Menu.Tap(pressed));
+                    Assert.IsNull(page.Now, "the show is over");
+                    Assert.IsTrue(at.Menu.Has("Drop/0"), "and everything lies there");
+                }
+                else Assert.AreNotEqual(EndPage.Anywhere + "/Up", pressed, $"{x}, {y} on {PaperMenu.Glasses[size].Name}");
+            }
+        }
+
         /// <summary>A thing that the first win and the goals both give stands in both groups, each with its own part: together as much as came.</summary>
         [Test]
         public void WhatBothGiveIsShared()

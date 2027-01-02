@@ -58,6 +58,9 @@ namespace Game.BattleOverlay
         /// <summary>For the word: seconds since it began, below 0 when it is not its time.</summary>
         public float WordSince => Phase == EndPhase.Word ? Since : -1;
 
+        /// <summary>The same, and while the party still stands: how long until then, below 0.</summary>
+        internal float WordComes => Phase == EndPhase.Standing ? Since - (Outcome == BattleOutcome.Victory ? StandsAfterVictory : StandsAfterDefeat) : WordSince;
+
         /// <summary>How dark the field is, 0 to 1. The results lie over the field, which stays visible.</summary>
         public float Dark => Phase == EndPhase.Darkening ? Math.Min(1, Math.Max(0, (Since - StandsAgain * (Outcome == BattleOutcome.Victory ? 1 : 0)) / DarkSeconds))
             : Phase >= EndPhase.Offer ? 1 : 0;

@@ -90,7 +90,8 @@ namespace Game.BattleOverlay
             if (_isFitted) Hide();
         }
 
-        public void Draw(float seconds, float calm, FlashGuard guard)
+        /// <param name="ahead">Less than 1 while a large word needs the place: it stands there again afterwards.</param>
+        public void Draw(float seconds, float calm, FlashGuard guard, float ahead = 1)
         {
             if (!IsOn) return;
             for (var i = 0; i < Kinds; i++)
@@ -102,7 +103,7 @@ namespace Game.BattleOverlay
                     _rings[i].On = false;
                     continue;
                 }
-                _counters[i].Alpha = Part(_since / ComesSeconds);
+                _counters[i].Alpha = Part(_since / ComesSeconds) * ahead;
                 // Never more than is there already, and at the end all of it.
                 var arrives = i == 0 ? Falls + Lies + Flies : CoinFlies;
                 var share = Part((_since - arrives) / Runs);
@@ -115,7 +116,7 @@ namespace Game.BattleOverlay
                 var icon = IconOf(i);
                 (_rings[i].X, _rings[i].Y) = (icon.MiddleX, icon.MiddleY);
                 _rings[i].Scale = .5f + .7f * Part(rings / RingSeconds);
-                _rings[i].Alpha = calm * (1 - Part(rings / RingSeconds));
+                _rings[i].Alpha = ahead * calm * (1 - Part(rings / RingSeconds));
             }
             for (var i = 0; i < Flying; i++) FlyOne(i);
             _since += seconds;

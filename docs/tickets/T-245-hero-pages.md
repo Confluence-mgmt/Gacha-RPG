@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, rules of growth
 
-**Blocked by:** T-244, T-265, T-267
+**Blocked by:** T-244, T-265, T-267, T-276
 
 **Done when:**
 1. Names of Skill, Arts, True Arts and Super Arts stand beside their plates -> `UnitPageTests.EveryAbilityHasItsName`; Ascended is a red plate (find 5)
