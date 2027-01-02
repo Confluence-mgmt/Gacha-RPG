@@ -183,6 +183,82 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual((Beat.Run, 0, 50f), (slow.Beat, slow.Card, slow.Since));
         }
 
+        /// <summary>Somebody looks at the one who comes, as the player does before he taps again.</summary>
+        private static void Seen(Reveal reveal)
+        {
+            if (reveal.Beat == Beat.All) return;
+            var card = reveal.Card;
+            while (reveal.Beat == Beat.Open || reveal.Beat == Beat.Rings) reveal.Advance(10);
+            reveal.Advance(Reveal.SeenTime);
+            Assert.AreEqual(card, reveal.Card);
+        }
+
+        /// <summary>
+        /// The tap that skips never also closes what comes (T-281): a second one, 50 to 300 ms after it and again and again, neither runs past the new one nor cuts short how he comes. He stands there long
+        /// enough to be seen, and then a tap goes on.
+        /// </summary>
+        [Test]
+        public void ASecondTapDoesNotRunPastHim([Values(50, 150, 300)] int apart, [Values(1, 2)] int fingers, [Values(0, 1)] int kind)
+        {
+            // One of the banner for whom the portal opens alone, and an item for which the run only stops.
+            var cards = kind == 0
+                ? Enumerable.Range(0, 11).Select(i => Card(SummonTier.Star5, isNew: true, featured: i == 10)).ToArray()
+                : new[] { SummonTier.Star3, SummonTier.Star5, SummonTier.Star5 }.Select(t => new RevealCard("eq_storm_glass", t, false, true, ReceivedAs.Item)).ToArray();
+            var at = kind == 0 ? 10 : 1;
+            var reveal = new Reveal(cards);
+            reveal.Skip();
+            Assert.AreEqual(at, reveal.Card);
+            for (var i = 0; i < fingers; i++)
+            {
+                reveal.Advance(apart / fingers);
+                var beat = reveal.Beat;
+                reveal.Skip();
+                reveal.Hurry();
+                Assert.AreEqual((beat, at), (reveal.Beat, reveal.Card), "not meant for him");
+            }
+            // A later tap leads to him, and he is seen before the next one counts.
+            if (kind == 0)
+            {
+                reveal.Advance(400);
+                Assert.AreEqual(Beat.Rings, reveal.Beat);
+            }
+            reveal.Skip();
+            for (var seen = reveal.Since; seen < Reveal.SeenTime - 20; seen += 20)
+            {
+                Assert.AreEqual((kind == 0 ? Beat.Arrive : Beat.Meet, at), (reveal.Beat, reveal.Card));
+                reveal.Skip();
+                reveal.Advance(20);
+            }
+            reveal.Advance(20);
+            reveal.Skip();
+            Assert.AreNotEqual((at, false), (reveal.Card, reveal.Beat == Beat.All), "and now it goes on");
+        }
+
+        /// <summary>The same with a real finger on the real button, which taps Skip 3 to 10 times a second: he stands there for more than half a second, and "OK" under all of them is never pressed by it.</summary>
+        [Test]
+        public void AQuickFingerOnSkipSeesHim([Values(100, 200, 320)] int apart, [Values(1, 11)] int count)
+        {
+            var (menu, popUp) = Shown(Enumerable.Range(0, count).Select(i => Card(SummonTier.Star5, isNew: true, featured: i == count - 1)).ToArray());
+            using var _1 = menu;
+            menu.Pull("Handle", RevealPopUp.DragWay + 20, letGo: true);
+            menu.Pass(50);
+            var seen = 0f;
+            for (var t = 0f; t < 4000 && popUp.Now.Beat != Beat.All; t += apart)
+            {
+                menu.Hurry("Close");
+                menu.Pass(apart);
+                if (popUp.Now.Card == count - 1 && popUp.Now.Beat == Beat.Arrive) seen += apart;
+            }
+            Assert.AreEqual(Beat.All, popUp.Now.Beat);
+            Assert.GreaterOrEqual(seen, 600);
+            menu.Hurry("Close");
+            Assert.AreEqual(popUp, menu.Desk.PopUp, "what came is not closed by it");
+            menu.Pass(2000);
+            Assert.IsTrue(menu.Hurry("Close"));
+            menu.Pass(300);
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         /// <summary>Skip is always there and leads to all of them. It stops for every Ascended one, and for a new item of 5 stars, which is the highest an item can be. New heroes of 5 stars do not stop it: all heroes have 5 (R83).</summary>
         [Test]
         public void Skip()
@@ -199,6 +275,7 @@ namespace Game.SummonScreens.Tests
                     limited.Skip();
                     Assert.AreEqual(isNew ? at : 10, limited.Card, "the one of the banner at " + at);
                     Assert.AreEqual(!isNew, limited.Beat == Beat.All);
+                    Seen(limited);
                     limited.Skip();
                     Assert.AreEqual(Beat.All, limited.Beat, "and once more leads to all of them");
                 }
@@ -206,6 +283,7 @@ namespace Game.SummonScreens.Tests
             var two = new Reveal(new[] { SummonTier.Star3, SummonTier.Star5, SummonTier.Star5 }.Select(t => new RevealCard("eq_storm_glass", t, false, true, ReceivedAs.Item)).ToArray());
             two.Skip();
             Assert.AreEqual((Beat.Meet, 1), (two.Beat, two.Card));
+            Seen(two);
             two.Skip();
             Assert.AreEqual((Beat.Open, 2), (two.Beat, two.Card));
             var items = new Reveal(new[] { SummonTier.Star3, SummonTier.Star5 }.Select(t => new RevealCard("eq_storm_glass", t, false, true, ReceivedAs.Item)).ToArray());
@@ -214,9 +292,10 @@ namespace Game.SummonScreens.Tests
             var reveal = new Reveal(cards);
             reveal.Skip(); // before it is open too
             Assert.AreEqual((Beat.Open, 2), (reveal.Beat, reveal.Card));
-            reveal.Advance(100);
+            Seen(reveal);
             reveal.Skip();
             Assert.AreEqual((Beat.Open, 3, 0f), (reveal.Beat, reveal.Card, reveal.Since));
+            Seen(reveal);
             reveal.Skip();
             Assert.AreEqual(Beat.All, reveal.Beat);
             reveal.Skip();
@@ -365,6 +444,7 @@ namespace Game.SummonScreens.Tests
             var taps = 1;
             for (var card = reveal.Card; reveal.Beat != Beat.All; taps++)
             {
+                if (card == 10 && reveal.Beat != Beat.Rings) reveal.Advance(Reveal.SeenTime); // the new one is looked at first
                 reveal.Hurry();
                 Assert.That(reveal.Card - card, Is.InRange(0, 1), "nobody is jumped over");
                 card = reveal.Card;
@@ -621,8 +701,7 @@ namespace Game.SummonScreens.Tests
                 popUp.Tick(frame);
                 Assert.AreEqual((1, true), (popUp.Now.Card, popUp.Now.Beat != Beat.Open), "one frame, and it is past the opening");
                 CollectionAssert.AreEqual(new[] { Sound.Portal, Sound.PortalShort }, heard);
-                menu.Tap("Close");
-                menu.Tap("Close");
+                Skip(menu, () => popUp.Now.Beat == Beat.All);
                 Assert.AreEqual((Beat.All, SummonTier.Star3), (popUp.Now.Beat, popUp.Now.Cards[^1].Tier), "the last one comes without a portal");
                 Assert.AreEqual(3, heard.Count, "Skip stops at the Ascended one, and all others stay silent");
             }
@@ -668,7 +747,7 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual((Beat.Open, 3), (portal.Now.Beat, portal.Now.Card), "a new Ascended one is not skipped");
             Assert.AreEqual(built, menu.Opened.Count);
 
-            menu.Tap("Close");
+            Skip(menu, () => portal.Now.Beat == Beat.All);
             menu.Pass(1000); // they come one after the other, and until the last one stands a tap only shows all
             Assert.AreEqual("What came", menu.Part("Head").Text);
             Assert.AreEqual(4, menu.Ids.Count(i => i.StartsWith("Card/", StringComparison.Ordinal)));
@@ -796,8 +875,7 @@ namespace Game.SummonScreens.Tests
                 Assert.AreEqual(crystals, again.Player.Wallet["crystals"], "nothing is paid a second time");
                 Assert.AreEqual(1, two.Done.Count);
                 Assert.AreEqual(1, Directory.GetFiles(_folder).Length, "not seen to the end yet");
-                again.Tap("Close");
-                again.Tap("Close");
+                Skip(again, () => portal.Now.Beat == Beat.All);
                 again.Pass(300);
                 Assert.IsEmpty(Directory.GetFiles(_folder));
                 again.Tap("Close");
@@ -1073,10 +1151,21 @@ namespace Game.SummonScreens.Tests
             Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
         }
 
+        /// <summary>Skip again and again, as somebody who looks at each one that it stops for.</summary>
+        internal static void Skip(PaperMenu menu, Func<bool> there)
+        {
+            for (var i = 0; !there(); i++)
+            {
+                Assert.Less(i, 12, "Skip leads nowhere");
+                Assert.IsTrue(menu.Tap("Close"));
+                if (!there()) menu.Pass(Reveal.SeenTime + 20);
+            }
+        }
+
         private static void ToTheEnd(PaperMenu menu)
         {
             var portal = (RevealPopUp)menu.Desk.PopUp!;
-            for (var i = 0; i < 4 && menu.Desk.PopUp == portal; i++) menu.Tap("Close");
+            Skip(menu, () => menu.Desk.PopUp != portal);
             menu.Pass(300);
         }
 

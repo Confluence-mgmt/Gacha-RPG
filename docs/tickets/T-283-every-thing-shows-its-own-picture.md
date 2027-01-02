@@ -26,5 +26,5 @@
 
 **Notes:**
 - Why: `Things.Icon` answers for each weapon "a sword" and for each hero "a helmet". Pages asked it, because it always answers. Now they ask `Things.Show` (a row or a card) or `Things.Picture` (a picture), and only fifteen files may ask for the sign, each with its reason.
-- In the small corner of a card stands the kind of weapon. It was a sword for all of them, also for a seal.
+- In the small corner of a card stands the kind of weapon. It was a sword for all of them, also for a seal -> `OwnPicturesTests.TheCornerSaysWhichKindItIs`, `RoomScreenTests.WhatCameShowsItself`.
 - "Polished Warding Seal" was wider than its room on the hero page. It has two lines now.

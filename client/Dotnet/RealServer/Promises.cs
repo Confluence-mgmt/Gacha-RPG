@@ -151,7 +151,7 @@ public sealed class PromiseTests(PostgresFixture postgres, ITestOutputHelper out
             phone.Tap(line);
             if (phone.Desk.PopUp is not BuyPopUp) return;
             if (phone.Own.Single(e => e.Id == "Buy").Tint != "off")
-                Do("shop: " + line, Sum([.. phone.Own.Where(e => Regex.IsMatch(e.Id, "^Gives/[0-9]+/Name$")).Select(e => Purse.Read(e.Text)), Purse.Read(phone.Own.Single(e => e.Id == "Price").Text, -1)]), "Buy");
+                Do("shop: " + line, Sum([.. phone.Own.Where(e => Regex.IsMatch(e.Id, "^Gives/[0-9]+/Name$")).Select(e => Purse.Read(e.Text)), phone.Own.Where(e => Regex.IsMatch(e.Id, "^Price/[0-9]+$")).ToDictionary(e => e.Means!, e => -Purse.Number(e.Text!.Split(' ')[0]))]), "Buy");
             while (phone.Desk.PopUp != null && phone.Has("Close")) phone.Tap("Close");
         }
 

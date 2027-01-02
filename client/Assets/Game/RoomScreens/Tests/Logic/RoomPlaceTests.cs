@@ -180,12 +180,8 @@ namespace Game.RoomScreens.Tests
                 Look("line");
                 rooms.Offline = false;
                 Pass(9000);
-                // With an old weapon and a polished one: each as itself (T-283).
-                var win = Samples.Win(menu.Player);
-                win.Loot!.Own = win.Loot.Own.Concat(new[] { "eq_worn_storm_glass", "eq_polished_warding_bell" }.Select(id => new DropThing { Kind = DropKind.Equipment, Id = id, Count = 1 })).ToArray();
-                room.End(RoomOutcome.Won, win);
+                room.End(RoomOutcome.Won, Samples.Win(menu.Player));
                 Look("result");
-                CollectionAssert.IsSubsetOf(new[] { "item_worn_storm_glass", "item_polished_warding_bell" }, menu.Pieces.Where(p => p.Id.StartsWith("Drop/", StringComparison.Ordinal)).Select(p => p.Picture));
                 menu.Tap("Close");
                 Pass(500);
                 // Once more, and the clock ends it: with praise, people and the energy back that is as much as a defeat can say.

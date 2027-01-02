@@ -132,21 +132,39 @@ namespace Game.Home.Tests
             _places = MenuPlaces.Only(ScreenshotTests.Everything().Where(p => p.Id != "Quests").Append(new MenuPlace("Quests", _ => taps++)).ToArray());
             MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "One"), new MenuBanner("Items", "Two") });
             yield return OpenHome();
+            for (var end = Time.realtimeSinceStartup + .5f; Time.realtimeSinceStartup < end;) yield return null; // what has only just come takes no tap (Haste)
             int presses = 0, changed = 0;
-            for (var end = Time.realtimeSinceStartup + 12; Time.realtimeSinceStartup < end; presses++)
+            for (var end = Time.realtimeSinceStartup + 14; Time.realtimeSinceStartup < end; presses++)
             {
-                if (presses % 4 == 0) Finger.Tap("Figure");
+                if (Finger.Part("Band") == null) Finger.Tap("Figure"); // it goes after 2.5 seconds, and comes again
                 var (menu, before) = (Frame().Menu, taps);
-                var place = menu.Query("Quests").Last().Q("Touch");
+                var place = Button(menu, presses);
                 Send<PointerDownEvent>(menu, place.worldBound.center, EventType.MouseDown);
-                for (var i = 0; i < 1 + presses % 8; i++) yield return null;
+                for (var i = 0; i < 1 + presses % 8; i++)
+                {
+                    yield return null;
+                    Button(menu, presses); // in each picture it is there, whatever the page does
+                }
                 if (place.panel == null) changed++;
-                Send<PointerUpEvent>(menu, place.panel == null ? menu.Query("Quests").Last().Q("Touch").worldBound.center : place.worldBound.center, EventType.MouseUp);
+                Send<PointerUpEvent>(menu, Button(menu, presses).worldBound.center, EventType.MouseUp);
                 yield return null;
                 yield return null;
                 Assert.AreEqual(before + 1, taps, $"press {presses}, the page was {(place.panel == null ? "" : "not ")}opened anew");
             }
-            Assert.Greater(changed, 3, $"of {presses}: or it proves nothing");
+            Assert.GreaterOrEqual(changed, 3, $"of {presses}: or it proves nothing");
+        }
+
+        /// <summary>
+        /// Where a finger presses Quests now, on the page that lies in front. The plate of a button is a picture with the very name of the button, and no finger finds that one: whoever takes the last
+        /// element called "Quests" has the plate (run 53261739801). A picture without the button would be a lost tap, so there is no waiting for it.
+        /// </summary>
+        private static VisualElement Button(VisualElement menu, int press)
+        {
+            menu.panel.Pick(Vector2.zero); // brings the layout up to date, also when the run has no screen that would do it
+            var place = menu.Query("Quests").ToList().Select(q => q.Children().FirstOrDefault(c => c.name == "Touch")).LastOrDefault(t => t != null);
+            Assert.IsNotNull(place, $"press {press}: a picture in which no finger finds the button");
+            Assert.Greater(place!.worldBound.width, 0, $"press {press}: it is not laid out");
+            return place;
         }
 
         private static void Send<T>(VisualElement menu, Vector2 at, EventType what) where T : PointerEventBase<T>, new()

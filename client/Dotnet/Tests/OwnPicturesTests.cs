@@ -42,6 +42,30 @@ namespace Game.Client.Tests
 
         private static readonly (string Id, string Picture)[] Things = { (Old, "item_worn_storm_glass"), (Polished, "item_polished_warding_bell"), (Best, "item_yoke_hammer"), (Hero, "face_u08") };
 
+        /// <summary>What stands small in the corner of a card, for the first three of them: magic, defense, strength. It was a sword for each.</summary>
+        private static readonly string[] Kinds = { "icon_staff", "icon_shield", "icon_blade" };
+
+        private static string Corner(PaperMenu menu, string card) => menu.Pieces.Single(p => p.Id == card + "/Kind").Picture;
+
+        /// <summary>Every thing to wear that the config has, on a card and on a row: the sign of its kind, which the fight shows on its button too, and never a sword for all.</summary>
+        [Test]
+        public void TheCornerSaysWhichKindItIs()
+        {
+            var said = new Dictionary<string, string> { ["Physical"] = "blade", ["Magic"] = "staff", ["Defense"] = "shield", ["Heal"] = "heal", ["Support"] = "horn" };
+            foreach (var row in PaperMenu.Config.Tables.EquipmentTable.All)
+            {
+                var card = new Element();
+                Menu.Things.Show(PaperMenu.Config, card, row.Id);
+                Assert.AreEqual((Menu.Things.OwnPicture(row.Id), said[row.Type.ToString()]), (card.Art, card.Icon), row.Id);
+            }
+            var hero = new Element();
+            Menu.Things.Show(PaperMenu.Config, hero, Hero);
+            Assert.AreEqual(("face_u08", "units"), (hero.Art, hero.Icon));
+            var goods = new Element();
+            Menu.Things.Show(PaperMenu.Config, goods, "xp_fire");
+            Assert.AreEqual(((string?)null, "book_fire"), (goods.Art, goods.Icon));
+        }
+
         private static ItemCount[] Goods(params string[] ids) => FakePlayer.Goods(ids.Select(id => (id, 1L)).ToArray());
 
         /// <summary>The picture of each of the four is among what is painted for its part. places: the ids of these parts, in the order of Things.</summary>
@@ -145,6 +169,7 @@ namespace Game.Client.Tests
             menu.Tap("Counter");
             menu.Pass(1000);
             Shows(menu, "Choice", Things.Select(t => "Pick/" + t.Id).ToArray());
+            for (var i = 0; i < 3; i++) Assert.AreEqual(Kinds[i], Corner(menu, "Pick/" + Things[i].Id), Things[i].Id);
         }
 
         /// <summary>Two and more lie as cards; one alone has the glass for itself (RevealPopUp, review of T-261).</summary>
@@ -168,6 +193,12 @@ namespace Game.Client.Tests
                 menu.WritePieces("Own-Reveal-" + some.Length, "tall");
                 var painted = menu.Pieces.Where(p => p.Id.StartsWith("Card/", StringComparison.Ordinal)).Select(p => p.Picture).ToArray();
                 CollectionAssert.IsSubsetOf(some.Select(t => t.Picture), painted);
+                if (some.Length > 1)
+                    for (var i = 0; i < 3; i++)
+                    {
+                        var card = menu.Pieces.Single(p => p.Id.StartsWith("Card/", StringComparison.Ordinal) && p.Picture == Things[i].Picture).Id;
+                        Assert.AreEqual(Kinds[i], Corner(menu, card[..card.LastIndexOf('/')]), Things[i].Id);
+                    }
                 menu.Desk.Close(reveal);
                 menu.Pass(1000);
             }

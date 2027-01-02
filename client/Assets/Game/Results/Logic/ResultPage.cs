@@ -67,6 +67,7 @@ namespace Game.Results
         {
             var words = Desk.Words;
             var ground = Place(Won);
+            ground.Means = Runs ? "runs" : "stands"; // a tap ends the running, and the next one goes on: not the second tap of a quick finger
             if (!IsWaiting) Scene.Lay(ground); // also where it was lost: it was there that they stood
             yield return ground;
             if (Won)
