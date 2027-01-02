@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-02T09:39Z | 431 and 450 merged
+Heartbeat: 2027-01-02T10:10Z | 443 merged; notes
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,13 +22,13 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 |---|---|---|
 | T-254 a robot plays the real app, film and sound | waits for a build with 431 in it; then the first fifteen minutes must be clean | builder ghTfmweVCHNvvoqCY |
 | T-264 an Arts looks finished | first part merged (431). Unity run and robot must prove it. Second part: overlaps of more teams, hounds and bosses at the edge, name bar, effects by size, dim paintings | local worker, new branch, reviewer gdyomScuFvn8moM99 |
-| T-281 small finds: no second tap hits what has just come (also the price of the next pack) | 448, red for words in tests, review itq6DfUnSXjZqXSRb | builder gh2ckLd7XJti15bCB |
+| T-281 small finds: no second tap hits what has just come (also the price of the next pack) | 448 approved at 7b355d04, goes in when green | builder gh2ckLd7XJti15bCB |
 | Purchases: crash tests | merged (450). Three missing tests follow (telling after a crash, two servers at once, notes of direct pulls) | builder kQihoUxCe3rutLL3w |
-| T-283 every thing shows its own picture in every list, and missing tests of 440 and 445 | new, own branch | builder jaGeXuWLAphtVBx7a |
-| Account deletion hung once in a test (server-6 of 2736d7cf) | cause being proven | kQihoUxCe3rutLL3w |
+| T-283 every thing shows its own picture in every list, and missing tests of 440 and 445 | 451 approved at b80661a5, joins 448 (ShopArt.cs), then in | builder jaGeXuWLAphtVBx7a |
+| Account deletion hung twice in 225 full checks (GetDeletionWarning) | no lock of the database; 453 makes every call of the app end in time, in review | kQihoUxCe3rutLL3w |
 | T-274, T-278, T-261 | merged (436, 428, 437, 445: old, polished and best have pictures of their own). Left of T-261: fragments of earth and light join the element test when those giants come | nobody |
 | T-262 a look of her own for Veska | 446 and 447 merged: three looks painted, .18 dollars. The person has the picture and chooses; nothing goes into the app before | builder gVR7Z6FKAjMAi2uBk |
-| T-276 the summon page, and the check | 441 merged: part client-10. Step two: the slow tests quicker, then config; goal every part under 8 minutes | builder khxY5ohN8unKfU4EU |
+| T-276 the summon page, and the check | 441 and 443 merged. Step three: config (780 s of 900) in two parts, client-3 and client-10 smaller | builder khxY5ohN8unKfU4EU |
 | T-279 tall phones | merged (440). Left: two paths of the mail count without a test (kiRa) | nobody |
 | T-280 quiet pages | merged (444). Left: the page with one guild found is a third empty | nobody |
 | T-277 trial of paid sounds | merged (432). The film is with the person; no answer yet. Before a sound goes in: a clear written sentence on the rights (BORROWED.md) | nobody |
