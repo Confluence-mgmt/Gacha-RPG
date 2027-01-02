@@ -186,6 +186,7 @@ namespace Game.RoomScreens.Tests
             {
                 if (request.RequestId == Guid.Empty) throw new InvalidOperationException("a request without an id");
                 _of.Calls.Add(name);
+                if (_of._all.IsMute) return new TaskCompletionSource<MatchReply>().Task;
                 if (_of._line != this) return Task.FromException<MatchReply>(new RpcException(new Status(StatusCode.Unavailable, "The line is gone.")));
                 if (_of.No is { } no)
                 {

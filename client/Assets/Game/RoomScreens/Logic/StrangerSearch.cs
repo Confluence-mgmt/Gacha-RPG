@@ -121,7 +121,7 @@ namespace Game.RoomScreens
             _answers = true;
             try
             {
-                var reply = await hub.Answer(new AnswerMatchRequest { RequestId = Guid.NewGuid(), Fill = fill });
+                var reply = await Hubs.InTimeAsync(hub.Answer(new AnswerMatchRequest { RequestId = Guid.NewGuid(), Fill = fill }));
                 if (hub != _hub || State != SearchState.Waiting) return;
                 // "Not waiting": a group was found at this very moment, and that is on its way. "Not offered": the wait began anew, and the offer comes again.
                 if (reply.Refused == null) (Offered, Fills) = (false, fill);
@@ -140,7 +140,7 @@ namespace Game.RoomScreens
         {
             _units = units; // whatever comes of this line, the next one takes them along
             if (State != SearchState.Waiting || !(_hub is { } hub) || !(_ear is { } ear)) return;
-            try { Take(await hub.Join(Request()), ear); }
+            try { Take(await Hubs.InTimeAsync(hub.Join(Request())), ear); }
             catch (Exception e) when (RoomSession.IsLine(e))
             {
                 if (ear == _ear && State == SearchState.Waiting) Broke();
@@ -162,7 +162,7 @@ namespace Game.RoomScreens
             {
                 if (was == SearchState.Waiting)
                 {
-                    try { sits = (await hub.Leave(new LeaveMatchRequest { RequestId = Guid.NewGuid() })).Refused is { } no && no != MatchingErrorCodes.OtherPhone; }
+                    try { sits = (await Hubs.InTimeAsync(hub.Leave(new LeaveMatchRequest { RequestId = Guid.NewGuid() }))).Refused is { } no && no != MatchingErrorCodes.OtherPhone; }
                     catch (Exception e) when (RoomSession.IsLine(e)) { sits = true; }
                 }
                 await EndAsync(hub);
@@ -203,7 +203,7 @@ namespace Game.RoomScreens
                 }
                 _hub = hub;
                 Watch(hub, ear);
-                Take(await hub.Join(Request()), ear);
+                Take(await Hubs.InTimeAsync(hub.Join(Request())), ear);
             }
             catch (RpcException e)
             {
