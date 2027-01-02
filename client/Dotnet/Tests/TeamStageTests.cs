@@ -15,7 +15,7 @@ namespace Game.Client.Tests
     /// <summary>T-266, 4: two painted figures, a portrait in an arch and a small pixel figure stood side by side under "Your team is ready".</summary>
     public sealed class TeamStageTests
     {
-        private static string PictureOf(string unit) => System.IO.Directory.GetFiles(System.IO.Path.Combine(PaperMenu.Repo, "client/Assets"), Things.Fighter(unit) + ".png", System.IO.SearchOption.AllDirectories).Single();
+        private static string PictureOf(string unit) => System.IO.Directory.GetFiles(System.IO.Path.Combine(PaperMenu.Repo, "client/Assets"), Things.Figure(unit) + ".png", System.IO.SearchOption.AllDirectories).Single();
 
         /// <summary>The numbers of Stand are those of the pictures, so an exchanged picture does not stand in the air or leave the glass.</summary>
         [Test]
@@ -84,7 +84,7 @@ namespace Game.Client.Tests
             for (var i = 0; i < 4; i++)
             {
                 var (box, one) = (all.Menu.Place("Member/" + (i + 1)), Stand.Of(units[i]));
-                Assert.AreEqual(Things.Fighter(units[i]), all.Menu.Part("Member/" + (i + 1)).Art);
+                Assert.AreEqual(Things.Figure(units[i]), all.Menu.Part("Member/" + (i + 1)).Art);
                 var scale = box.Width / Stand.Wide;
                 Assert.IsTrue(box.X + one.Left * scale >= 0 && box.X + one.Right * scale <= glass.Width, units[i] + " is cut off");
                 Assert.Greater(box.Y + one.Top * scale, all.Menu.Place("Next").Bottom, units[i] + " stands before the name of the battle");

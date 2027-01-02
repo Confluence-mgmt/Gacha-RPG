@@ -15,7 +15,7 @@ W, H, FOOT = 1050, 1694, 1600         # the whole figure, and the line on which 
 S, LINE, HEAD = 1280, .53, .114       # the portrait: the eyes, and from there to the chin
 # u04 fights with the fists of a volcano: his rim is warm, or its green looks like something left over from the cut. The ground of his portrait keeps the color of his element.
 RIM = dict(u04=('#FF7A2A', '#FFD59A'))
-# u14: the raised hand has five fingers and no thumb, and nails on a glove. Nobody sees it: every picture of him ends at LAST, before that hand, and his whole one is a painting in a golden arch.
+# u14: the raised hand has five fingers and no thumb, and nails on a glove. Nobody sees it: face, bust and head of him end at LAST, before that hand, and in his whole one a light covers it: whole.py.
 LAST = 672
 # How strong the light behind a whole figure is. Until T-265 there were three lights, two of them a line round the body: every hero had the same halo, and the widest was cut straight at the top.
 QUIET = .5
@@ -44,13 +44,6 @@ def ground(w, h, element, cx, cy):
     for q in ((.5, 1, .95, .95, a, 1), (.5, -.1, 1.1, .6, a, .8), (.5, .02, .8, .3, '#FFFFFF', .28)): o.alpha_composite(light(w, h, *q))
     y, x = np.mgrid[0:h, 0:w]; rays = np.zeros((h, w, 4), 'u1'); rays[..., :3] = 255; rays[..., 3] = (np.cos(np.arctan2(y - cy * h, x - cx * w) * 18) > .2) * 70
     o.alpha_composite(Image.fromarray(rays)); return o
-def arch(u):
-    """Head to thigh in an arch as that of a gate, with a rim of gold. What stands in it was painted for T-215 and is taken as it ships; only the light round the arch is ours to make again."""
-    w, h, t = 760, 1440, 2; left, top = (W - w) // 2, FOOT - h
-    m = Image.new('L', (W * t, H * t)); d = ImageDraw.Draw(m); x0, y0, x1, y1 = [v * t for v in (left, top, left + w, top + h)]; r = (x1 - x0) / 2
-    d.ellipse((x0, y0, x1, y0 + 2 * r), fill=255); d.rectangle((x0, y0 + r, x1, y1), fill=255); m = m.resize((W, H), Image.LANCZOS)
-    old = np.asarray(Image.open(OUT + f'figure_{u}.png').convert('RGBA')).copy(); old[np.asarray(m) < 250, :3] = (0x1A, 0x0F, 0x08); old[..., 3] = np.asarray(m)
-    o = behind(W, H, W / 2, top + h / 2, GLOW[AT[u][5]][0], QUIET); o.alpha_composite(Image.fromarray(old)); return o
 def behind(w, h, x, y, color, strength, seed=265):
     """The one light behind a hero (T-265): widest in the middle, and nothing at all long before the frame ends. Its steps are broken by grain, so no ring shows."""
     yy, xx = np.mgrid[0:h, 0:w]; x = min(max(x, w * .42), w * .58); y = min(max(y, h * .36), h * .64); rx, ry = min(x, w - x) * .97, min(y, h - y) * .97
@@ -58,7 +51,6 @@ def behind(w, h, x, y, color, strength, seed=265):
     grain = np.random.default_rng(seed); a = np.where(a > .5, a + grain.random(a.shape) - grain.random(a.shape), 0)
     return Image.fromarray(np.dstack([np.broadcast_to(hexc(color), (h, w, 3)), np.clip(a + .5, 0, 255)]).astype('u1'))
 def figure(u):
-    if u == 'u14': save('figure', u, arch(u), (W, H)); return
     ex, ey, _, k, sole, element = AT[u]; box = hero(u).getchannel('A').point(lambda v: 255 * (v > 90)).getbbox(); n = hero(u).height / 1400
     x = min(max(W / 2 - ((box[0] + box[2]) / 2 / n - ex) * k, 40), W - 40); y = FOOT - (sole - ey) * k
     h = placed(u, W, H, k, x, y); deep, _ = RIM.get(u, GLOW[element]); foot = (box[1] + box[3]) / 2 / n
@@ -80,7 +72,7 @@ WEDGE, BESIDE = [(810, 534), (811, 550), (811, 566), (823, 563), (817, 553), (81
 def mended():
     """Once: the pictures of u14 as they ship, with the color of their own ground in that place."""
     ex, ey, chin, k, *_ = AT['u14']; p = HEAD * S / (chin - ey); mid = S - (LAST - ex) * p; n = 2368 / 1400
-    for kind, scale, x, y in (('figure', k, (W + 760) / 2 - 14 - (LAST - ex) * k, FOOT - 1440 + 330), ('face', p / 2.5, mid / 2.5, S * LINE / 2.5), ('bust', p * .4375, (mid - min(mid, S * .6) + .4 * S) * .4375, (S * LINE - round(.084 * S)) * .4375), ('head', p * .45, .25 * S * .45, (S * LINE - round(.24 * S)) * .45)):
+    for kind, scale, x, y in (('face', p / 2.5, mid / 2.5, S * LINE / 2.5), ('bust', p * .4375, (mid - min(mid, S * .6) + .4 * S) * .4375, (S * LINE - round(.084 * S)) * .4375), ('head', p * .45, .25 * S * .45, (S * LINE - round(.24 * S)) * .45)):
         at = lambda q: (x + (q[0] / n - ex) * scale, y + (q[1] / n - ey) * scale); f = OUT + f'{kind}_u14.png'; im = Image.open(f); a = np.asarray(im).astype('f4').copy(); h, w = a.shape[:2]
         m = np.asarray(mask(w, h, [at(q) for q in WEDGE], 8, .45)).astype('f4')[..., None] / 255; m = np.clip(m * 1.5, 0, 1); bx, by = (round(v) for v in at(BESIDE)); color = np.median(a[by - 2:by + 3, bx - 2:bx + 3, :3].reshape(-1, 3), 0)
         a[..., :3] = a[..., :3] * (1 - m) + color * m; Image.fromarray(a.round().astype('u1')).save(f, optimize=True)
@@ -91,7 +83,7 @@ def record():
     open(f, 'w').write(json.dumps(r, indent=2) + '\n')
 if __name__ == '__main__':
     if sys.argv[1:] == ['mended']: mended(); record(); sys.exit()
+    if sys.argv[1:] == ['record']: record(); sys.exit()
     for u in sys.argv[1:] or AT:
-        figure(u)
-        if u != 'u14': portrait(u)
+        if u != 'u14': figure(u); portrait(u)
     record()

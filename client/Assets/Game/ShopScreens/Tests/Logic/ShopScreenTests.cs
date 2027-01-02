@@ -565,7 +565,7 @@ namespace Game.ShopScreens.Tests
             var hits = pieces.Skip(from).Where(p => p.Hit != null).Select(p => (p.Id, Box: p.Window is { } w ? p.Hit!.Value.Within(w) ?? new Box(0, 0, 0, 0) : p.Hit!.Value)).Where(h => h.Box.Width > 0).ToArray();
             for (var i = 0; i < hits.Length; i++)
                 for (var j = i + 1; j < hits.Length; j++)
-                    if (hits[i].Box.Within(hits[j].Box) is { Width: > 1, Height: > 1 }) Assert.Fail(where + ": " + hits[i].Id + " and " + hits[j].Id + " share a place");
+                    if (hits[i].Box.Within(hits[j].Box) is { Width: > 1, Height: > 1 }) Assert.Fail(where + ": " + hits[i].Id + " and " + hits[j].Id + " share a place: " + hits[i].Box + " and " + hits[j].Box);
         }
     }
 }

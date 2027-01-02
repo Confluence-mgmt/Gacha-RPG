@@ -37,7 +37,7 @@ namespace Game.Results
         public const string RankUpEnergy = "results.rank_up_energy";
         public const string FreeAgain = "results.free_again";
         public const string Halved = "results.halved";
-        public const string Sold = "results.sold";
+        public const string Sold = "results.sold", SoldGold = "results.sold_gold";
         public const string InMail = "results.in_mail";
         public const string Next = "results.next";
         public const string Drops = "results.drops";

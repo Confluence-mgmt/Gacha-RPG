@@ -259,7 +259,7 @@ namespace Game.FirstSession
         /// <summary>The figures of the fights are 720 x 864 and stand at their lower edge.</summary>
         protected Element Figure(string unit, float middleX, float footY, float size, float hop, string? swipe = null)
         {
-            var art = Things.Fighter(unit);
+            var art = Things.Figure(unit);
             var e = Picture("Figure", art, "field", middleX, footY - 432 * size - hop, 720 * size, 864 * size);
             if (swipe == null) return e;
             (e.Swipe, e.HitNumbers) = (swipe, new[] { middleX - 360 * size, footY - 864 * size, 720 * size, 864 * size });

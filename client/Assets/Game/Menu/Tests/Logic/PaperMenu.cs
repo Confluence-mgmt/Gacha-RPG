@@ -197,6 +197,9 @@ namespace Game.Menu.Tests
         /// <summary>Who holds the finger. What is gone from the glass holds nothing.</summary>
         private Hand? Holding() => _screens.Where(s => !s.Gone && s.Paint.Held != null).Select(s => s.Paint.Hands[s.Paint.Held!]).SingleOrDefault();
 
+        /// <summary>Where a finger is felt. The glass lays that out when the page is built: a button that is built beside the glass and comes in later is seen, and dead. Tap does not ask for it.</summary>
+        public Box Finger(string id) => Over(id)!.Paint.Places[id];
+
         public void Swipe(string id, int way)
         {
             var hand = Over(id)!.Paint.Hands[id];
@@ -418,6 +421,7 @@ namespace Game.Menu.Tests
             public Dictionary<string, Pose> Poses { get; } = new Dictionary<string, Pose>();
             public float ListAt { get; set; }
             public void List(Box window, float height) { }
+            private readonly Dictionary<string, Box> _boxes = new Dictionary<string, Box>();
             private int _built;
 
             public int TakeBuilt()
@@ -427,17 +431,30 @@ namespace Game.Menu.Tests
                 return built;
             }
 
-            public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) => _built++;
-            public void Move(string part, Box box) { }
-            public void Alter(string part, Piece piece) { }
-            public void Touch(string part, Box place, Hand hand) => Hands.Add(part, hand);
+            public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) => (_built, _boxes[part]) = (_built + 1, box);
 
+            /// <summary>The place of the finger goes along: it lies in the part.</summary>
+            public void Move(string part, Box box)
+            {
+                if (Places.TryGetValue(part, out var place)) Places[part] = place.Moved(box.X - _boxes[part].X, box.Y - _boxes[part].Y);
+                _boxes[part] = box;
+            }
+            public void Alter(string part, Piece piece) { }
             /// <summary>The part that holds the finger (CapturePointer): all that the finger does goes there, wherever it is.</summary>
             public string? Held { get; set; }
             public void Hold(string part, IKitSurface before)
             {
                 Assert.AreEqual(part, ((Paper)before).Held);
                 (Held, ((Paper)before).Held) = (part, null);
+            }
+
+            /// <summary>Where a finger can go down. The glass lays it out once, when the screen is built, and only what moves by Move takes it along: the rows of a list, and a banner.</summary>
+            public Dictionary<string, Box> Places { get; } = new Dictionary<string, Box>();
+
+            public void Touch(string part, Box place, Hand hand)
+            {
+                Hands.Add(part, hand);
+                Places.Add(part, place);
             }
             public void Pose(string part, Pose pose) => Poses[part] = pose;
             public void LetThrough() => Assert.Fail("a page of the menus lets a finger through: what lies behind it may buy, pull or spend (T-270)");

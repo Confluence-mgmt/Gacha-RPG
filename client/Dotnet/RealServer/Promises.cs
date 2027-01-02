@@ -45,13 +45,14 @@ public sealed class PromiseTests(PostgresFixture postgres, ITestOutputHelper out
         foreach (var gift in phone.Own.Where(e => e.Id.StartsWith("Claim/")).Select(e => e.Id).Take(2).ToArray()) Do("gift", Purse.Read(phone.Own.Single(e => e.Id == "Name/" + gift[6..]).Text), gift);
         Assert.Equal(2, done.Count(deed => deed.StartsWith("gift")));
 
-        phone.FromHome("Missions");
-        for (var i = 0; i < 2; i++)
+        // Each page claims what it shows, and the reward on the other one is still there.
+        foreach (var page in new[] { "Missions", "Starter" })
         {
+            phone.FromHome(page);
             var one = phone.Own.First(e => e.Id.StartsWith("Claim/")).Id;
             Do("mission", Purse.Read(Text2("Mission/" + one[6..])), one);
+            Do("all missions", Sum(phone.Own.Where(e => e.Id.StartsWith("Claim/")).Select(e => Purse.Read(Text2("Mission/" + e.Id[6..])))), MenuFrame.Main);
         }
-        Do("all missions", Sum(phone.Own.Where(e => e.Id.StartsWith("Claim/")).Select(e => Purse.Read(Text2("Mission/" + e.Id[6..])))), MenuFrame.Main);
 
         phone.FromHome("Items");
         phone.Tap("Use/refill");

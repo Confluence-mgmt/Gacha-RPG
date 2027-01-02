@@ -71,7 +71,7 @@ namespace Game.Results
                 .Select(g => (g.Key, g.Sum(t => (long)t.Count))).ToArray();
             _open = _own.Length + _luck.Length == 0;
             _high = Desk.GlassHigh;
-            FitIn((_high > 0 ? _high - 2100 : 0) + 1893 - 30 - (_beside.Length > 0 ? BesideHigh : 0));
+            FitIn((_high > 0 ? _high - 2100 : 0) + 1893 - 30 - (_beside.Length > 0 ? BesideHigh : 0) - (_reply.Sold != null ? SoldHigh : 0));
             if (_open) return;
             // The foot of the page hangs at the foot of the glass, and the show is measured from the top.
             var down = _high > 0 ? _high - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow) : 0;
@@ -117,6 +117,7 @@ namespace Game.Results
             if (_isLarge)
                 for (var i = 0; i < _counts.Length; i++) yield return NameUnder(i);
             foreach (var e in Besides()) yield return e;
+            foreach (var e in Sold()) yield return e;
             foreach (var e in Totals()) yield return e;
             foreach (var e in Buttons()) yield return e;
             if (_open) yield break;
@@ -338,7 +339,7 @@ namespace Game.Results
         }
 
         private int _firsts;
-        private const float BesideHigh = 150, BesideAt = 1730;
+        private const float BesideHigh = 150, BesideAt = 1730, SoldHigh = 72;
 
         /// <summary>
         /// What came for the first win, and beside it what came for the goals: two groups, each with its name. It is no drop and has no chest, but it is his all the same, and the page before has counted it.
@@ -367,6 +368,15 @@ namespace Game.Results
                 }
                 x += wide + Gap;
             }
+        }
+
+        /// <summary>The gold of copies that were sold. It is neither a drop nor a reward, and the page before has counted it into its gold and says so.</summary>
+        private IEnumerable<Element> Sold()
+        {
+            if (_reply.Sold == null) yield break;
+            var at = BesideAt - (_beside.Length > 0 ? SoldHigh : -BesideHigh + SoldHigh);
+            yield return Make.Part("Sold/Band", "panel", "bottom", 10, at, 1060, SoldHigh - 8);
+            yield return Make.Text("Sold", "bottom", 40, at + 3, 1000, SoldHigh - 14, Desk.Words.Text(TextIds.SoldGold, ("count", Written.Number(_reply.Sold.Items.Sum(i => i.Count))), ("gold", Written.Number(_reply.Sold.Gold))), "body", "center");
         }
 
         /// <summary>What the player holds of each thing that is counted: before it has flown down without what is in the chests.</summary>

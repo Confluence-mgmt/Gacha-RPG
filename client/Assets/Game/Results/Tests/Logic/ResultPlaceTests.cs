@@ -171,6 +171,9 @@ namespace Game.Results.Tests
             var lines = Wrap.Lines(notes.Text, 900, line => Letters.Width(line, role)).Count();
             Assert.LessOrEqual(menu.Place("Notes").Y + lines * role.Size * Wrap.Lead, menu.Place("Next").Y, lines + " lines on " + name);
             Assert.LessOrEqual(menu.Place("Rank").Bottom, menu.Place("Notes").Y + 8);
+            // He is seen to his hips also then: the goals were as high as with nothing to say, and covered him from his chest down on a low glass.
+            var hero = menu.Place("Hero");
+            Assert.GreaterOrEqual((menu.Place("Floor").Y - hero.Y) / hero.Height, .5f, name + ": so much of him is seen");
             if (!isFree) Assert.Less(menu.Place("Event/rope_strand").Bottom, menu.Place("Rank").Y + 20);
         }
 
@@ -272,6 +275,33 @@ namespace Game.Results.Tests
                         Assert.IsNull(at.Menu.Place(next).Within(at.Menu.Place(id)), $"{next} lies on {id}, {name}, letters {letters}");
             }
             finally { KitFiles.LetterScale = before; }
+        }
+
+        /// <summary>He comes in from the side. Who wants less shaking finds him in his place from the first picture on, and it is the same place.</summary>
+        [Test]
+        public void HeStandsInHisPlaceAlsoWithoutMotion([Values(0, 1, 2)] int size)
+        {
+            var still = DropsPage.Still;
+            try
+            {
+                Box Stands(bool isStill, float after)
+                {
+                    DropsPage.Still = () => isStill;
+                    using var menu = new PaperMenu(PaperMenu.Glasses[size].Glass, Game.Quests.Tests.ScreenshotTests.Everything());
+                    menu.Start();
+                    var fight = new FightResult(Guid.NewGuid(), QuestCalls.Next, Array.Empty<long>(), new Contracts.FinishBattleRequest { RequestId = Guid.NewGuid(), Token = Guid.NewGuid() }, new[] { new UnitSums("u01", new long[] { 1, 0, 0, 0 }) });
+                    menu.Player.Server.Change<Contracts.FinishBattleRequest, Contracts.FinishBattleReply>("IBattleService/FinishBattle", _ => new Contracts.FinishBattleReply { Result = Contracts.BattleResult.Won, Loot = new Contracts.StageLoot() });
+                    menu.Desk.Go(new ResultPage(fight));
+                    for (var i = 0; i < 120 && !menu.Has("Hero"); i++) menu.Pass(PaperMenu.Picture);
+                    menu.Pass(after);
+                    return menu.Place("Hero");
+                }
+                var comes = Stands(false, 0);
+                var stands = Stands(false, 3000);
+                Assert.Greater(comes.MiddleX - stands.MiddleX, 100, "he comes from the side");
+                foreach (var after in new[] { 0f, 100, 3000 }) Assert.AreEqual(stands.MiddleX, Stands(true, after).MiddleX, .5f, "after " + after);
+            }
+            finally { DropsPage.Still = still; }
         }
 
         /// <summary>When everything stands he breathes, with his feet where they are, and sparks rise. Who wants less movement has a still page.</summary>

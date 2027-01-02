@@ -39,7 +39,7 @@ A run that was cut off has no `film.mp4` and no `report.txt`. Both can still be 
 bash tools/robot/play.sh --rescue /tmp/gacha-rpg-robot/runs/<time>/1080x1920
 ```
 
-It is always red and says CUT OFF. What stands below that is true all the same: the faults in the log, whether sound and picture fit at the first clap, and whether the game is heard.
+It refuses a run that still goes on or that came to its end, and touches nothing then. The report is always red and says CUT OFF. What stands below that is true all the same: the faults in the log, whether sound and picture fit at the first clap, and whether the game is heard.
 
 ### Step by step, seeing only what a player sees
 
