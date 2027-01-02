@@ -1,6 +1,6 @@
 """Kaeda's bought showcases (T-263, ruling R121) as the app wants them: cut off the flat blue ground, with a light along the blade and a shape of light behind her.
 No model paints here, and the painted picture itself is not changed: our light is a layer of its own over it.
-usage: bought.py true        writes the pictures, their lines in showcase.json and the record in asset.json"""
+usage: bought.py <true|super>        writes the pictures, their lines in showcase.json and the record in asset.json"""
 import hashlib, json, sys, uuid
 from pathlib import Path
 
@@ -17,9 +17,11 @@ HOME = ROOT / "client/Assets/Art/Units/u01/Resources/Showcase/u01"
 # room: (how large she stands in the picture of the app, how far from its top). Below her it is clear: the app hides that part behind the bar of the name (T-264),
 # and so the blade is seen over it. face and sign as shares of the painting. sign: well down the blade, for what lies above it is never hidden (Framed in ShowcaseShow).
 STEPS = {"true": dict(source="art-src/units/u01/still/showcase_true_4/level-0-1/generated.png", face=(.424, .25), sign=(.43, .84), near=1.25, room=(.72, .01),
-                      blade=[(783, 1320), (985, 1320), (991, 2048), (781, 2048)], hem=[(1905, 1288), (2085, 1330), (1935, 1548)])}
-# What may be at most (ruling R120). The true pictures have 0, 0, 0; 27 and 33; .16 and .31. Planted faults: a hard edge 70 and more, steps of 4 already .42 (test_bought_showcases.py).
-MOST = {"blue": 0, "missing": 0, "left over": 0, "light hardest": 45, "aura hardest": 45, "light stepped": .38, "aura stepped": .38}
+                      blade=[(783, 1320), (985, 1320), (991, 2048), (781, 2048)], hem=[(1905, 1288), (2085, 1330), (1935, 1548)]),
+         # All of her burning sword is in the picture, so it has no hem; the blade is painted as light, so it needs none of ours. look: the grip, where the close look begins.
+         "super": dict(source="art-src/units/u01/still/showcase_super_10/level-0-3/generated.png", face=(.37, .405), sign=(.55, .14), look=(.24, .36), near=1.3, burns=True, room=(.74, .01))}
+# What may be at most (ruling R120). The two pictures have 0, 0, 0; mauve 13 and 14 (shade on dark cloth; 2421 before shining()); 27, 33 and 30; .16, .31 and .24. Planted faults: a hard edge 70 and more, steps of 4 already .42 (test_bought_showcases.py).
+MOST = {"blue": 0, "mauve": 40, "missing": 0, "left over": 0, "light hardest": 45, "aura hardest": 45, "light stepped": .38, "aura stepped": .38}
 
 
 def cut(pic):
@@ -34,6 +36,30 @@ def cut(pic):
     return color, np.where(there < .04, 0, there)
 
 
+def near_fire(color, there):
+    """0 to 1: how near a pixel is to painted flames. Only a whole tongue counts, no thin edge of gold."""
+    hot = ((color[..., 0] > 235) & (color[..., 1] > 120) & (color[..., 2] < 150) & (color[..., 1] - color[..., 2] > 60) & (there > .6)).astype("u1")
+    return cv2.GaussianBlur(cv2.dilate(cv2.morphologyEx(hot, cv2.MORPH_OPEN, np.ones((5, 5), "u1")), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61))).astype("f4"), (0, 0), 8)
+
+
+def shining(pic, color, there):
+    """The glow round her flames is light that was added to the blue. Cut off like a solid thing it stays behind as mauve smoke. So near a flame, what is violet in the
+    bought file becomes light again: as strong as it is red there, and in the colour of fire. Light on the ground is at least as green as the ground is, the dark lining of her coat is not."""
+    red, green, blue = (pic[..., i] for i in range(3)); violet = np.clip((blue - green - 6) / 20, 0, 1) * np.clip((red - 8) / 30, 0, 1) * np.clip((green - 38) / 12, 0, 1) * np.clip(near_fire(color, there) * 1.6, 0, 1)
+    # Where the glow is thick it has eaten nearly all of the blue: dusky rose, in the pockets between the tongues and nowhere else so close to the ground.
+    beside = cv2.distanceTransform((there > .5).astype("u1"), cv2.DIST_L2, 5) < 34
+    rose = np.clip((blue - .62 * green - 4) / 12, 0, 1) * np.clip((red - green - 38) / 14, 0, 1) * np.clip((green - 48) / 10, 0, 1) * np.clip((138 - green) / 14, 0, 1) * np.clip((240 - red) / 14, 0, 1) * beside
+    violet = np.maximum(violet, rose * np.clip(near_fire(color, there) * 1.6, 0, 1))
+    strong = np.clip(red / 255, 0, 1) ** 1.15; lit = np.dstack([np.full(red.shape, 255.), np.clip(70 + 110 * strong, 0, 200), np.full(red.shape, 22.)])
+    w = violet[..., None]; return color * (1 - w) + lit * w, there * (1 - violet) + strong * violet
+
+
+def mauve_left(rgba):
+    """How many pixels in and round her flames are violet or mauve: the ground that shone through their glow. Nothing near fire is bluer than it is green."""
+    c, a = rgba[..., :3].astype("f4"), rgba[..., 3] / 255.; near = cv2.resize(near_fire(cv2.resize(c, None, fx=2, fy=2), cv2.resize(a.astype("f4"), None, fx=2, fy=2)), rgba.shape[1::-1]) > .5
+    return int(((c[..., 2] - c[..., 1] > 6) & (c[..., 1] > 50) & (c[..., 0] > 90) & (rgba[..., 3] > 24) & near).sum())
+
+
 def blue_left(rgba):
     """How many pixels anywhere in her still show the blue ground: on the outline, in a gap of the hair, or a patch. She wears no blue; black cloth is bluer than it is red by 12 at most."""
     c = rgba[..., :3].astype(int); return int(((c[..., 2] - c[..., :2].max(-1) > 24) & (rgba[..., 3] > 24)).sum())
@@ -42,8 +68,8 @@ def blue_left(rgba):
 def beside_the_bought(rgba, pic, one):
     """Her shape against the bought file, by another way than cut(): by how far a pixel is from the ground in colour. (missing, left over), in pixels of the picture of the app.
     missing: painted there and clear here, such as a hole or hair cut off straight. left over: plain ground there and still seen here. Beyond the hem nothing is asked."""
-    far = np.abs(pic - np.median(pic[:40, :40].reshape(-1, 3), axis=0)).max(-1); (x0, y0), _, (_, y1) = one["hem"]
-    painted, plain = (far > 190).astype("f4"), (far < 30).astype("f4"); painted[y0 - 130:y1 + 30, x0 - 20:] = 0
+    far = np.abs(pic - np.median(pic[:40, :40].reshape(-1, 3), axis=0)).max(-1); painted, plain = (far > 190).astype("f4"), (far < 30).astype("f4")
+    if "hem" in one: (x0, y0), _, (_, y1) = one["hem"]; painted[y0 - 130:y1 + 30, x0 - 20:] = 0
     there, clear = (roomy(np.dstack([pic * 0, m * 255]), one["room"])[..., 3] for m in (painted, plain)); size = rgba.shape[1::-1]
     clear = np.maximum(clear, 255 - roomy(np.dstack([pic * 0, np.full(far.shape, 255.)]), one["room"])[..., 3])  # round the painting there is nothing at all
     there, clear = (cv2.resize(m, size, interpolation=cv2.INTER_AREA) for m in (there, clear)); alpha = rgba[..., 3]
@@ -109,7 +135,7 @@ def along(color, there, blade):
 def measured(one, figure=None, glow=None, shape=None, pic=None):
     """Every number of R120 for one step, of the pictures that are given. The same is written into the record and held by the test."""
     got = {}
-    if figure is not None: got["blue"] = blue_left(figure); got["missing"], got["left over"] = beside_the_bought(figure, pic, one)
+    if figure is not None: got["blue"] = blue_left(figure); got["mauve"] = mauve_left(figure); got["missing"], got["left over"] = beside_the_bought(figure, pic, one)
     if glow is not None: belongs = blade_in(one, glow.shape[0]); got.update({"light hardest": hardest(glow[..., 3], belongs), "light stepped": round(stepped(glow[..., 3], belongs), 3)})
     if shape is not None: got.update({"aura hardest": hardest(shape[..., 3]), "aura stepped": round(stepped(shape[..., 3]), 3)})
     return got
@@ -124,31 +150,34 @@ def record(step, one, names, got):
     sums.update({n: hashlib.sha256((HOME / f"{n}.png").read_bytes()).hexdigest() for n in names}); hers["sha256"] = sums
     hers[step] = {"where": ", ".join(names), "tool": f"art-src/u01/showcase/bought.py {step}", "source": one["source"] + ", asset.json there: model, prompt, date, terms, cost (R121)",
                   "foot": round(sum(one["room"]), 3), "measured": {"of": {n: sums[n] for n in names}, **got}}
-    hers["where"] = f"Resources/Showcase/u01/: {', '.join(sums)}, their lines in showcase.json. superArts has no painting yet: the pictures that were made are refused (R95, T-263)"
-    hers["tool"] = hers["tool"].split(", and ")[0] + ", and art-src/u01/showcase/bought.py true"
-    hers["sources"] = hers["sources"].split(". For trueArts ")[0] + f". For trueArts {one['source']}"
+    hers["where"] = f"Resources/Showcase/u01/: {', '.join(sums)}, their lines in showcase.json"
+    hers["tool"] = hers["tool"].split(", and ")[0] + ", and art-src/u01/showcase/bought.py for the two others"
+    hers["sources"] = hers["sources"].split(". For ")[0] + "".join(f". For {s}Arts {STEPS[s]['source']}" for s in STEPS if s in hers)
     file.write_text(json.dumps(all_, indent=2 if '\n  "' in file.read_text() else 1, ensure_ascii=False) + "\n")
 
 
 def layers(pic, one):
-    """Figure, light and aura as the app gets them, out of the bought picture."""
-    color, there = cut(pic); color, there = hemmed(color, there, one["hem"])
+    """Figure, light and aura as the app gets them, out of the bought picture. No light where the painting brings its own."""
+    color, there = cut(pic)
+    if "hem" in one: color, there = hemmed(color, there, one["hem"])
+    if one.get("burns"): color, there = shining(pic, color, there)
     figure = small(roomy(np.dstack([color, there * 255]), one["room"])); edge = figure[..., 3] < 250
     figure[..., 2] = np.where(edge, np.minimum(figure[..., 2], figure[..., 1].astype(int) + 6), figure[..., 2])  # making it smaller brings a little violet back on the thinnest hair
-    return figure, small(roomy(along(color, there, one["blade"]), one["room"])), aura(figure)
+    return figure, small(roomy(along(color, there, one["blade"]), one["room"])) if "blade" in one else None, aura(figure)
 
 
 def main(step):
     one = STEPS[step]; bought = np.asarray(Image.open(ROOT / one["source"]).convert("RGB")).astype("f8"); figure, glow, shape = layers(bought, one)
     got = measured(one, figure, glow, shape, bought)
     if wrong := faults(got): sys.exit("; ".join(wrong))
-    made = {f"showcase_{step}_figure": figure, f"showcase_{step}_light": glow, f"showcase_{step}_aura": shape}
+    made = {f"showcase_{step}_{part}": pic for part, pic in (("figure", figure), ("light", glow), ("aura", shape)) if pic is not None}
     for name, pic in made.items():
         Image.fromarray(pic, "RGBA").save(HOME / f"{name}.png", optimize=True); meta = HOME / f"{name}.png.meta"
         if not meta.exists(): meta.write_text(f"fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n")
     line = lambda name, **more: {"file": name, "from": one["source"], **more, "light": light(made[name].astype(float))}
     file = HOME / "showcase.json"; book = json.loads(file.read_text())
-    book[step] = {"face": inside(one["face"], one["room"]), "near": one["near"], "sign": inside(one["sign"], one["room"]), "aura": line(f"showcase_{step}_aura"), "layers": [line(f"showcase_{step}_figure"), line(f"showcase_{step}_light", moves=0)]}
+    book[step] = {"face": inside(one["face"], one["room"]), "near": one["near"], "sign": inside(one["sign"], one["room"]), **({"look": inside(one["look"], one["room"])} if "look" in one else {}),
+                  "aura": line(f"showcase_{step}_aura"), "layers": [line(f"showcase_{step}_figure"), *([line(f"showcase_{step}_light", moves=0)] if glow is not None else [])]}
     write(file, "u01", book); record(step, one, list(made), got); print(step, got)
 
 

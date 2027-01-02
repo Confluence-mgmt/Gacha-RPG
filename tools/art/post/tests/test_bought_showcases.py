@@ -48,6 +48,14 @@ class Bought(unittest.TestCase):
         sheet = self.figure.copy(); sheet[200:260, 100:160] = (90, 80, 70, 255)  # ground that was made solid and painted over
         with self.subTest("a piece of ground that is no longer blue"): self.assertEqual({"left over"}, self.said(figure=sheet))
 
+    def test_mauve_smoke_round_a_flame(self):
+        """A glow that was painted over blue: cut like a solid thing it stays mauve, taken as light it is fire."""
+        side = 2048; flame = np.zeros((side, side), "u1"); cv2.fillPoly(flame, [np.array([(900, 1500), (1000, 700), (1150, 1100), (1300, 600), (1400, 1500)])], 255, cv2.LINE_AA); solid = flame[..., None] / 255.
+        glow = (cv2.GaussianBlur(flame, (0, 0), 22) / 255.)[..., None]; pic = np.array(GROUND, float) + glow * (230, 60, 10); pic = np.clip(pic, 0, 255) * (1 - solid) + np.array((255, 190, 60.)) * solid
+        bare = {k: v for k, v in bought.STEPS["super"].items() if k != "burns"}; cold, warm = (bought.layers(pic, one)[0] for one in (bare, {**bare, "burns": True}))
+        self.assertGreater(bought.mauve_left(cold), 1000); self.assertEqual(0, bought.mauve_left(warm)); self.assertEqual(0, bought.blue_left(warm))
+        self.assertGreater((warm[..., 3] > 30).sum(), 1.1 * (warm[..., 3] > 250).sum(), "the glow is still there")
+
     def test_she_is_all_there(self):
         hole = self.figure.copy(); hole[700:712, 560:572, 3] = 0
         with self.subTest("a hole in her"): self.assertEqual({"missing"}, self.said(figure=hole))
@@ -80,13 +88,13 @@ class Bought(unittest.TestCase):
             note = re.search(rb"oid sha256:([0-9a-f]{64})", data[:300])
             self.assertEqual(note[1].decode() if note else hashlib.sha256(data).hexdigest(), hers["sha256"][name], name)
         for step, one in bought.STEPS.items():
-            got = dict(hers[step]["measured"]); of = got.pop("of"); names = [f"showcase_{step}_{part}" for part in ("figure", "light", "aura")]
+            got = dict(hers[step]["measured"]); of = got.pop("of"); parts = ("figure", "light", "aura") if "blade" in one else ("figure", "aura"); names = [f"showcase_{step}_{part}" for part in parts]
             self.assertEqual({n: hers["sha256"][n] for n in names}, of, "measured before the last change: run bought.py")
-            self.assertEqual(set(bought.MOST), set(got)); self.assertEqual([], bought.faults(got))
+            self.assertEqual({k for k in bought.MOST if "light" in parts or not k.startswith("light")}, set(got)); self.assertEqual([], bought.faults(got))
             source = (ROOT / one["source"]).read_bytes()
             if source[:4] != b"\x89PNG" or any(files[n][:4] != b"\x89PNG" for n in names): continue  # without Git LFS the recorded numbers above hold
-            pictures = [np.asarray(Image.open(bought.HOME / f"{n}.png")) for n in names]
-            self.assertEqual(got, bought.measured(one, *pictures, np.asarray(Image.open(ROOT / one["source"]).convert("RGB")).astype("f8")))
+            pictures = {part: np.asarray(Image.open(bought.HOME / f"{n}.png")) for part, n in zip(parts, names)}
+            self.assertEqual(got, bought.measured(one, pictures["figure"], pictures.get("light"), pictures["aura"], np.asarray(Image.open(ROOT / one["source"]).convert("RGB")).astype("f8")))
 
 
 if __name__ == "__main__": unittest.main()
