@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Game.BattleView;
 using Game.Effects;
 using Game.Menu.Tests;
 using Game.Motion;
@@ -113,21 +114,27 @@ namespace Game.SummonScreens.Tests
             Assert.IsFalse(stage.Fit(wide, high), "once for each glass");
             Assert.AreEqual((float)wide, stage.Layout.Width);
             // On a small phone the giant needs more than there is, and the upper edge lies beyond the glass.
-            Assert.AreEqual((float)Math.Max(775, high), stage.Layout.FieldHeight);
+            Assert.AreEqual(Math.Max(775, high - StageFight.BehindTheButtons), stage.Layout.FieldHeight);
             high = (int)stage.Layout.FieldHeight;
             var (hero, giant) = (stage.Bodies.Of(0)!.Value, stage.Fight.PlaceSeen(stage.Layout, stage.Giant));
             Assert.That(hero.X, Is.InRange(wide / 2, wide - 60));
             Assert.That(giant.X, Is.InRange(200, wide / 2));
-            Assert.That(high - hero.Y, Is.InRange(135, 620), "he stands as high above the foot as on any other glass, and over the names of his abilities");
+            Assert.That(high - hero.Y, Is.InRange(135, 620), "he stands as high above the foot as on any other glass");
+            Assert.That(StageFight.BehindTheButtons, Is.LessThan(FieldLayout.GoesOnBelow), "and below the foot the place goes on");
             Assert.IsTrue(stage.Play("super_arts"));
-            float top = high, left = wide;
+            float top = high, left = wide, lowest = 0;
             while (!stage.Advance(Picture))
+            {
+                if (stage.Bodies.Of(0) is { } body) lowest = Math.Max(lowest, stage.Show.Corner.Y + (body.Ground * stage.Show.Zoom));
                 foreach (var sheet in new[] { stage.Effects.Under, stage.Effects.Over })
                     foreach (var quad in sheet.Quads.Take(sheet.Count).Where(q => q.Painted.Page > 0))
                         foreach (var corner in new[] { quad.Painted.A, quad.Painted.B, quad.Painted.C, quad.Painted.D })
                             (top, left) = (Math.Min(top, corner.Y), Math.Min(left, corner.X));
+            }
             Assert.That(top, Is.LessThanOrEqualTo(0), "the fire goes on to the upper edge");
             Assert.That(left, Is.LessThanOrEqualTo(0), "and to the side to which he strikes");
+            // The camera goes along: his feet stay over the buttons, which begin 132 above the lower edge.
+            Assert.That(lowest, Is.LessThanOrEqualTo(high + StageFight.BehindTheButtons - 128));
             stage.Stop();
         }
     }

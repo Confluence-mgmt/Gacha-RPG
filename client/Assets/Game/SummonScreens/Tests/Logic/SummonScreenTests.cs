@@ -195,7 +195,7 @@ namespace Game.SummonScreens.Tests
                 if (said.LastOrDefault() != menu.Part("Stage/Move").Text) said.Add(menu.Part("Stage/Move").Text!);
                 Assert.AreEqual(said.Count, he.Played.Count, "the name changes with the move");
                 Assert.AreEqual("clear", menu.Part("Stage/Figure").Art, "the stage has him");
-                for (var i = 0; i < 4; i++) Assert.AreEqual(i == (said.Count - 1) % 4 ? "support" : "button", menu.Part("Stage/All/" + i).Tint, "and lights up below");
+                for (var i = 0; i < 4; i++) Assert.AreEqual(i == (said.Count - 1) % 4 ? "physical" : "button", menu.Part("Stage/All/" + i).Tint, "and lights up below");
             }
             CollectionAssert.AreEqual(new[] { "skill", "arts", "true_arts", "super_arts", "skill" }, he.Played);
             CollectionAssert.AreEqual(Enumerable.Range(0, 5).Select(i => Called(i % 4)), said);
@@ -273,7 +273,7 @@ namespace Game.SummonScreens.Tests
             menu.Pass(600);
             CollectionAssert.AreEqual(new[] { "skill" }, he.Played);
             Assert.IsTrue(menu.Tap("Stage/All/3"));
-            Assert.AreEqual("support", menu.Part("Stage/All/3").Tint, "in the same picture");
+            Assert.AreEqual("physical", menu.Part("Stage/All/3").Tint, "in the same picture");
             menu.Pass(50);
             CollectionAssert.AreEqual(new[] { "skill", "super_arts" }, he.Played);
             CollectionAssert.AreEqual(new[] { "super_arts" }, cutIn.Shown);
@@ -301,7 +301,7 @@ namespace Game.SummonScreens.Tests
                     var (seen, felt) = (at[i], one.Finger("Stage/All/" + i));
                     Assert.IsTrue(felt.X <= seen.X + 1 && felt.Right >= seen.Right - 1 && felt.Y <= seen.Y + 1 && felt.Bottom >= seen.Bottom - 1, $"{name}: seen at {seen}, and a finger is felt at {felt}");
                     Assert.IsTrue(one.Tap("Stage/All/" + i), name);
-                    Assert.AreEqual("support", one.Part("Stage/All/" + i).Tint, name);
+                    Assert.AreEqual("physical", one.Part("Stage/All/" + i).Tint, name);
                 }
                 one.Tap("Previous");
                 one.Pass(1000);

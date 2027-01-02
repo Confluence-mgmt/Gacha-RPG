@@ -70,11 +70,18 @@ namespace Game.SummonScreens
             config.Impact is { } rules && config.Tables.UnitTable.TryFindById(unit, out _) && config.Tables.StageTable.TryFindById(FightOrder.TestStage, out _) ? new StageFight(config, rules, unit, sheets, book, standIn, say) : null;
 
         /// <summary>
+        /// So much of the glass lies below the field, behind the buttons of his abilities: the camera comes close, and his feet would be behind them. The place and the dark go on there (FieldLayout.GoesOnBelow).
+        /// </summary>
+        public const float BehindTheButtons = 60;
+
+        /// <summary>
         /// The stage is as high as the glass leaves room for it, and a tablet shows more to both sides. Until T-276 the field stayed 983 high, and on a tall phone every large fire ended there in a straight line.
         /// True: it has another size now.
         /// </summary>
+        /// <param name="high">Of the glass. The field ends <see cref="BehindTheButtons"/> above its lower edge.</param>
         public bool Fit(float wide, float high)
         {
+            high -= BehindTheButtons;
             if (wide == Layout.Width && high == Layout.Height - FieldLayout.ControlsHeight) return false;
             Layout = Field(wide, high);
             Bodies.Fit(Layout, 1);

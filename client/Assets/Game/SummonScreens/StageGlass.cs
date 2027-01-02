@@ -170,7 +170,7 @@ namespace Game.SummonScreens
                 var layout = _fight.Layout;
                 _eye!.targetTexture = _glass;
                 _eye.orthographicSize = height / 2f / StagePainter.PixelsPerUnit;
-                _eye.transform.localPosition = new Vector3(0, ((layout.Height / 2) - layout.FieldHeight + (height / 2f)) / StagePainter.PixelsPerUnit, -10);
+                _eye.transform.localPosition = new Vector3(0, ((layout.Height / 2) - layout.FieldHeight - StageFight.BehindTheButtons + (height / 2f)) / StagePainter.PixelsPerUnit, -10);
                 _picture.style.backgroundImage = Background.FromRenderTexture(_glass);
             }
             return _glass.IsCreated() || _glass.Create();

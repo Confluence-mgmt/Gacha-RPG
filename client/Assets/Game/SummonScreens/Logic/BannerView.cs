@@ -392,7 +392,7 @@ namespace Game.SummonScreens
                         e.Art = "clear";
                         return;
                     }
-                    e.Tint = isNow ? "support" : "button";
+                    e.Tint = isNow ? "physical" : "button";
                     (e.Text, e.Text2) = (Kind(one), words.HasName("skill." + one.Skill) ? words.Name("skill." + one.Skill) : null);
                 });
             }
