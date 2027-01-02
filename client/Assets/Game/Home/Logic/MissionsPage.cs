@@ -80,7 +80,8 @@ namespace Game.Home
                     e.Form = "button";
                     // Each kind has its color and says its name. What is ready stands at the top and has the golden button.
                     (e.Tint, e.Flag, e.FlagTint) = (KindOf(m).Hue, words.Text(KindOf(m).Word), KindOf(m).Flag);
-                    e.Icon = reward == null ? "mission" : Things.Icon(reward.Item);
+                    e.Icon = "mission";
+                    if (reward != null) Things.Show(Desk.Config, e, reward.Item);
                     // Words of its own, or those of what it counts, or of a newer server that knows more than this app.
                     e.Text = Things.Words(words, TextIds.Mission + ".", m.Id, ("goal", m.Goal)) ?? Things.Words(words, TextIds.Mission + ".", Does(Desk.Config, m.Id), ("goal", m.Goal)) ?? words.Text(TextIds.Mission);
                     e.Text2 = Contents.Of(words, 1, m.Rewards.Select(r => (r.Item, r.Count)).ToArray());

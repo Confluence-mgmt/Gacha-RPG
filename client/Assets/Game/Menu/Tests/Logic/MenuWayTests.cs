@@ -66,6 +66,12 @@ namespace Game.Menu.Tests
             Assert.IsTrue(menu.Desk.Go("Shrine"));
             menu.Pass(500);
             Assert.AreEqual(State.Selected, menu.Part("Tabs/Units").State, "Units led here");
+            // A page that a page opens over Home is not Home: it was lit on each of them, and no other tab was (T-281).
+            Go(menu, "Tabs/Home", null);
+            menu.Desk.Go(new List("Units", _made));
+            menu.Pass(500);
+            Assert.AreEqual(there, menu.Part("Tabs/Home").Icon);
+            Assert.IsEmpty(MenuFrame.Tabs.Where(t => menu.Part("Tabs/" + t).State == State.Selected));
             Go(menu, "Tabs/Home", null);
             Assert.AreEqual((here, State.Selected), (menu.Part("Tabs/Home").Icon, menu.Part("Tabs/Home").State));
         }

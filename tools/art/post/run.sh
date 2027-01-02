@@ -3,7 +3,7 @@
 #   tools/art/post/run.sh run <unit folder> --out <folder>     see README.md
 #   tools/art/post/run.sh --cutouts [--write | --looked <name>]  nothing looks cut out and glued on: cutouts.py (T-265). Needs Git LFS
 #   tools/art/post/run.sh --test [test name]                   the tests: every test_*.py in tests/, found by itself (every.py)
-#   tools/art/post/run.sh --test-pictures                      those in tests/pictures/, which need the pictures of Git LFS: in the full check the part "config"
+#   tools/art/post/run.sh --test-pictures                      those in tests/pictures/, which need the pictures of Git LFS: in the full check the part "pictures"
 # The environment lives outside the project, one for each version of requirements.txt. ffmpeg need not be installed:
 # the OpenCV package brings its own reader for video.
 set -euo pipefail

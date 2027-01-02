@@ -147,6 +147,7 @@ namespace Game.Menu.Tests
                 foreach (var s in _screens.ToArray()) s.Update(step);
                 _screens.RemoveAll(s => s.Gone);
                 Desk.Tick(step);
+                if (Twice != null) Watch();
                 if (!BuildsLater) continue;
                 _screens.RemoveAll(s => s.Gone);
                 foreach (var s in _screens) s.Build();
@@ -158,10 +159,57 @@ namespace Game.Menu.Tests
         /// <summary>A finger goes down and up. False when nothing there takes it: it is dull, still loading, or something lies over it.</summary>
         public bool Tap(string id)
         {
+            // Whoever taps here has looked first. Hurry is the one who has not.
+            for (var waited = 0f; waited < 1000 && Over(id)?.Live is { IsClosing: false } live && live.MayPress?.Invoke(id, Touching.None) == false; waited += Picture) Pass(Picture);
+            return Hurry(id);
+        }
+
+        /// <summary>A finger that comes down now, whatever has just come to lie there (Haste). False: it has pressed nothing.</summary>
+        public bool Hurry(string id)
+        {
+            if (LastsMs > 0)
+            {
+                var counts = Over(id)?.Live.MayPress?.Invoke(id, Touching.None) != false;
+                if (!Down(id)) return false;
+                var held = Over(id);
+                var (place, layout, part) = (held?.Paint.Places.TryGetValue(id, out var box) == true ? box : default, held?.Layout.Name ?? "", held?.Live.Part(id));
+                Pass(LastsMs);
+                if (Twice != null && counts && part != null) _watched = (place, layout, part, Time);
+                Lift();
+                return counts;
+            }
             var screen = Over(id);
             if (screen == null || !screen.Live.Press(id)) return false;
+            if (Twice != null && screen.Paint.Places.TryGetValue(id, out var at)) _watched = (at, screen.Layout.Name, screen.Live.Part(id), Time);
             screen.Live.LetGo(id, true);
             return true;
+        }
+
+        /// <summary>After each tap, for as long as a second one of a quick finger can follow: what it would press there that the first did not mean, and no rule keeps it from.</summary>
+        public static Action<string>? Twice { get; set; }
+        private (Box At, string Page, Element Was, float Time)? _watched;
+
+        /// <summary>So long each tap presses. 0: no time at all, as most tests have it.</summary>
+        public static float LastsMs { get; set; }
+
+        private void Watch()
+        {
+            if (!(_watched is { } w)) return;
+            if (Time - w.Time > 300)
+            {
+                _watched = null;
+                return;
+            }
+            foreach (var s in _screens.Where(s => !s.Gone && !s.Live.IsClosing).OrderByDescending(s => s.Layer).ThenByDescending(s => _screens.IndexOf(s)))
+                foreach (var id in s.Layout.Elements.Select(e => e.Id).Reverse())
+                {
+                    if (!s.Paint.Places.TryGetValue(id, out var box) || box.X > w.At.MiddleX || box.Right < w.At.MiddleX || box.Y > w.At.MiddleY || box.Bottom < w.At.MiddleY) continue;
+                    var e = s.Live.Part(id);
+                    if (!Parts.Answers(e) || e.Id == "Shade") return;
+                    var same = s.Layout.Name == w.Page && id == w.Was.Id && e.Means == w.Was.Means && (e.Text == w.Was.Text || e.Means != null);
+                    if (!same && id != MenuFrame.Back && s.Live.MayPress?.Invoke(id, Touching.None) != false) Twice!($"{w.Page}/{w.Was.Id}'{w.Was.Text}' => {s.Layout.Name}/{id}'{e.Text}' after {Time - w.Time:0}");
+                    return;
+                }
         }
 
         /// <summary>As in Unity: a screen that is opened is built at the end of the same picture, and not at once. So two can be opened before one is there.</summary>
@@ -176,7 +224,10 @@ namespace Game.Menu.Tests
         /// <summary>A finger goes down on a part and stays there, whatever the page does. Lift and Slip say what it does next. False: nothing there takes it.</summary>
         public bool Down(string id)
         {
-            if (Over(id) is not { } screen || !screen.Paint.Hands.TryGetValue(id, out var hand)) return false;
+            // The one that is about to take its place is not built yet: then the finger comes down on the one before, as on the glass.
+            if (Over(id) is not { } screen) return false;
+            if (!screen.Live.Built) screen = _screens.LastOrDefault(s => s.Layer == screen.Layer && !s.Gone && !s.Live.IsClosing && s.Paint.Hands.ContainsKey(id)) ?? screen;
+            if (!screen.Paint.Hands.TryGetValue(id, out var hand)) return false;
             screen.Paint.Held = id;
             hand.Down(FingerX, FingerY);
             return true;
@@ -197,6 +248,9 @@ namespace Game.Menu.Tests
 
         /// <summary>Who holds the finger. What is gone from the glass holds nothing.</summary>
         private Hand? Holding() => _screens.Where(s => !s.Gone && s.Paint.Held != null).Select(s => s.Paint.Hands[s.Paint.Held!]).SingleOrDefault();
+
+        /// <summary>In this very picture a screen stands there that gives this part to a finger.</summary>
+        public bool IsFelt(string id) => _screens.Any(s => !s.Gone && !s.Live.IsClosing && s.Paint.Hands.ContainsKey(id));
 
         /// <summary>Where a finger is felt. The glass lays that out when the page is built: a button that is built beside the glass and comes in later is seen, and dead. Tap does not ask for it.</summary>
         public Box Finger(string id) => Over(id)!.Paint.Places[id];
@@ -404,6 +458,7 @@ namespace Game.Menu.Tests
                 else Live.Now += milliseconds;
             }
 
+            public Func<string, Touching, bool>? MayPress { set => Live.MayPress = value; }
             public void Change(string id, Action<Element> change) => Live.Change(id, change);
             public void Roll(string id, long from, long to) => Live.Roll(id, from, to);
             public void HandTo(IMenuScreen next)

@@ -265,6 +265,37 @@ namespace Game.Net.Tests
             foreach (var limit in _server.Limits) Assert.That(limit.TotalSeconds, Is.InRange(5, 10));
         }
 
+        /// <summary>
+        /// The same for a question and for a change of somebody who is signed in, also for the two before a deletion: in the tests of the server the warning once got no
+        /// answer for four minutes, with a line that was alive. A player must never wait for that: he is asked whether to try again.
+        /// </summary>
+        [TestCase("GetDeletionWarning")]
+        [TestCase("GetExportPart")]
+        [TestCase("ExportData")]
+        [TestCase("DeleteAccount")]
+        public async Task SilenceEndsInTimeForEveryCall(string call)
+        {
+            var clock = TimeSpan.Zero;
+            _server.Silent = limit => clock += limit;
+            var phone = _server.Connect(new WaitingRequests(_folder, "1.0", () => _now, _ => { }), () => _now, () => clock);
+            await phone.LoginAsync(Secret);
+            _server.Limits.Clear();
+            for (var i = 0; i < 9; i++) _server.Accidents.Enqueue(FakeServer.Accident.Silence);
+            var privacy = phone.Service<IPrivacyService>();
+
+            var fault = await Fault(async () =>
+            {
+                if (call == "GetDeletionWarning") await privacy.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.AfterWait });
+                else if (call == "GetExportPart") await privacy.GetExportPart(new GetExportPartRequest { Id = Guid.NewGuid() });
+                else if (call == "ExportData") await privacy.ExportData(new ExportDataRequest { RequestId = Guid.NewGuid() });
+                else await privacy.DeleteAccount(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = DeletionChoice.AfterWait });
+            });
+
+            Assert.AreEqual(ServerFault.NoAnswer, ServerFaults.Of(fault));
+            Assert.AreEqual(2, _server.Limits.Count);
+            foreach (var limit in _server.Limits) Assert.That(limit.TotalSeconds, Is.InRange(5, 10));
+        }
+
         /// <summary>A dead connection is found out within one try, with time left for a new one. Otherwise each Retry goes into it again.</summary>
         [Test]
         public void ADeadConnectionIsFoundWithinOneTry()

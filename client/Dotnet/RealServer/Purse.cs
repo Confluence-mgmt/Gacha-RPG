@@ -87,7 +87,7 @@ public sealed partial class Purse
             promise[AnyMore] = Number(more.Groups[1].Value);
             words = words[..more.Index];
         }
-        foreach (Match one in Thing().Matches((words ?? "").Replace("You pay ", "")))
+        foreach (Match one in Thing().Matches((words ?? "")))
         {
             var id = Ids.TryGetValue(one.Groups["name"].Value.Trim(), out var known) ? known : throw new InvalidOperationException($"nothing is called '{one.Groups["name"].Value}' in '{words}'");
             promise[id] = promise.GetValueOrDefault(id) + sign * Number(one.Groups["count"].Value);

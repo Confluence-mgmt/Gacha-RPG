@@ -33,6 +33,27 @@ namespace Game.Results.Tests
             }
         }
 
+        /// <summary>A tap ends the running of the numbers, and the second tap of the same quick finger does not leave them unread (T-281).</summary>
+        [Test]
+        public void TheSecondTapDoesNotRunPastTheNumbers()
+        {
+            using var at = new ChestTests.Stand(PaperMenu.Glasses[0].Glass) { As = "s1_5" };
+            at.Calls.Own = new[] { Thing("gold", 1000, DropKind.Currency) };
+            at.Fight();
+            at.Menu.Pass(400);
+            Assert.IsTrue(at.Menu.Hurry(AfterPage.Anywhere));
+            foreach (var later in new[] { 100, 150 })
+            {
+                at.Menu.Pass(later);
+                Assert.IsFalse(at.Menu.Hurry(AfterPage.Anywhere));
+            }
+            at.Menu.Pass(1000);
+            Assert.IsInstanceOf<ResultPage>(at.Menu.Desk.Page);
+            Assert.IsTrue(at.Menu.Hurry(AfterPage.Anywhere));
+            at.Menu.Pass(1000);
+            Assert.IsInstanceOf<DropsPage>(at.Menu.Desk.Page);
+        }
+
         /// <summary>
         /// T-274: what came for the first win and the goals is no drop, and the first page counts it: so the second names it. Both together are what the server gave, on every glass, for a first win and a
         /// second. The same against the real server and its purse: GoldOfAWinTests.
