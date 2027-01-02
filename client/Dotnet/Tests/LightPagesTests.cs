@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using CameraPictures = Game.Impact.Tests.CameraPictures;
 using PaintedGlass = Game.Impact.Tests.PaintedGlass;
+using Game.Menu.Tests;
 using Game.UiKit;
 using Game.UiKit.Tests;
 using NUnit.Framework;
@@ -55,7 +56,7 @@ namespace Game.Client.Tests
                 foreach (var (name, page) in await EveryPage.Of(test, false)) seen[name] = page;
             var dark = new List<string>();
             foreach (var (_, name, mean, most) in Pages.Where(p => p.Feature == feature))
-                foreach (var glass in KitFiles.Glasses.Select(g => g.Name))
+                foreach (var glass in PaperMenu.Glasses.Select(g => g.Name))
                 {
                     Assert.IsTrue(seen.TryGetValue(name + " " + glass, out var page), name + " " + glass + " is written down by no test of " + feature);
                     var light = Painted(page!.Pieces, page.Look, page.Glass);

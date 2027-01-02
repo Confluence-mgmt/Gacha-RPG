@@ -61,7 +61,7 @@ namespace Game.RoomScreens.Tests
         [Test]
         public void NobodyHealsHasAPlace()
         {
-            foreach (var (name, glass) in PaperMenu.WithoutHigh)
+            foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
                 _ = new QuestCalls(menu.Player, PaperMenu.Config);
@@ -89,6 +89,9 @@ namespace Game.RoomScreens.Tests
                 menu.Pass(400);
                 Assert.AreEqual(PaperMenu.Words.Text(TextIds.Starting), menu.Part("Count/Words").Text);
                 Assert.IsNotEmpty(menu.Part("News").Text ?? "", "and something to read stands there too");
+                // They lay on each other on a phone of 1080 x 2400 (T-279).
+                Box starts = menu.Place("Count/Words"), news = menu.Place("News");
+                Assert.IsTrue(starts.Bottom <= news.Y || news.Bottom <= starts.Y, "the news lies on \"" + menu.Part("Count/Words").Text + "\" on " + name + ": " + news + " on " + starts);
                 menu.WritePieces("Rooms-starting", name);
 
                 void Look(string page)
@@ -110,7 +113,7 @@ namespace Game.RoomScreens.Tests
         [Test]
         public void Places()
         {
-            foreach (var (name, glass) in PaperMenu.WithoutHigh)
+            foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
                 _ = new QuestCalls(menu.Player, PaperMenu.Config);
