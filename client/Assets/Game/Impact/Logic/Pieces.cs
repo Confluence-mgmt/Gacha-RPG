@@ -26,6 +26,8 @@ namespace Game.Impact
         PanelLines,
         /// <summary>Lines that run from all sides toward the middle and end before it.</summary>
         Rays,
+        /// <summary>The bar of a name: closed in its middle, with the lines of a brush in it, and it runs out to both sides.</summary>
+        Bar,
     }
 
     /// <summary>One picture on the screen. The middle, in units of the canvas, y from the top. A turn is in degrees, against the clock.</summary>

@@ -46,15 +46,18 @@ namespace Game.Impact.Tests
                         var isSeen = hidden <= InPassing;
                         if (isSeen) seen++;
                         _since[i] = isSeen ? 0 : _since[i] + ArtsStage.Picture;
-                        if (_since[i] > longest.Seconds) longest = (_since[i], $"{stage.Fight.Figures[i].Id} at {stage.Now:0.0}, seed {seed}");
+                        if (_since[i] > longest.Seconds) longest = (_since[i], $"{stage.Fight.Figures[i].Id} at {stage.Now:0.0}, seed {seed}, lead {stage.Show.Casting.Lead}, behind {string.Join(" ", Enumerable.Range(0, 4).Where(o => o != i && stage.IsThere(o) && stage.HiddenShare(i, k => k == o) > .2f).Select(o => $"{o} {stage.Fight.Figures[o].Pose}"))}");
                     }
                     for (var a = 0; a < working.Length; a++)
                         for (var b = a + 1; b < working.Length; b++)
                         {
+                            // On his way to the enemy or home he passes the places of the others (T-264): that is asked above, and here it is about where they stand. Her film carries Kaeda over the field all the time (R98).
+                            if (working.Any(w => (w == working[a] || w == working[b]) && (stage.Fight.Figures[w].Goes is > .01f and < .99f || (stage.Bodies.Of(w) != null && stage.Motion.Of(w) != null)))) continue;
                             pairs++;
                             if (Between(stage, working[a], working[b]) >= Casting.Apart) apart++;
                         }
                 });
+            TestContext.Out.WriteLine($"{casts} who work, free {clear / (float)casts:0.000}, seen {seen / (float)casts:0.000}, apart {apart / (float)Math.Max(1, pairs):0.000}, longest {longest.Seconds:0.00}");
             Assert.That(casts, Is.GreaterThan(100));
             Assert.That(clear / (float)casts, Is.GreaterThanOrEqualTo(Mostly), "who works on an Arts, free but for an edge");
             Assert.That(seen / (float)casts, Is.GreaterThanOrEqualTo(WithWays), "who works on an Arts");
@@ -62,6 +65,99 @@ namespace Game.Impact.Tests
             Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(NearlyAll), "on one spot");
             Assert.That(longest.Seconds, Is.LessThanOrEqualTo(ToPass), longest.Who);
         }
+
+        /// <summary>Who waits stands apart from the others who wait, and wholly on the glass with his weapon, also while the camera is near (T-264).</summary>
+        [Test]
+        public void WhoWaitsStandsApart([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(1, 4)] int swipes)
+        {
+            int all = 0, pairs = 0, apart = 0, whole = 0;
+            for (ulong seed = 1; seed <= 3; seed++)
+                Play(place, swipes, seed, stage =>
+                {
+                    if (IsCovered(stage)) return;
+                    var waiting = Enumerable.Range(0, 4).Where(i => stage.IsThere(i) && !stage.Show.Casting.Casts(i) && stage.Bodies.Of(i) == null).ToArray();
+                    foreach (var i in waiting)
+                    {
+                        all++;
+                        var on = stage.Fight.PlaceOnGlass(stage.Layout, stage.Fight.Figures[i]);
+                        if (on.X - (on.Width / 2) > -Spare && on.X + (on.Width / 2) < stage.Layout.Width + Spare && on.FeetY < stage.Layout.FieldHeight + Spare) whole++;
+                        foreach (var other in waiting.Where(o => o > i))
+                        {
+                            pairs++;
+                            if (Math.Max(stage.HiddenShare(i, o => o == other), stage.HiddenShare(other, o => o == i)) <= InPassing) apart++;
+                        }
+                    }
+                });
+            TestContext.Out.WriteLine($"{all} who wait, {whole / (float)all:0.000} whole, {apart / (float)Math.Max(1, pairs):0.000} of {pairs} pairs apart");
+            Assert.That(all, Is.GreaterThan(100));
+            Assert.That(whole / (float)all, Is.GreaterThanOrEqualTo(WithWays), "on the glass");
+            Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(WithWays), "before each other");
+        }
+
+        /// <summary>
+        /// Three enemies are three figures and no heap (T-264): on a place in the sim a hound, a mage and a shield bearer lay upon each other, and the shield upon the hero before it. From the first picture on.
+        /// </summary>
+        [Test]
+        public void TheEnemiesStandApart([Values("fire_giant_advanced", "s2_2", "s3_4")] string place)
+        {
+            int pairs = 0, apart = 0, all = 0, whole = 0, near = 0, free = 0;
+            for (ulong seed = 1; seed <= 2; seed++)
+            {
+                var stage = new ArtsStage(place, seed, true, enemiesFall: true);
+                for (var picture = 0; picture < 60 * 25 && !stage.Fight.IsOver; picture++)
+                {
+                    stage.Next();
+                    if (IsCovered(stage) || stage.Fight.Moment.Kind != MomentKind.None) continue;
+                    var figures = stage.Fight.Figures;
+                    var them = Enumerable.Range(4, figures.Count - 4).Where(i => stage.IsThere(i) && figures[i].Unit.Alive && !figures[i].IsGiant).ToArray();
+                    foreach (var i in them)
+                    {
+                        all++;
+                        var on = stage.Fight.PlaceOnGlass(stage.Layout, figures[i]);
+                        if (on.X - (on.Width / 2) > -Spare && on.X + (on.Width / 2) < stage.Layout.Width + Spare) whole++;
+                        foreach (var other in them.Where(o => o > i))
+                        {
+                            pairs++;
+                            if (Math.Max(stage.HiddenShare(i, o => o == other), stage.HiddenShare(other, o => o == i)) <= InPassing) apart++;
+                        }
+                        foreach (var hero in Enumerable.Range(0, 4).Where(h => stage.IsThere(h) && !stage.Show.Casting.Casts(h) && stage.Bodies.Of(h) == null))
+                        {
+                            near++;
+                            if (Math.Max(stage.HiddenShare(i, o => o == hero), stage.HiddenShare(hero, o => o == i)) <= InPassing) free++;
+                        }
+                    }
+                }
+            }
+            TestContext.Out.WriteLine($"{all} enemies, {whole / (float)Math.Max(1, all):0.000} whole, {apart / (float)Math.Max(1, pairs):0.000} of {pairs} pairs apart, {free / (float)Math.Max(1, near):0.000} of {near} free of a hero who waits");
+            Assert.That(pairs, Is.GreaterThan(100));
+            Assert.That(whole / (float)all, Is.GreaterThanOrEqualTo(WithWays), "on the glass");
+            Assert.That(apart / (float)pairs, Is.GreaterThanOrEqualTo(WithWays), "before each other");
+            Assert.That(free / (float)near, Is.GreaterThanOrEqualTo(WithWays), "before a hero");
+        }
+
+        /// <summary>
+        /// With three enemies on the field every spot that is tried asks how wide each of them is. That read their names anew each time, and made up to 180 KB in every picture (review of T-264). The test of the whole
+        /// show (ImpactTests.DrawingMakesNoGarbage) has one enemy.
+        /// </summary>
+        [Parallelizable(ParallelScope.None)] // the counter also has what a thread loses when another one makes the runtime collect
+        [Test]
+        public void AFieldOfEnemiesMakesNoGarbage([Values("s1_1", "s1_4")] string place, [Values("u01,u02,u04,u05", "u07,u01,u14,u03", "u14,u15,u05,u10")] string party)
+        {
+            var stage = new ArtsStage(place, 1, true, party: party.Split(','), enemiesFall: true);
+            for (var k = 0; k < 30; k++) stage.Next();
+            var (before, pictures, most) = (stage.Made, 0, 0);
+            for (; pictures < 60 * 12 && !stage.Fight.IsOver; pictures++)
+            {
+                stage.Next();
+                most = Math.Max(most, Enumerable.Range(4, stage.Fight.Figures.Count - 4).Count(i => stage.IsThere(i) && stage.Fight.Figures[i].Unit.Alive));
+            }
+            TestContext.Out.WriteLine($"{place} {party}: {(stage.Made - before) / pictures} bytes a picture, {most} enemies");
+            Assert.That(pictures, Is.GreaterThan(30));
+            Assert.That(most, Is.GreaterThanOrEqualTo(3));
+            Assert.That((stage.Made - before) / pictures, Is.LessThan(200), "bytes for each picture");
+        }
+
+        private const float Spare = 12;
 
         /// <summary>It is a picture and no more: the same fight with the same flicks is the same one in the sim.</summary>
         [Test]

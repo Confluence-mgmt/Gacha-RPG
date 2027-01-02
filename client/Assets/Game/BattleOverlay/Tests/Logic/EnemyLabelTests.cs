@@ -77,19 +77,61 @@ namespace Game.BattleOverlay.Tests
             TestContext.Out.WriteLine($"{aside} times it went beside him");
         }
 
+        /// <summary>
+        /// He leaps, or an Arts throws him up, to the very top of the glass, with the heroes round him: his name stays beside him. It lay at the top beside "Menu", far from him (T-254).
+        /// </summary>
+        [Test, Combinatorial]
+        public void HisNameStaysWithHimInTheAir([Values(0, 1, 2)] int glass, [Values("s1_4", "s1_5")] string stage, [Values] bool isRaised, [Values(1, 4)] int heroes)
+        {
+            var (desk, enemy) = Alone(stage, stage == "s1_5" ? EnemyBody.Captain : EnemyBody.Knight, glass, heroes);
+            var tag = desk.Overlay.Tags.Single();
+            if (isRaised) enemy.Unit.Break.Orbs = desk.Fight.Rules.Break.OrbsToCast;
+            var (farthest, where, shown, all, random) = (0f, "", 0, 0, new System.Random(1));
+            var ground = desk.Fight.Place(desk.Field, enemy);
+            var over = EnemyMoves.Now(desk.Fight, enemy).Pose == EnemyPose.Windup ? (EnemyFigures.WholeOf(enemy.Kind!.Value, EnemyPose.Windup).High - enemy.Body.Head) * ground.Scale : 0; // his blade is over his head, and his name over it
+            for (var turn = 0; turn < 60; turn++)
+            {
+                var across = random.Next(500);
+                var at = Enumerable.Range(0, heroes).Select(_ => (X: ground.X + across + random.Next(-160, 160), Y: ground.FeetY + random.Next(-140, 140))).ToArray();
+                for (var up = 0f; up < ground.HeadY; up += 20)
+                {
+                    (enemy.StageX, enemy.StageY) = (across, -up);
+                    for (var i = 0; i < heroes; i++)
+                    {
+                        var she = desk.Fight.Figures[i];
+                        (she.StageX, she.StageY) = (0, 0);
+                        var first = desk.Fight.Place(desk.Field, she);
+                        (she.StageX, she.StageY) = (at[i].X - first.X, at[i].Y - up - first.FeetY);
+                    }
+                    desk.Overlay.Draw(.016f);
+                    all++;
+                    if (!tag.Group.On) continue;
+                    shown++;
+                    var place = desk.Fight.PlaceOnGlass(desk.Field, enemy);
+                    float sideways = System.Math.Max(0, System.Math.Max(tag.Seen.X - place.X, place.X - tag.Seen.Right) - (place.Width / 2)), down = System.Math.Max(0, System.Math.Max(tag.Seen.Y - place.FeetY, place.HeadY - tag.Seen.Bottom - over));
+                    if (sideways + down > farthest) (farthest, where) = (sideways + down, $"{across}, {up:0} up: name {tag.Seen}, his head {place.X:0}, {place.HeadY:0}");
+                }
+            }
+            TestContext.Out.WriteLine($" far {heroes} {farthest:0} at {where}; shown in {shown} of {all}");
+            Assert.LessOrEqual(farthest, Near, where);
+            Assert.GreaterOrEqual(shown, all * .9f, "shown");
+        }
+
+        private const float Near = 110;
+
         /// <summary>u01 and this one enemy of the stage, at the start of their fight.</summary>
-        private static (Desk Desk, Figure Enemy) Alone(string stage, EnemyBody body, int glass = 1)
+        private static (Desk Desk, Figure Enemy) Alone(string stage, EnemyBody body, int glass = 1, int heroes = 1)
         {
             var unit = Fights.Config.Tables.UnitTable.All.First(u => u.Id == "u01");
-            var whole = new FightOrder(stage, new[] { new PlayerUnit { UnitId = unit.Id, MaxHealth = unit.Stats90.Hp, Attack = unit.Stats90.Atk / 12, Defense = unit.Stats90.Def } }, 3).Start(Fights.Config);
-            var at = Enumerable.Range(1, whole.Figures.Count - 1).First(i => whole.Figures[i].Kind == body);
-            var wave = new WaveSetup { Enemies = new[] { whole.Setup.Waves.SelectMany(w => w.Enemies).ElementAt(at - 1) } };
-            var fight = new Fight(whole.Rules, whole.Setup with { Waves = new[] { wave } }, 3, new[] { "u01", whole.Figures[at].Id }, new[] { 1, 2 });
-            if (body == EnemyBody.Captain) fight.Figures[1].WearComb();
+            var whole = new FightOrder(stage, Enumerable.Range(0, heroes).Select(i => new PlayerUnit { UnitId = unit.Id, UnitSlot = i, MaxHealth = unit.Stats90.Hp, Attack = unit.Stats90.Atk / 12, Defense = unit.Stats90.Def }).ToArray(), 3).Start(Fights.Config);
+            var at = Enumerable.Range(heroes, whole.Figures.Count - heroes).First(i => whole.Figures[i].Kind == body);
+            var wave = new WaveSetup { Enemies = new[] { whole.Setup.Waves.SelectMany(w => w.Enemies).ElementAt(at - heroes) } };
+            var fight = new Fight(whole.Rules, whole.Setup with { Waves = new[] { wave } }, 3, Enumerable.Repeat("u01", heroes).Append(whole.Figures[at].Id).ToArray(), Enumerable.Range(1, heroes + 1).ToArray());
+            if (body == EnemyBody.Captain) fight.Figures[heroes].WearComb();
             fight.SkipMoment();
             var desk = new Desk(fight, glass);
             desk.Rest(.5f);
-            return (desk, fight.Figures[1]);
+            return (desk, fight.Figures[heroes]);
         }
     }
 }

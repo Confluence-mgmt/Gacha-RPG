@@ -10,7 +10,7 @@ namespace Game.Impact
     internal sealed class FieldPainter : IDisposable
     {
         private const float PixelsPerUnit = 100;
-        // Between those of BattleStage: the place is at -10, shadows at 0, figures from 10, the way to the next battle from 20,000.
+        // The glow lies on the dark. Between those of BattleStage: the place is at -10, shadows at 0, figures from 10, the way to the next battle from 20,000.
         private const int Behind = -5, Floor = 2, Hits = 15_000, Light = 19_000, Lights = 2;
 
         private readonly Transform _root;
@@ -34,7 +34,7 @@ namespace Game.Impact
                 var drawn = made.AddComponent<SpriteRenderer>();
                 drawn.sharedMaterial = pictures.Material;
                 drawn.sprite = pictures.Of(pieces[i].Picture);
-                drawn.sortingOrder = i < ImpactShow.BehindTheFigures ? Behind : i < ImpactShow.UnderTheFigures ? Floor : i < _drawn.Length - Lights ? Hits : Light;
+                drawn.sortingOrder = i < ImpactShow.BehindTheFigures ? Behind + i : i < ImpactShow.UnderTheFigures ? Floor : i < _drawn.Length - Lights ? Hits : Light;
                 drawn.enabled = false;
                 _drawn[i] = drawn;
                 _tints[i] = "";

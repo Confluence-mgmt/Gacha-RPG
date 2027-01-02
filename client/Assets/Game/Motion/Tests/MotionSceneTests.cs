@@ -71,6 +71,24 @@ namespace Game.Motion.Tests
             }
         }
 
+        /// <summary>The art that the app itself brings: no hero of the test fight is a plain shape. Kaeda comes by her score sheets, the others by their frames, which FrameFeature sets when the app starts.</summary>
+        [UnityTest]
+        public IEnumerator EveryHeroStandsThereInHisOwnArt()
+        {
+            Assert.IsNotNull(BattleLooks.Second);
+            yield return Open();
+            var fight = Battle()!.Fight!;
+            fight.SkipMoment();
+            yield return Until(() => fight.State.Tick > 30);
+            CollectionAssert.IsSubsetOf(new[] { "u01", "u02", "u04", "u05" }, fight.Figures.Select(f => f.Id).ToArray());
+            foreach (var hero in fight.Figures.Where(f => !f.IsEnemy))
+            {
+                var holder = Frame().GetComponentsInChildren<Transform>(true).First(x => x.name == hero.Id && x.childCount > 0);
+                Assert.IsNull(holder.Find("Plain"), hero.Id);
+                Assert.IsTrue(holder.GetComponentsInChildren<SpriteRenderer>().Any(r => r.enabled && r.sprite != null && r.color.a > 0), hero.Id);
+            }
+        }
+
         /// <summary>The numbers that Unity sorts by, of what is really drawn: her fire lies before the enemy she strikes.</summary>
         [UnityTest]
         public IEnumerator HerFireIsDrawnBeforeTheEnemy()

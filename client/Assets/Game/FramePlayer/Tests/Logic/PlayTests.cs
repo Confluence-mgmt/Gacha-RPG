@@ -149,6 +149,35 @@ namespace Game.FramePlayer.Tests
                 }
         }
 
+        /// <summary>A gift for all of them goes up from the staff and out there. Farther on it hung in the sky as a few crystals of nobody (T-264, all three blind judges).</summary>
+        [Test]
+        public void AGiftGoesOutOverTheStaff()
+        {
+            var gifts = 0;
+            foreach (var unit in new[] { "u05", "u14" })
+                foreach (var blow in Blows)
+                    foreach (var room in Rooms(unit))
+                    {
+                        var (sheet, hits, lasts) = Of(unit, blow);
+                        if (hits.Length > 0) continue;
+                        gifts++;
+                        float most = 0;
+                        for (var i = 0; i < sheet.Bolts; i++)
+                        {
+                            var from = float.NaN;
+                            for (var ticks = 0f; ticks < lasts; ticks += .5f)
+                                if (sheet.BoltAt(i, ticks, hits, lasts, room, false) is { } bolt)
+                                {
+                                    if (float.IsNaN(from)) from = bolt.Up;
+                                    most = Math.Max(most, bolt.There);
+                                    if (bolt.Up - from > 80) Assert.Zero(bolt.There, $"{unit} {blow} at {ticks}: {bolt.Up - from:0} over the staff");
+                                }
+                        }
+                        Assert.Greater(most, .8f, $"{unit} {blow}: it was seen");
+                    }
+            Assert.Greater(gifts, 0);
+        }
+
         [Test]
         public void TheTankNeverHops()
         {

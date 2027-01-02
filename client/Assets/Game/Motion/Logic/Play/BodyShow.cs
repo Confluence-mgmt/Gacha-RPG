@@ -122,7 +122,8 @@ namespace Game.Motion
         {
             _fight.Passed -= Pass;
             foreach (var seat in _seats)
-                if (seat != null) (seat.Figure.RunUp, seat.Figure.Drawn) = (0, 0);
+                if (seat != null) (seat.Figure.RunUp, seat.Figure.Drawn, seat.Figure.DrawnLower) = (0, 0, 0);
+            for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].GhostShare = 1;
             _fight.Gate.Drop(LightSheet.Bodies);
         }
 
@@ -133,6 +134,10 @@ namespace Game.Motion
             if (_layout == null) return;
             foreach (var seat in _seats)
                 if (seat != null) Wait(seat);
+            // Those of the others take the same turns from the same places: as faint as hers, for so long (T-264).
+            var isNeeded = false;
+            foreach (var seat in _seats) isNeeded |= seat is { Figure: { Unit: { Alive: true } } } && BlowNeedsTheLight(seat);
+            for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].GhostShare = isNeeded ? Faint : 1;
         }
 
         /// <summary>
@@ -308,7 +313,7 @@ namespace Game.Motion
                 if (isOther || !play.IsFinished)
                 {
                     isOther |= seat.Target != play.Target;
-                    if (isOther) (seat.Stands, seat.FoeRunUp) = (seat.Home.X, play.Target < 0 ? 0 : _fight.Figures[play.Target].RunUp);
+                    if (isOther) (seat.Stands, seat.FoeRunUp) = (WithHerWeapon(seat, play.Sheet), play.Target < 0 ? 0 : _fight.Figures[play.Target].RunUp);
                     seat.Meets = Meet(play, seat, isOther ? float.PositiveInfinity : (float)passed * Runs);
                 }
                 (seat.Sheet, seat.Serial, seat.Target, seat.Seconds, seat.GoesHome) = (play.Sheet, play.Serial, play.Target, seconds, false);
@@ -359,7 +364,7 @@ namespace Game.Motion
             // Before a giant he comes from afar, before all others he is soon at the edge: he is on the line first, or he would stand on the shield for a moment.
             var left = 1 - seat.Forward;
             var share = seat.StepsFast ? 1 - (left * left * left) : seat.Forward * seat.Forward * (3 - (2 * seat.Forward));
-            seat.Home = new FigurePlace(home.X, home.FeetY + ((seat.Feet - home.FeetY) * share), home.Scale, home.PlainScale, home.Height, home.Width, home.Flipped, home.Order);
+            seat.Home = new FigurePlace(home.X, home.FeetY + ((seat.Feet - home.FeetY) * share * seat.Figure.Goes), home.Scale, home.PlainScale, home.Height, home.Width, home.Flipped, home.Order);
         }
 
         /// <summary>
@@ -367,6 +372,21 @@ namespace Game.Motion
         /// When his last blow has ended the battle none is left: it is seen to its end like any other.
         /// </summary>
         private bool Waits(SheetPlay play) => _fight.Moment.Kind == MomentKind.Between && play.Sheet.Ability != null && play.IsPending(_fight.State.Tick);
+
+        /// <summary>
+        /// Where he waits with what he has in his hands on the glass: a long sword laid over the shoulder hangs out behind him, and its point was beyond the edge (T-264). By all the
+        /// drawings of this sheet, so he does not slide from one to the next.
+        /// </summary>
+        private float WithHerWeapon(Seat seat, MotionSheet sheet)
+        {
+            if (seat.Figure.Goes >= .5f) return seat.Home.X; // she goes the ways of her film (R98)
+            var out_ = 0f;
+            foreach (var line in sheet.Body)
+                if (line.Drawing?.Tip is { } tip) out_ = Math.Max(out_, (line.Mirror ? -tip[0] : tip[0]) * FieldLayout.ArtPixel);
+            return seat.Away > 0 ? Math.Min(seat.Home.X, _layout!.Width - BesideTheEdge - out_) : Math.Max(seat.Home.X, out_ + BesideTheEdge);
+        }
+
+        private const float BesideTheEdge = 12;
 
         /// <summary>Where he comes from, where he is, and whether he is still on the way. X on the canvas, up from the ground.</summary>
         private (float X, float Up, bool Moves, float FromX, float FromUp) PlaceOf(Seat seat)
@@ -390,8 +410,10 @@ namespace Game.Motion
             var ahead = -seat.Away;
             if (seat.Sheet!.Ability == null) return seat.Home.X + (ahead * Reach * line.Way);
             // On the way home he goes to where the sim has him by now.
-            var home = line.At >= seat.Sheet.Tail - Early && line.Way < .75f ? seat.Home.X : seat.Stands;
             var (edge, wide) = seat.Meets;
+            // Her place may be farther from a boss than in the film (T-264). Inside an ability she goes back as far as the film does, or what burns there would be beside the glass. But not into another one.
+            var start = seat.IsFoeDrawn ? seat.Stands : seat.Stands + (ahead * Math.Min(seat.Figure.RoomAhead, Math.Max(0, ((edge - seat.Stands) * ahead) - Reach)) * seat.Figure.Goes);
+            var home = line.At >= seat.Sheet.Tail - Early && line.Way < .75f ? seat.Home.X : start;
             if (line.Way <= 1) return home + ((edge - home) * line.Way);
             var beyond = line.Way - 1;
             if (!seat.IsFoeDrawn) return edge + (ahead * wide * beyond); // the film's own way, to the last bit (R98)
@@ -461,7 +483,7 @@ namespace Game.Motion
             (seat.Usual, seat.IsFoeDrawn) = (enemy.Width, figure.Kind != null);
             // Another one who runs up may hop away meanwhile. The blow goes where he stood.
             var way = ((enemy.X - figure.RunUp + seat.FoeRunUp - home) * ahead) - seat.FoeEdge;
-            return (home + (ahead * Math.Max(way, LeastOfRunUp * ReachTo(figure.Body))), seat.FoeEdge + beyond);
+            return (home + (ahead * Math.Max(way, LeastOfRunUp * ReachTo(figure.Body)) * seat.Figure.Goes), (seat.FoeEdge + beyond) * seat.Figure.Goes);
         }
 
         private BodyShot Draw(Seat seat, int at, bool isBare)
@@ -492,6 +514,7 @@ namespace Game.Motion
             if (bridge > 0 && Math.Abs(seat.OffX) > Far && line != null && !moves) (ghosts, fromX, fromUp) = (4, seat.BridgeFrom.X, seat.BridgeFrom.Up);
 
             var ground = seat.Home.FeetY;
+            figure.DrawnLower = ground - seat.Row.FeetY;
             figure.Drawn = Math.Min(_layout!.Width, Math.Max(0, seat.X)) - seat.Home.X;
             var (footX, footY) = FieldLayout.OnPixels(Math.Min(_layout!.Width, Math.Max(0, seat.X)) + tremble, ground - seat.Up, _perUnit);
             var order = 0;

@@ -157,7 +157,8 @@ namespace Game.BattleOverlay
             if (f.Way == Way.Down && aside * aside + (f.Y - f.FromY) * (f.Y - f.FromY) >= Slip * Slip) f.Way = Way.Wanders;
             if (f.Way == Way.Wanders && (Math.Abs(aside) > Aside || down > Aside) && up < Slip) f.Way = Way.Lost;
             if (f.Way == Way.Wanders && up >= Slip && up > Math.Abs(f.X - f.LowX) * Steep) f.Way = Way.Pull;
-            var reads = f.Way == Way.Reading && up > Math.Abs(f.X - f.LowX) * Steep;
+            f.Strays |= f.Way == Way.Reading && Math.Abs(aside) > Aside && up < Slip; // he reads and moves as he likes: that calls nothing any more
+            var reads = f.Way == Way.Reading && !f.Strays && up > Math.Abs(f.X - f.LowX) * Steep;
             if ((f.Way != Way.Pull && !reads) || up < FlickFrom) return;
             f.Way = Way.Done;
             if (reads) _touched.ReadIt();
@@ -266,6 +267,7 @@ namespace Game.BattleOverlay
             public TouchPlace Place;
             public bool IsSecondTap;
             public float FromX, FromY, LowX, LowY, X, Y, Rests;
+            public bool Strays;
 
             public readonly float Pull => LowY - Y;
         }

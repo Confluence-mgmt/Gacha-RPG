@@ -364,6 +364,7 @@ namespace Game.Quests.Tests
             Tap("Stage/s2_4");
             Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp);
             Assert.AreEqual("Crystals: 1,460", _menu.Part("Row/refill").Text3);
+            Assert.AreEqual("energy", _menu.Part("Row/refill").Icon, "as on the page of the items");
             StringAssert.Contains("119", _menu.Part("About").Text);
             Tap("Close");
             Assert.IsTrue(_menu.Has("Stage/s2_4"));

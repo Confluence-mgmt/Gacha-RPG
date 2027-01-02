@@ -92,6 +92,7 @@ namespace Game.RaidScreens.Tests
             Assert.AreEqual(State.Selected, _menu.Part("Who/top").State);
             StringAssert.Contains("3/5", _menu.Part("Title").Text2);
             StringAssert.Contains("14", _menu.Part("Cores").Text);
+            Assert.AreEqual(Things.Icon("raid_core"), _menu.Part("Cores").Icon, "the same core as among the rewards");
             Assert.IsFalse(_menu.Has("Back"));
         }
 

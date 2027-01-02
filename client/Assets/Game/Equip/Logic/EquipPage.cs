@@ -36,7 +36,7 @@ namespace Game.Equip
             yield return TeamStrip.Console();
             yield return Button(UnitPlaces.Columns, 387, 1201, 306, 291, TextIds.Wear, null, "shield", null, "round");
             yield return Button(EquipPlaces.Enhance, 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up", TeamStrip.Main);
-            yield return Button(EquipPlaces.Break, 558, 1499, 486, 177, TextIds.Break, TextIds.BreakLine, "summon", TeamStrip.Main);
+            yield return Button(EquipPlaces.Break, 558, 1499, 486, 177, TextIds.Break, TextIds.BreakLine, "limit", TeamStrip.Main);
             yield return Button(EquipPlaces.List, 36, 1705, 1008, 176, TextIds.List, null, "equip");
             if (MenuPlaces.Find("Items") != null) yield return Button("Items", 40, 1912, 277, 108, TextIds.Items, null, null, TeamStrip.Quiet);
             yield return Button(EquipPlaces.Sell, 401, 1912, 277, 108, TextIds.Sell, null, null, TeamStrip.Quiet);

@@ -43,6 +43,26 @@ namespace Game.Impact
             }
         }
 
+        /// <summary>
+        /// The dark of the field and its color. What shows through it is the place alone, and how bright that can be is known: <see cref="BattleView.Place.Brightest"/>, not the white that the gate must think of where
+        /// nobody knows. So it counts with all that was planned, and what comes through because less is drawn counts as light (T-264). The limits are the same.
+        /// </summary>
+        public static void LayDark(LightMap map, in Piece piece, float drawn)
+        {
+            if (!(piece.Alpha > 0)) return;
+            var picture = Pieces[(int)piece.Picture];
+            float tint = ImpactRows.LightOf(piece), covers = Math.Min(1, piece.Alpha / drawn), shines = Math.Max(0, covers - piece.Alpha) * BattleView.Place.Middle;
+            for (var row = 0; row < LightGate.Rows; row++)
+                for (var column = 0; column < LightGate.Columns; column++)
+                {
+                    // It is as large as the field and more, and even in each of its rows.
+                    float u = ((map.MiddlesX[column] - piece.X) / piece.Width) + .5f, v = ((piece.Y - map.MiddlesY[row]) / piece.Height) + .5f;
+                    if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) continue;
+                    var at = (((int)(v * Fine) * Fine) + (int)(u * Fine)) * 2;
+                    map.Lay(column, row, picture[at] * covers, (picture[at + 1] * piece.Alpha * tint) + (picture[at] * shines));
+                }
+        }
+
         private static bool IsWithin(in Piece piece, float x, float y) =>
             piece.Layer == null || (x >= piece.Within.Left && x < piece.Within.Right && y >= piece.Within.Top && y < piece.Within.Bottom);
 
