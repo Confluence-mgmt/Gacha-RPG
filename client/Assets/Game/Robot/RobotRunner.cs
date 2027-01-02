@@ -153,8 +153,7 @@ namespace Game.Robot
                     Say(answer);
                     continue;
                 }
-                var fingers = order.Fingers(_step);
-                var first = _fingers + 1;
+                var fingers = order.Fingers(_step, _fingers);
                 _fingers += fingers.Count;
                 if (order.Kind == OrderKind.Clap)
                 {
@@ -164,7 +163,7 @@ namespace Game.Robot
                 for (var i = 0; i < order.Lasts(_step); i++)
                 {
                     for (var f = 0; f < fingers.Count; f++)
-                        if (i >= fingers[f].From && i - fingers[f].From < fingers[f].Way.Count) Move(first + f, fingers[f].Way[i - fingers[f].From]);
+                        if (i >= fingers[f].From && i - fingers[f].From < fingers[f].Way.Count) Move(fingers[f].Number, fingers[f].Way[i - fingers[f].From]);
                     yield return end;
                     Done();
                 }

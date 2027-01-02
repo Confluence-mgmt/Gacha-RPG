@@ -20,6 +20,7 @@ try: os.rename(sys.argv[1], sys.argv[2])
 except OSError:
     if not os.path.isdir(sys.argv[2]): raise' "$new" "$venv"
 fi
+if [ "${1:-}" = --python ]; then echo "$venv/bin/python"; exit; fi # for tools/sounds/trial, which uses the same ledger and client
 if [ "${1:-}" = --test ]; then
   shift
   cd "$here" && exec "$venv/bin/python" -m unittest discover -v ${1:+-k "$1"}

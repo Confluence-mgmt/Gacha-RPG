@@ -49,7 +49,7 @@ namespace Game.Menu
         /// <summary>Who stands before the shrine of an element.</summary>
         private static readonly Dictionary<string, string> Heroes = new Dictionary<string, string>(StringComparer.Ordinal) { ["fire"] = "u01", ["water"] = "u02", ["earth"] = "u07", ["light"] = "u05", ["dark"] = "u15" };
 
-        /// <summary>Not u14: his painting stands in a frame.</summary>
+        /// <summary>Not u14: nobody has cut a banner out of his figure yet.</summary>
         private static readonly HashSet<string> CutOut = new HashSet<string>(StringComparer.Ordinal) { "u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u15" };
 
         /// <summary>Every name that anything here can answer. A test looks for the file of each.</summary>

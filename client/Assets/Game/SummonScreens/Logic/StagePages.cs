@@ -86,13 +86,17 @@ namespace Game.SummonScreens
         /// <summary>False: his pictures are still on their way. Until then nothing below may be asked.</summary>
         bool IsReady { get; }
 
+        /// <summary>The stage has been drawn with him in it, so his painting may go. Not any more after Hide.</summary>
+        bool IsSeen { get; }
+
         /// <summary>skill, arts, true_arts or super_arts. False: he has no such action.</summary>
-        bool Play(string action);
+        /// <param name="atOnce">A finger asked for it, maybe in the middle of another one.</param>
+        bool Play(string action, bool atOnce);
 
         /// <summary>True when the action is over.</summary>
         bool Advance(double seconds);
 
-        /// <summary>ground: the part that it fills.</summary>
+        /// <summary>ground: the part that it fills. Another one than before: it goes there.</summary>
         void Draw(string ground);
 
         /// <summary>Nothing of it is to be seen any more, until it is drawn again.</summary>

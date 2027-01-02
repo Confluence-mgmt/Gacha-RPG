@@ -51,8 +51,11 @@ namespace Game.SummonScreens
                 var how = i < lines.Length ? lines[i].As : ReceivedAs.Unit;
                 cards.Add(new RevealCard(pull.Id, pull.Tier, pull.Featured, had.Add(pull.Id) && how != ReceivedAs.UnitAsTokens, how));
             }
-            // OrderBy keeps the order of those that are equal.
-            return cards.OrderBy(c => c.Tier).ThenBy(c => c.Featured).ThenBy(c => c.IsNew).ToArray();
+            // Whoever is shown for the first time is new, and his others of this pull come right behind him (T-276): they came before him, as if the player had known him. Who is new and came once is later
+            // still, so that the last one is new whenever there is such a one. OrderBy keeps the order of those that are equal.
+            var news = new HashSet<string>(cards.Where(c => c.IsNew).Select(c => c.Id));
+            return cards.GroupBy(c => (c.Tier, c.Featured, c.Id)).Select(g => g.OrderByDescending(c => c.IsNew).ToArray())
+                .OrderBy(g => g[0].Tier).ThenBy(g => g[0].Featured).ThenBy(g => !news.Contains(g[0].Id) ? 0 : g.Length > 1 ? 1 : 2).SelectMany(g => g).ToArray();
         }
     }
 
@@ -106,9 +109,13 @@ namespace Game.SummonScreens
         {
             Cards = cards;
             _steps.Add((Beat.Wait, 0));
+            // The show is for the last one. When that is only one more of somebody new, it is for him, and the others of him run by after it.
+            var best = cards.Count - 1;
+            while (best > 0 && !cards[best].IsNew && cards[best - 1].Id == cards[best].Id && cards[best - 1].Tier == cards[best].Tier) best--;
+            if (best < 0 || !cards[best].IsNew) best = cards.Count - 1;
             for (var i = 0; i < cards.Count; i++)
             {
-                var alone = i == cards.Count - 1 && (cards.Count == 1 || cards[i].IsBig) || cards[i].Tier >= SummonTier.Ascended;
+                var alone = i == best && (cards.Count == 1 || cards[i].IsBig) || cards[i].Tier >= SummonTier.Ascended;
                 if (alone || i == 0)
                 {
                     _steps.Add((Beat.Open, i));

@@ -122,9 +122,6 @@ namespace Game.Menu
         /// <summary>The standing picture of a unit: his own, or a shadow when he is not painted yet (HeroArt).</summary>
         public static string Figure(string unit) => HeroArt.Of(HeroArt.Figure, unit);
 
-        /// <summary>Painted from head to foot, for pages on which he stands beside others: one way of painting for all of them. The whole picture of Halden is an arch that ends at his thighs (FirstSession/Preview~/whole.py).</summary>
-        public static string Fighter(string unit) => unit == "u14" ? "whole_u14" : Figure(unit);
-
         /// <summary>The same for his face.</summary>
         public static string Face(string unit) => HeroArt.Of(HeroArt.Face, unit);
 

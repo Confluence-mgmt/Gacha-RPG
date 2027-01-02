@@ -144,6 +144,13 @@ namespace Game.UiKit
                 left += size + 12;
             }
             var two = e.Text2 != null;
+            // A line under the label may be two, when the page breaks it: then both stand closer.
+            if (two && e.Text2!.Contains('\n'))
+            {
+                p.Word("/Label", b.Part(left, 6 + sink, b.Width - left - right, b.Height * .38f), e.Text, e.Role ?? (painted ? "title" : role), color: ink);
+                p.Word("/Line", b.Part(left, b.Height * .42f + sink, b.Width - left - right, b.Height * .58f - 4), e.Text2, role + "Small", lines: true, color: ink);
+                return;
+            }
             p.Word("/Label", b.Part(left, (two ? 12 : 8) + sink, b.Width - left - right, two ? b.Height * .52f - 10 : b.Height - 16), e.Text, e.Role ?? (painted ? "title" : role), color: ink);
             if (two) p.Word("/Line", b.Part(left, b.Height * .54f + sink, b.Width - left - right, b.Height * .46f - 14), e.Text2, role + "Small", color: ink);
         }
