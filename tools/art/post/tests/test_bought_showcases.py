@@ -1,0 +1,92 @@
+"""R120 for Kaeda's bought showcases (T-263). art-src/u01/showcase/bought.py measures: no blue ground anywhere in her, nothing missing or left over against the bought file,
+no light that begins, ends or is cut off hard, none in steps. Every such fault is planted here, in pictures that this file draws itself, so it needs no Git LFS.
+What is in the app is held by its recorded numbers and sums, and measured anew where the files are fetched."""
+import hashlib, json, re, sys, unittest
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / "art-src/u01/showcase"))
+import bought  # noqa: E402
+
+GROUND, ONE = (0, 60, 255), bought.STEPS["true"]
+
+
+def painting():
+    """A stand-in on the flat blue ground as the seller gives it, as large as the real one: red hair with thin locks and gaps, a pale coat that flies out at the right, a stone blade with cracks."""
+    side = 2048; body = np.zeros((side, side), "u1"); pic = np.zeros((side, side, 3), "f4"); pic[:] = (190, 46, 28)
+    cv2.ellipse(body, (870, 560), (330, 330), 0, 0, 360, 255, -1, cv2.LINE_AA)
+    for i in range(12): cv2.ellipse(body, (900, 560 + i * 9), (500 + i * 45, 260 + i * 12), 0, 270, 350, 255, 5 + i % 4, cv2.LINE_AA)
+    cv2.fillPoly(body, [np.array([(560, 800), (1260, 800), (1560, 2047), (300, 2047)])], 255, cv2.LINE_AA)
+    cv2.fillPoly(body, [np.array([(1150, 1400), (2047, 1262), (2047, 1530), (1300, 1600)])], 255, cv2.LINE_AA)
+    pic[800:] = (232, 214, 208); pic[1000:, 620:1150] = (46, 32, 44)
+    cv2.fillPoly(pic, [np.array(ONE["blade"])], (214, 190, 180))
+    for y in range(1380, 2000, 130): cv2.line(pic, (830, y), (930, y + 90), (255, 190, 60), 7, cv2.LINE_AA)
+    there = (body / 255.)[..., None]; return pic * there + np.array(GROUND, float) * (1 - there)
+
+
+class Bought(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pic = painting(); cls.figure, cls.light, cls.aura = bought.layers(cls.pic, ONE)
+
+    def said(self, figure=None, light=None, aura=None):
+        """Which numbers of these pictures are over their limit."""
+        got = bought.measured(ONE, figure, light, aura, self.pic); return {k for k, v in got.items() if v > bought.MOST[k]}
+
+    def test_a_clean_one_has_no_fault(self):
+        self.assertEqual(set(), self.said(self.figure, self.light, self.aura)); self.assertGreater((self.light[..., 3] > 0).sum(), 20000)
+
+    def test_ground_that_is_left(self):
+        patch = self.figure.copy(); patch[300:312, 620:632] = (0, 70, 250, 255)  # in the middle of her hair, far from any outline
+        with self.subTest("a patch in the hair"): self.assertEqual({"blue"}, self.said(figure=patch))
+        ring = self.figure.copy(); a = ring[..., 3]; rim = cv2.morphologyEx((a > 128).astype("u1"), cv2.MORPH_GRADIENT, np.ones((3, 3), "u1")) > 0; ring[rim] = (110, 60, 190, 255)
+        with self.subTest("a violet ring"): self.assertIn("blue", self.said(figure=ring))
+        sheet = self.figure.copy(); sheet[200:260, 100:160] = (90, 80, 70, 255)  # ground that was made solid and painted over
+        with self.subTest("a piece of ground that is no longer blue"): self.assertEqual({"left over"}, self.said(figure=sheet))
+
+    def test_she_is_all_there(self):
+        hole = self.figure.copy(); hole[700:712, 560:572, 3] = 0
+        with self.subTest("a hole in her"): self.assertEqual({"missing"}, self.said(figure=hole))
+        hair = self.figure.copy(); hair[:, 1040:][:300, :, 3] = 0
+        with self.subTest("hair cut off straight"): self.assertEqual({"missing"}, self.said(figure=hair))
+
+    def planted(self, **alphas):
+        for name, alpha in alphas.items(): yield name, np.dstack([self.light[..., :3], np.clip(alpha, 0, 255).round().astype("u1")])
+
+    def test_a_light_that_begins_or_ends_hard(self):
+        real = self.light[..., 3].astype(float); blade = bought.blade_in(ONE, real.shape[0]); y, x = np.nonzero(blade[:1000]); left, right, top = x.min(), x.max(), y.min()
+        box = real.copy(); box[top + 60:1000, left - 120:right + 120] = np.maximum(box[top + 60:1000, left - 120:right + 120], 90)
+        side = real.copy(); side[:, right + 6:] = 0
+        start = real.copy(); start[:top + 90] = 0; start[top + 90:1000, left - 40:left] = np.maximum(start[top + 90:1000, left - 40:left], 120)
+        for name, light in self.planted(**{"a box round the blade": box, "cut off at its side": side, "a hard start": start}):
+            with self.subTest(name): self.assertIn("light hardest", self.said(light=light))
+        halo = self.aura.copy(); halo[250:, :, 3] = 0
+        with self.subTest("an aura with a hard end"): self.assertIn("aura hardest", self.said(aura=halo))
+        rim = self.aura.copy(); rim[:, :12, 3] = 90
+        with self.subTest("an aura that the border of its picture cuts"): self.assertIn("aura hardest", self.said(aura=rim))
+
+    def test_a_light_in_steps(self):
+        for step in (4, 8, 16, 40):
+            with self.subTest(f"the light in steps of {step}"): self.assertIn("light stepped", self.said(light=np.dstack([self.light[..., :3], self.light[..., 3] // step * step])))
+            with self.subTest(f"the aura in steps of {step}"): self.assertIn("aura stepped", self.said(aura=np.dstack([self.aura[..., :3], self.aura[..., 3] // step * step])))
+
+    def test_what_is_in_the_app_was_measured_as_it_is(self):
+        hers = json.loads((ROOT / "client/Assets/Art/Units/u01/asset.json").read_text())["showcases"]; files = {n: (bought.HOME / f"{n}.png").read_bytes() for n in hers["sha256"]}
+        for name, data in files.items():
+            note = re.search(rb"oid sha256:([0-9a-f]{64})", data[:300])
+            self.assertEqual(note[1].decode() if note else hashlib.sha256(data).hexdigest(), hers["sha256"][name], name)
+        for step, one in bought.STEPS.items():
+            got = dict(hers[step]["measured"]); of = got.pop("of"); names = [f"showcase_{step}_{part}" for part in ("figure", "light", "aura")]
+            self.assertEqual({n: hers["sha256"][n] for n in names}, of, "measured before the last change: run bought.py")
+            self.assertEqual(set(bought.MOST), set(got)); self.assertEqual([], bought.faults(got))
+            source = (ROOT / one["source"]).read_bytes()
+            if source[:4] != b"\x89PNG" or any(files[n][:4] != b"\x89PNG" for n in names): continue  # without Git LFS the recorded numbers above hold
+            pictures = [np.asarray(Image.open(bought.HOME / f"{n}.png")) for n in names]
+            self.assertEqual(got, bought.measured(one, *pictures, np.asarray(Image.open(ROOT / one["source"]).convert("RGB")).astype("f8")))
+
+
+if __name__ == "__main__": unittest.main()
