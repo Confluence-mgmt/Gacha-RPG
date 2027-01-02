@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.App;
+using Game.BattleOverlay;
 using Game.BattleView;
 using Game.Config;
 using Game.Effects;
@@ -304,7 +305,12 @@ namespace Game.Impact
             See(Wanted());
             // Whoever plans his light from here on finds it where the glass is going to show it.
             if (_effects != null) _effects.Front = FigurePlace.FirstSorting + _casting.Behind;
-            if (_effects != null) _effects.Big = WhoBurns();
+            if (_effects != null)
+            {
+                var burns = WhoBurns();
+                var waits = burns >= 0 && IsTheMomentOfAnother(burns);
+                (_effects.Big, _effects.BigWaits) = (waits ? -1 : burns, waits);
+            }
             _effects?.Draw(_time, ReducedFlashes, _layout);
             KeepApart(seconds);
             if (_isOn && _painting != null)
@@ -1028,6 +1034,19 @@ namespace Game.Impact
             if (_effects!.Painted == null || _camera is not { Leader: >= 0 and var leads } || _motion!.Of(leads) is not { IsFinished: false, Action: >= MotionAction.Arts and <= MotionAction.SuperArts } play) return -1;
             return play.Sheet.Effects.Length > 0 && play.Sheet.Hits.Length > 0 && play.Seconds > play.Sheet.Hits[0] - BeforeItBurns ? leads : -1;
         }
+
+        /// <summary>The heaviest blow of another one falls before hers, or fell just now: that light is the large one of this moment, and her fire steps back (T-264). In ticks.</summary>
+        private bool IsTheMomentOfAnother(int burns)
+        {
+            var units = _fight.State.Units;
+            if (Climax.Left(_fight, units[burns]) is not { } hers) return false;
+            for (var i = 0; i < units.Length; i++)
+                if (i != burns && !_fight.Figures[i].IsEnemy && Climax.Left(_fight, units[i]) is { } his && his < hers) _momentAt = _fight.Clock.Time + his;
+            return _fight.Clock.Time < _momentAt + TicksOfAMoment && hers > EffectShow.StepsBack;
+        }
+
+        private double _momentAt = double.NegativeInfinity;
+        private const float TicksOfAMoment = 7;
 
         private const float BeforeItBurns = .2f;
         private const float GlowWide = .85f, GlowMost = .4f, GlowLight = .045f;
