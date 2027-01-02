@@ -18,7 +18,8 @@ HOME = ROOT / "client/Assets/Art/Units/u01/Resources/Showcase/u01"
 # and so the blade is seen over it. face and sign as shares of the painting. sign: well down the blade, for what lies above it is never hidden (Framed in ShowcaseShow).
 STEPS = {"true": dict(source="art-src/units/u01/still/showcase_true_4/level-0-1/generated.png", face=(.424, .25), sign=(.43, .84), near=1.25, room=(.72, .01),
                       blade=[(783, 1320), (985, 1320), (991, 2048), (781, 2048)], hem=[(1905, 1288), (2085, 1330), (1935, 1548)])}
-GROUND_MOST = .002  # of her outline may still be bluer than she is anywhere
+# What may be at most (ruling R120). The true pictures have 0, 0, 0; 27 and 33; .16 and .31. Planted faults: a hard edge 70 and more, steps of 4 already .42 (test_bought_showcases.py).
+MOST = {"blue": 0, "missing": 0, "left over": 0, "light hardest": 45, "aura hardest": 45, "light stepped": .38, "aura stepped": .38}
 
 
 def cut(pic):
@@ -33,10 +34,39 @@ def cut(pic):
     return color, np.where(there < .04, 0, there)
 
 
-def ground_left(rgba):
-    """Share of the outline where the blue ground still shows: violet or blue, on whatever lies behind her."""
-    a = rgba[..., 3]; c = rgba[..., :3].astype("f4"); inside = cv2.distanceTransform((a > 24).astype("u1"), cv2.DIST_L2, 5); outline = (inside > 0) & (inside < 6)
-    return float(((c[..., 2] - c[..., 1] > 24) & (c[..., 2] > 60))[outline].mean()) if outline.any() else 0.0
+def blue_left(rgba):
+    """How many pixels anywhere in her still show the blue ground: on the outline, in a gap of the hair, or a patch. She wears no blue; black cloth is bluer than it is red by 12 at most."""
+    c = rgba[..., :3].astype(int); return int(((c[..., 2] - c[..., :2].max(-1) > 24) & (rgba[..., 3] > 24)).sum())
+
+
+def beside_the_bought(rgba, pic, one):
+    """Her shape against the bought file, by another way than cut(): by how far a pixel is from the ground in colour. (missing, left over), in pixels of the picture of the app.
+    missing: painted there and clear here, such as a hole or hair cut off straight. left over: plain ground there and still seen here. Beyond the hem nothing is asked."""
+    far = np.abs(pic - np.median(pic[:40, :40].reshape(-1, 3), axis=0)).max(-1); (x0, y0), _, (_, y1) = one["hem"]
+    painted, plain = (far > 190).astype("f4"), (far < 30).astype("f4"); painted[y0 - 130:y1 + 30, x0 - 20:] = 0
+    there, clear = (roomy(np.dstack([pic * 0, m * 255]), one["room"])[..., 3] for m in (painted, plain)); size = rgba.shape[1::-1]
+    clear = np.maximum(clear, 255 - roomy(np.dstack([pic * 0, np.full(far.shape, 255.)]), one["room"])[..., 3])  # round the painting there is nothing at all
+    there, clear = (cv2.resize(m, size, interpolation=cv2.INTER_AREA) for m in (there, clear)); alpha = rgba[..., 3]
+    return int(((there > 250) & (alpha < 128)).sum()), int(((clear > 250) & (alpha > 40)).sum())
+
+
+def hardest(alpha, leave=None):
+    """The largest step of a light from one pixel to the next. A light that begins, ends or is cut off hard has one; leave marks where a hard line belongs."""
+    a = np.pad(alpha.astype(int), 1); free = np.ones(a.shape, bool) if leave is None else ~np.pad(leave, 1)
+    return int(max((np.abs(np.diff(a, axis=0)) * (free[1:] & free[:-1])).max(), (np.abs(np.diff(a, axis=1)) * (free[:, 1:] & free[:, :-1])).max()))
+
+
+def stepped(alpha, leave=None):
+    """Share of a soft light that holds its twelve commonest strengths. A smooth one uses all of them about as often, one in steps only a few."""
+    soft = (alpha > 12) & (alpha < 200) & (True if leave is None else ~leave); counts = np.bincount(alpha[soft].ravel(), minlength=256)
+    return float(np.sort(counts)[-12:].sum() / max(counts.sum(), 1))
+
+
+def blade_in(one, side):
+    """Where the blade lies in the picture of the app, a little wider, and the row at which the painting ends: the bar of the name covers that one (KaedaEndsBehindTheBar)."""
+    large, top = one["room"]; k = side * large / 2048; off = np.array([(1 - large) / 2 * side, top * side]); m = np.zeros((side, side), "u1")
+    cv2.fillPoly(m, [np.round(np.array(one["blade"]) * k + off).astype("i4")], 1); m = cv2.dilate(m, np.ones((9, 9), "u1")) > 0
+    m[round(sum(one["room"]) * side) - 4:] = True; return m
 
 
 def hemmed(color, there, hem):
@@ -76,24 +106,42 @@ def along(color, there, blade):
     return np.dstack([np.where(on[..., None], lit, out), alpha * 255])
 
 
-def record(step, one, names):
+def measured(one, figure=None, glow=None, shape=None, pic=None):
+    """Every number of R120 for one step, of the pictures that are given. The same is written into the record and held by the test."""
+    got = {}
+    if figure is not None: got["blue"] = blue_left(figure); got["missing"], got["left over"] = beside_the_bought(figure, pic, one)
+    if glow is not None: belongs = blade_in(one, glow.shape[0]); got.update({"light hardest": hardest(glow[..., 3], belongs), "light stepped": round(stepped(glow[..., 3], belongs), 3)})
+    if shape is not None: got.update({"aura hardest": hardest(shape[..., 3]), "aura stepped": round(stepped(shape[..., 3]), 3)})
+    return got
+
+
+def faults(got): return [f"{k} {got[k]}, at most {most}" for k, most in MOST.items() if k in got and got[k] > most]
+
+
+def record(step, one, names, got):
     file = ROOT / "client/Assets/Art/Units/u01/asset.json"; all_ = json.loads(file.read_text()); hers = all_["showcases"]
     sums = hers["sha256"] if isinstance(hers["sha256"], dict) else {"showcase_arts_figure": hers["sha256"]}
     sums.update({n: hashlib.sha256((HOME / f"{n}.png").read_bytes()).hexdigest() for n in names}); hers["sha256"] = sums
     hers[step] = {"where": ", ".join(names), "tool": f"art-src/u01/showcase/bought.py {step}", "source": one["source"] + ", asset.json there: model, prompt, date, terms, cost (R121)",
-                  "foot": round(sum(one["room"]), 3), "ground_left": round(ground_left(np.asarray(Image.open(HOME / f"showcase_{step}_figure.png"))), 5)}
+                  "foot": round(sum(one["room"]), 3), "measured": {"of": {n: sums[n] for n in names}, **got}}
     hers["where"] = f"Resources/Showcase/u01/: {', '.join(sums)}, their lines in showcase.json. superArts has no painting yet: the pictures that were made are refused (R95, T-263)"
     hers["tool"] = hers["tool"].split(", and ")[0] + ", and art-src/u01/showcase/bought.py true"
     hers["sources"] = hers["sources"].split(". For trueArts ")[0] + f". For trueArts {one['source']}"
     file.write_text(json.dumps(all_, indent=2 if '\n  "' in file.read_text() else 1, ensure_ascii=False) + "\n")
 
 
-def main(step):
-    one = STEPS[step]; color, there = cut(np.asarray(Image.open(ROOT / one["source"]).convert("RGB")).astype("f8")); color, there = hemmed(color, there, one["hem"])
+def layers(pic, one):
+    """Figure, light and aura as the app gets them, out of the bought picture."""
+    color, there = cut(pic); color, there = hemmed(color, there, one["hem"])
     figure = small(roomy(np.dstack([color, there * 255]), one["room"])); edge = figure[..., 3] < 250
     figure[..., 2] = np.where(edge, np.minimum(figure[..., 2], figure[..., 1].astype(int) + 6), figure[..., 2])  # making it smaller brings a little violet back on the thinnest hair
-    glow = small(roomy(along(color, there, one["blade"]), one["room"])); shape = aura(figure)
-    if (left := ground_left(figure)) > GROUND_MOST: sys.exit(f"{left:.2%} of her outline still shows the blue ground")
+    return figure, small(roomy(along(color, there, one["blade"]), one["room"])), aura(figure)
+
+
+def main(step):
+    one = STEPS[step]; bought = np.asarray(Image.open(ROOT / one["source"]).convert("RGB")).astype("f8"); figure, glow, shape = layers(bought, one)
+    got = measured(one, figure, glow, shape, bought)
+    if wrong := faults(got): sys.exit("; ".join(wrong))
     made = {f"showcase_{step}_figure": figure, f"showcase_{step}_light": glow, f"showcase_{step}_aura": shape}
     for name, pic in made.items():
         Image.fromarray(pic, "RGBA").save(HOME / f"{name}.png", optimize=True); meta = HOME / f"{name}.png.meta"
@@ -101,7 +149,7 @@ def main(step):
     line = lambda name, **more: {"file": name, "from": one["source"], **more, "light": light(made[name].astype(float))}
     file = HOME / "showcase.json"; book = json.loads(file.read_text())
     book[step] = {"face": inside(one["face"], one["room"]), "near": one["near"], "sign": inside(one["sign"], one["room"]), "aura": line(f"showcase_{step}_aura"), "layers": [line(f"showcase_{step}_figure"), line(f"showcase_{step}_light", moves=0)]}
-    write(file, "u01", book); record(step, one, list(made)); print(f"{step}: {left:.3%} of her outline shows ground")
+    write(file, "u01", book); record(step, one, list(made), got); print(step, got)
 
 
 if __name__ == "__main__": main(*sys.argv[1:])

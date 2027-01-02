@@ -26,7 +26,7 @@
 
 **Notes:** Bought from one place only, and the ledger is pushed after each purchase. Two pull requests: first the opening of the tool, then the pictures. The words are made from the briefs; `art-src/u01/showcase/job.py` shows them. No Blender here, so the poses are cut from `tools/art/mannequin/pictures/kaeda.png`, the picture of the poses the person chose.
 
-**What was bought (1 January 2027):** three tries with Sunburst, 1.0340 dollars held of 2.
+**What was bought (1 January 2027):** three tries with Sunburst, 1.0348 dollars held of 2.
 
 | Picture | Verdict |
 |---|---|
@@ -42,7 +42,7 @@
 - sets her smaller with clear room below, for since T-264 the name lies on a closed bar that hid the blade
 - writes the lines in `showcase.json` and the record
 
-`test_bought_showcases.py` holds R120: no blue on the outline, no light with an edge or steps. Checked on the code of T-264.
+`test_bought_showcases.py` holds R120, each with its planted fault: no blue anywhere in her, nothing missing and nothing left over against the bought file, no light that begins, ends or is cut off hard, none in steps. The one hard line that is there, where the painting ends below, lies behind the bar of the name. Checked on the code of T-264.
 
 | First glance at the game picture, two fresh judges each | The sword in the first second |
 |---|---|
