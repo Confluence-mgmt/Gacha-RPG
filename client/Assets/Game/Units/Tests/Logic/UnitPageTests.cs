@@ -29,6 +29,21 @@ namespace Game.Units.Tests
             return menu;
         }
 
+        /// <summary>T-245: every passive of every hero, measured by its letters: a sentence has one line, and no plate needs three.</summary>
+        [Test]
+        public void EachPassiveFitsItsPlate()
+        {
+            var role = KitFiles.Plain().Role("small");
+            var all = PaperMenu.Config.Tables.UnitTable.All.SelectMany(u => u.Passives ?? Array.Empty<string>()).Distinct().ToArray();
+            Assert.Greater(all.Length, 20);
+            foreach (var passive in all)
+            {
+                var lines = KitWords.Lines(PaperMenu.Words, PaperMenu.Config, passive).ToArray();
+                Assert.That(lines.Length, Is.InRange(1, 2), passive);
+                foreach (var line in lines) Assert.LessOrEqual(Letters.Width(KitWords.Sentences(PaperMenu.Words, new[] { line }), role), UnitPage.PassiveWide, line);
+            }
+        }
+
         /// <summary>T-079, done when 4: art, values and kit.</summary>
         [Test]
         public void Kit()
