@@ -207,7 +207,8 @@ and the list of steps says whether it is only the pictures.
 
   Walking to a page (load the scene, sign in, tap) cost more than drawing it, and it was done again for each size. Now each page is opened once and
   gets one glass after the other. A `KitScreen` builds itself anew on another glass, which it did for every picture before too: a page opens in
-  the window. Everything else of the game stands still between the sizes. Fights are still opened for each size (`eachAnew`).
+  the window. Everything else of the game stands still between the sizes. The menu looks at
+  the glass once more without time passing (`ILooksAgain`), because some pages lay themselves out by its height. Fights are still opened for each size (`eachAnew`).
 - **After T-181** (run 52299310318, a slow machine, 339 pictures): 1,098 s. X server 10, five starts of Unity 103, gallery 183, 13 fights 164, 65 pages 637. Of all tests 307 s went to drawing and
   57 to waiting for packed files; for the other 620 no line said what they were. Since then the letters and pictures of the look are kept for a whole call, the shapes of a fight are made once
   (they took about 2 s at each opening), one frame passes before a picture and not three, and what the camera sees is not drawn again only to hide the words of a menu. Worked out: 100 to 200 s
