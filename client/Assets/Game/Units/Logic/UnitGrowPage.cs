@@ -133,6 +133,7 @@ namespace Game.Units
         protected void Done(GrowthReply reply, string word, int steps)
         {
             var before = Sheet()!;
+            if (word == TextIds.LevelUp && steps == 0) word = TextIds.Stronger; // XP, and no level yet
             var used = Chosen;
             (Now, Preview, Chosen) = (reply.Now, null, new Dictionary<string, long>());
             Chosen = Once(used).Where(c => c.Value > 0).ToDictionary(c => c.Key, c => c.Value);

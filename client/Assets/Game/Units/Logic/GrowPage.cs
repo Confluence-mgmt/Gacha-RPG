@@ -25,6 +25,9 @@ namespace Game.Units
 
         /// <summary>For so long after the show the main button does not hear: a tap that was meant for the show came too late, or was the second half of a double tap.</summary>
         public const float Deaf = 500;
+
+        /// <summary>So soon after the answer a tap on the main button is the second half of a double tap, and ends nothing.</summary>
+        private const float DoubleTap = 300;
         private const float FlashFrom = Threads - 200;
         private const int MostSteps = 5;
 
@@ -36,6 +39,10 @@ namespace Game.Units
         private bool WonNow => _won != null && _wonFor > 0;
         private string _word = "", _says = "";
         private float _since, _deaf, _saysFor;
+
+        /// <summary>How long no finger came, and that what lies there was laid ready again and not chosen: a tap of the same quick series never pays for it.</summary>
+        private float _rested;
+        private bool _byItself;
         private int _steps, _phase, _asked;
         private float[][] _from = Array.Empty<float[]>();
         private (string Art, string? Tint)[] _used = Array.Empty<(string, string?)>();
@@ -136,10 +143,11 @@ namespace Game.Units
 
         public sealed override void Tapped(string id)
         {
-            _won = null; // he goes on
+            var rested = _rested >= Deaf;
+            (_rested, _won) = (0, null); // he goes on
             if (Running)
             {
-                if (id == MenuFrame.Main && _since < Threads) return; // the second half of a double tap
+                if (id == MenuFrame.Main && _since < DoubleTap) return; // the second half of a double tap
                 // Nobody has to wait for it: any tap shows how it ends, and does what it says as well. Only not the one that pays: that button shows
                 // a price only now.
                 (_before, _saysFor) = (null, 0);
@@ -150,7 +158,7 @@ namespace Game.Units
                     return;
                 }
             }
-            if (id == MenuFrame.Main && _deaf > 0) return;
+            if (id == MenuFrame.Main && (_deaf > 0 || _byItself && !rested)) return; // he has to let go of it first: each tap starts the rest anew
             var step = id.Split('/');
             switch (step[0])
             {
@@ -159,15 +167,19 @@ namespace Game.Units
                     else if (Why is { } why) Desk.Open(new MessagePopUp(Does, why, Desk.Words.Text(TextIds.Shut)));
                     break;
                 case "Place":
+                    _byItself = false;
                     Choose(int.Parse(step[1]));
                     break;
                 case "Fill":
+                    _byItself = false;
                     Fill();
                     break;
                 case "Less":
+                    _byItself = false;
                     Step(-1);
                     break;
                 case "More":
+                    _byItself = false;
                     Step(1);
                     break;
                 case "Tag":
@@ -182,6 +194,7 @@ namespace Game.Units
         public override void Tick(float milliseconds)
         {
             _deaf -= milliseconds;
+            _rested += milliseconds;
             if (WonNow && (_wonFor -= milliseconds) <= 0)
             {
                 Show();
@@ -248,7 +261,7 @@ namespace Game.Units
             _steps = Math.Max(1, Math.Min(MostSteps, steps));
             // The quiet version begins where the word comes: nothing flies, flashes or jumps, and the values count.
             (_since, _phase) = IsQuiet ? (Flash - .01f, 1) : (0, 0);
-            (_saysFor, _shown, _won) = (SaysFor, true, null);
+            (_saysFor, _shown, _won, _byItself) = (SaysFor, true, null, true);
             Cues.Say(Cue.Grow);
             _from = Enumerable.Range(0, before.Places.Length).Where(i => before.Places[i].Icon != null || before.Places[i].Card != null).Select(PlaceAt).ToArray();
             _used = before.Places.Where(p => p.Icon != null || p.Card != null).Select(p => p.Card?.Art is { } art ? (art, (string?)null) : ("icon_" + (p.Card?.Icon ?? p.Icon), "sign")).ToArray();
@@ -275,13 +288,14 @@ namespace Game.Units
         private float Run => _before == null ? 1 : Math.Max(0, Math.Min(1, (_since - RunFrom) / RunFor));
 
         /// <summary>He has more levels than before the step. A boost or a break says its own word, and never that his level went up.</summary>
-        private bool Rises => _before?.Level is { } before && Sheet()?.Level is { } now && now.Now > before.Now;
+        private bool Rises => (_before ?? _won)?.Level is { } before && Sheet()?.Level is { } now && now.Now > before.Now;
 
         /// <summary>How full a bar is that begins anew with each step: to its end, from nothing again, and in the end to where it is now.</summary>
         private float Filling(float from, float to)
         {
             if (Run >= 1) return to;
-            var way = from + (1 - from + _steps - 1 + to) * Run;
+            // At the highest level the last step leaves it full: it does not run through once more.
+            var way = from + (_steps - from + (to < 1 ? to : 0)) * Run;
             return way - (float)Math.Floor(way);
         }
 
@@ -387,11 +401,12 @@ namespace Game.Units
 
         /// <summary>What stands behind a value: what it would be, what it has just won, or that it cannot be more.</summary>
         /// <param name="before">In the show and as long as what he won is told. Else null.</param>
-        private string? Then(GrowValue v, GrowValue? before, bool less = true)
+        /// <param name="less">Say also what went down. Null: say nothing of it, as of the XP when they went into levels.</param>
+        private string? Then(GrowValue v, GrowValue? before, bool? less = true)
         {
             if (_before == null && before == null) return v.Then is { } then && then != v.Now ? v.WriteThen(then) : v.Full ? Desk.Words.Text(TextIds.Max) : null;
-            if (_before != null && _phase == 0 || before == null || v.Now == before.Now) return null;
-            return v.Now > before.Now ? "+" + v.WriteThen(v.Now - before.Now) : less ? "-" + v.WriteThen(before.Now - v.Now) : null;
+            if (_before != null && _phase == 0 || before == null || less == null || v.Now == before.Now) return null;
+            return v.Now > before.Now ? "+" + v.WriteThen(v.Now - before.Now) : less == true ? "-" + v.WriteThen(before.Now - v.Now) : null;
         }
 
         /// <summary>Everything that changes in the show. While nothing runs it shows how it is and how it would be.</summary>
@@ -403,7 +418,7 @@ namespace Game.Units
             {
                 var (y, v) = (615 + 68 * i, s.Lines[i]);
                 yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 194, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Line/" + i + "/Then", "top", Grows(v) ? 472 : 452, y + 4, 90, 50, Then(v, (_before ?? (WonNow ? _won : null))?.Lines.ElementAtOrDefault(i), false), _before == null && !WonNow && v.Full ? "full" : "gain");
+                yield return Make.Text("Line/" + i + "/Then", "top", Grows(v) ? 472 : 452, y + 4, 90, 50, Then(v, (_before ?? (WonNow ? _won : null))?.Lines.ElementAtOrDefault(i), i > 0 && s.Anew && Rises ? (bool?)null : false), _before == null && !WonNow && v.Full ? "full" : "gain");
             }
             for (var i = 0; i < s.Values.Length; i++)
             {
@@ -422,7 +437,9 @@ namespace Game.Units
             var full = _before == null ? s.Full : s.Anew && Rises ? Filling(_before.Full, s.Full) : _before.Full + (s.Full - _before.Full) * run;
             var more = _before == null && !WonNow ? Math.Max(0, s.FullThen - s.Full) : 0;
             yield return Make.Part("Bar", "progress-bar", "bottom", 24, 1512, s.HasSteps || s.Next == null ? 1032 : 660, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
-            yield return (s.HasSteps ? Make.Text("Next", "bottom", 710, 1404, 224, 92, s.Next, "small", "center", true) : Make.Text("Next", "bottom", 700, 1506, 356, 46, s.Next, "small", "right"));
+            // How far it is now comes with the end of the bar.
+            var next = _before != null && run < 1 ? _before.Next : s.Next;
+            yield return (s.HasSteps ? Make.Text("Next", "bottom", 710, 1404, 224, 92, next, "small", "center", true) : Make.Text("Next", "bottom", 700, 1506, 356, 46, next, "small", "right"));
         }
 
         /// <summary>How long a fire burns, and when its ribbon leaves. The fires begin one after the other, and the ribbon of the last one arrives with Threads, however many there are.</summary>
@@ -439,7 +456,7 @@ namespace Game.Units
         /// </summary>
         private IEnumerable<Element> Lights()
         {
-            var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet - 96); // into his middle, and never over his face
+            var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet); // at his feet: from there the light takes it up, and no trail crosses a face, whoever he is and however short the phone
             for (var i = 0; i < _from.Length; i++)
             {
                 var burns = (_since - FireEvery * i) / FireFor;
@@ -459,7 +476,7 @@ namespace Game.Units
                 {
                     var t = Math.Max(0, Math.Min(1, (_since - FireEvery * i - RibbonAfter - 45 * tail) / (RibbonFor - 90)));
                     var (now, next) = (On(t), On(t + .02f));
-                    var wide = t >= 1 || t <= 0 ? 2 : 190 - 40 * tail;
+                    var wide = t >= 1 || t <= 0 ? 2 : (190 - 40 * tail) * (1 - .55f * t);
                     var turn = (float)(Math.Atan2(next.Y - now.Y, next.X - now.X) * 180 / Math.PI);
                     yield return Make.Part("Light/" + i + "/" + tail, "art", "bottom", now.X - wide / 2f, now.Y - wide / 10f, wide, wide / 5f, e => (e.Art, e.Tint, e.Turn) = ("grow_ribbon", Colors[i % Colors.Length], turn));
                 }
@@ -478,7 +495,11 @@ namespace Game.Units
             foreach (var (id, art, most) in new[] { ("Glow", "grow_glow", IsGreat ? 980 : 760), ("Flash", "tap_ring", IsGreat ? 460 : 400) })
             {
                 var wide = Math.Max(2, most * flash);
-                yield return Make.Part(id, "art", "amid", x - wide / 2, y - wide / 2, wide, wide, e => (e.Art, e.Tint) = (art, tint));
+                yield return Make.Part(id, "art", "amid", x - wide / 2, y - wide / 2, wide, wide, e =>
+                {
+                    (e.Art, e.Tint) = (art, tint);
+                    if (id == "Glow") e.HitNumbers = new float[] { 560, 620, 516, 540 }; // a tap on him ends the show, also while the material flies
+                });
             }
         }
 

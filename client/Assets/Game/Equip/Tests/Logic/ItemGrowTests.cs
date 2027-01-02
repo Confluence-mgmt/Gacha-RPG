@@ -308,6 +308,25 @@ namespace Game.Equip.Tests
             Assert.IsFalse(menu.Desk.Player.Items.Any(i => i.Id == 303));
         }
 
+        /// <summary>T-245: here the next level lies ready by itself after each step. Quick taps pay for one of them.</summary>
+        [Test]
+        public void ASeriesOfTapsPaysOnce([Values(80, 120, 300, 450)] int every)
+        {
+            using var menu = Open(EquipPlaces.Enhance);
+            menu.Tap("Card/0");
+            menu.Pass(1000);
+            for (var now = 0; now < 7000; now += every)
+            {
+                menu.Tap("Main");
+                menu.Pass(every);
+            }
+            Assert.AreEqual(1, Count(menu, "Enhance"));
+            menu.Pass(600);
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.AreEqual(2, Count(menu, "Enhance"));
+        }
+
         /// <summary>T-101: "Use what I have" asks the server several times. Who has gone on asks no more.</summary>
         [Test]
         public void WhoHasGoneOnAsksNoMore()
