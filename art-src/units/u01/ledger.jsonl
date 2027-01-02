@@ -346,3 +346,8 @@
 {"event": "note", "id": "70a9b9df01c34f34a6693bf1e4db59b5", "at": "2027-01-01T22:18:45Z", "seed": null, "seedNote": "fal.ai returned no seed"}
 {"event": "note", "id": "70a9b9df01c34f34a6693bf1e4db59b5", "at": "2027-01-01T22:18:47Z", "arrived": "3e0bfb0283b548f93f2f1b6f98718940139b7ecba84c94a71a7d97fd4b0b804d"}
 {"event": "commit", "id": "70a9b9df01c34f34a6693bf1e4db59b5", "at": "2027-01-01T22:18:47Z", "status": "done", "sha256": "3e0bfb0283b548f93f2f1b6f98718940139b7ecba84c94a71a7d97fd4b0b804d"}
+{"event": "reserve", "id": "1fe67f40330646c0b6c3230724b520f5", "at": "2027-01-02T00:59:23Z", "jobDir": "still/showcase_super_10/level-0-3", "provider": "fal", "model": "openai/gpt-image-2.6/sunburst/edit", "kind": "still", "reservedUsd": 0.3474, "trial": "showcases"}
+{"event": "note", "id": "1fe67f40330646c0b6c3230724b520f5", "at": "2027-01-02T00:59:24Z", "requestId": "01a2d3e8-94b2-7941-ae6f-d5050841ae75", "statusUrl": "https://queue.fal.run/openai/gpt-image-2.6/requests/01a2d3e8-94b2-7941-ae6f-d5050841ae75/status", "resultUrl": "https://queue.fal.run/openai/gpt-image-2.6/requests/01a2d3e8-94b2-7941-ae6f-d5050841ae75", "cancelUrl": "https://queue.fal.run/openai/gpt-image-2.6/requests/01a2d3e8-94b2-7941-ae6f-d5050841ae75/cancel"}
+{"event": "note", "id": "1fe67f40330646c0b6c3230724b520f5", "at": "2027-01-02T01:00:15Z", "seed": null, "seedNote": "fal.ai returned no seed"}
+{"event": "note", "id": "1fe67f40330646c0b6c3230724b520f5", "at": "2027-01-02T01:00:16Z", "arrived": "2347e1149c05a5b78f197930a79250d5844f6872274c7e1390a317b975375ee2"}
+{"event": "commit", "id": "1fe67f40330646c0b6c3230724b520f5", "at": "2027-01-02T01:00:16Z", "status": "done", "sha256": "2347e1149c05a5b78f197930a79250d5844f6872274c7e1390a317b975375ee2"}
