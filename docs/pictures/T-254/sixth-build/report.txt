@@ -1,0 +1,41 @@
+RED  1080x2400  walk7, with a mouse
+on the page "Home / HomePage / OpenedPopUp / frame" there is no fight. "Open/Friends" leads on, so it is no dead end: the page or the script has changed. Picture: 254-stuck.png
+
+1127.4 s of the game in 5230 s, drawn by llvmpipe (LLVM 20.1.2, 256 bits)
+1127.43 s of pictures, 1127.42 s of sound
+clap at 0.00 s: the sound comes +5 ms after the picture
+clap at 1126.83 s: the sound comes -1 ms after the picture
+the game itself is heard in 1126 of 1126 s
+Film: film.mp4
+Pictures: pictures/, each tap: taps.txt, the app's log: app.log
+
+Faults in the log: 0
+
+What the kit tells of the pages: 27
+  Boot / AgeQuestion / start: no finger reaches "shade" of start: it is outside or under something
+  Battle / lesson / card: lesson  format  Dark/All: a scrim covers the whole canvas
+  Battle / lesson: lesson  format  Dark/Left: a scrim covers the whole canvas
+  Battle / lesson: no finger reaches "Dark/Left" of lesson: it is outside or under something
+  Battle / lesson: no finger reaches "Dark/Below" of lesson: it is outside or under something
+  Home / SessionPage / ScenePopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / ScenePopUp / corner / frame: SessionPage  format  nothing is left to check: no text, box or mark
+  Home / SessionPage / corner / frame: frame  format  elements is empty
+  Home / SessionPage / ForEverPopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / ChancesPopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / RevealPopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / MessagePopUp / corner / frame: frame  format  elements is empty
+  Home / SessionPage / frame: frame  format  elements is empty
+  Home / HomePage / rewards / frame: rewards  format  nothing is left to check: no text, box or mark
+  Home / PreparePage / ScenePopUp / frame / plate: no finger reaches "Shade" of ScenePopUp: it is outside or under something
+  Home / PreparePage / BreathPopUp / frame / plate: BreathPopUp  format  nothing is left to check: no text, box or mark after the scrim
+  Home / ResultPage / RankUpPopUp / frame: no finger reaches "Shade" of RankUpPopUp: it is outside or under something
+  Home / HomePage / OpenedPopUp / frame: HomePage  safe-area  Banner: -445, 244, 85.02, 404 (left, top, right, bottom) leaves the safe area 0, 0, 1080, 2400
+  Home / HomePage / OpenedPopUp / frame: HomePage  safe-area  Banner/Title "Summon: The Open Armory": -411.8, 341.5, -67.57, 370.6 (left, top, right, bottom) leaves the safe area 0, 0, 1080, 2400
+  Home / HomePage / OpenedPopUp / frame: no finger reaches "Shade" of OpenedPopUp: it is outside or under something
+  Home / HomePage / GiftsPopUp / frame: no finger reaches "Shade" of GiftsPopUp: it is outside or under something
+  Home / HomePage / GiftsPopUp / rewards / frame: rewards  format  nothing is left to check: no text, box or mark
+  Home / HomePage / GiftsPopUp / rewards / frame: no finger reaches "Shade" of GiftsPopUp: it is outside or under something
+  Home / SummonPage / frame / plate: SummonPage  overlap  Ends/ba_limited_01 "Ends in 22 d" lies on Banner/ba_limited_01, 148.1 x 7.46 at 898.1, 970
+  Home / SummonPage / frame / plate: SummonPage  overlap  Ends/ba_standard_01 "No end" lies on Banner/ba_standard_01, 84.23 x 7.46 at 962, 1295
+  Home / BannerView / RevealPopUp / frame / plate: no finger reaches "Shade" of RevealPopUp: it is outside or under something
+  Home / BannerView / RevealPopUp / frame / plate: no finger reaches "Night" of RevealPopUp: it is outside or under something
