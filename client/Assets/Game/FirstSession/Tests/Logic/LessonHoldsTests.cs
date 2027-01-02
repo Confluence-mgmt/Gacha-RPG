@@ -31,7 +31,7 @@ namespace Game.FirstSession.Tests
             if (after > 0) Next(() => pictures++ == after);
             var gauge = hero.Gauge.Milli;
             hero.Gauge.Milli = 0;
-            Next(() => hands.LevelOf(lessons.Column) == 0);
+            Next(() => hands.LevelOf(0) == 0); // his card, also when the next lesson has begun
             hero.Gauge.Milli = gauge;
             pictures = 0;
             Next(() => pictures++ == 1);
