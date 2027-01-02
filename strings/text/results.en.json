@@ -42,6 +42,8 @@
   "results.count": "x{count}",
   "results.more": "+{count}",
   "results.total": "Total",
+  "results.beside": "First win",
+  "results.beside_goals": "Goals",
   "results.again": "Again",
   "results.team_gone": "Team changed",
   "results.team_gone_body": "Not all units of this team are in your box any more. Choose the stage and make a team for it.",

@@ -71,12 +71,15 @@ namespace Game.Results
         private const float RestMs = 180, WaveMs = 55, WaveMost = 330; // from the last landing to the first lid, from lid to lid
         private const float DuckMs = 170, TrembleMs = 520, RareMs = 950, RareEachMs = 120; // a rare one waits until what was common has been collected
         private const float ShownMs = 190, RollMs = 200, LightMs = 340, RareLightMs = 1300, ReadMs = 650;
-        private const float RisesMs = 130, HoldMs = 900, BackMs = 240, KnockMs = 260; // so long a rare thing stands large before all, goes to its place, and knocks there
+        private const float RisesMs = 130, SpringsMs = 380, HoldMs = 1050, BackMs = 240, KnockMs = 260; // so long a rare thing stands large before all, goes to its place, and knocks there
         private const int MostFlights = 12;
 
+        /// <summary>Who grows more than this stands alone before all others, and comes to the middle for it.</summary>
+        private const float MostAside = 1.16f;
+
         /// <summary>The middle of a thing that stands large, and where its name begins under it.</summary>
-        public const float StageY = 900, NameY = StageY + 84 * Foremost + 28;
-        private const float Foremost = 1.85f;
+        public const float StageY = 900, NameY = StageY + Foremost / 2 + 34;
+        private const float Foremost = 440;
 
         /// <summary>So long it took before there was anything to see (T-206): all chests have opened by then.</summary>
         private static float Before(int chests) => 600 + (chests - 1) * 90 + 260 + 1200;
@@ -99,7 +102,7 @@ namespace Game.Results
         {
             (_calm, _still, _foot, _way) = (calm, still, foot, look.Ease("leave"));
             _counters = counters.Select(c => new Counter(c.Thing, c.Picture)).ToArray();
-            var all = own.Select((t, i) => new Chest("Drop/" + i, i, t, look)).Concat(luck.Select((t, i) => new Chest("Luck/" + i, i, t, look))).ToArray();
+            var all = own.Select((t, i) => new Chest("Drop/" + i, i, t, look, t.Card.Y > own[0].Card.Y + 1)).Concat(luck.Select((t, i) => new Chest("Luck/" + i, i, t, look, t.Card.Y > luck[0].Card.Y + 1))).ToArray();
             _chests = all;
             var longest = Math.Max(own.Length, luck.Length);
             LastLandsAt = FirstMs + Math.Max(0, longest - 1) * EachMs + FallMs;
@@ -111,7 +114,7 @@ namespace Game.Results
             var rare = all.Where(c => c.IsRare).ToArray();
             var each = Math.Min(RareEachMs, 300f / Math.Max(1, rare.Length));
             var first = Math.Min((common > 0 ? common : LastLandsAt) + RareMs, by - ShownMs - each * Math.Max(0, rare.Length - 1));
-            for (var i = 0; i < rare.Length; i++) (rare[i].OpensAt, rare[i].Large) = (first + each * i, rare.Length == 1 ? Foremost : 1.2f);
+            for (var i = 0; i < rare.Length; i++) (rare[i].OpensAt, rare[i].IsForemost, rare[i].Large) = (first + each * i, rare.Length == 1, rare.Length == 1 ? Math.Max(MostAside, Foremost / rare[i].Stands.Width) : Math.Max(1.05f, Math.Min(1.2f, 260 / rare[i].Stands.Width)));
             _flights = Flights(common, by).ToArray();
             // What is still on its way is seen to its end, if there is time for that.
             if (rare.Length > 0) (_dimFrom, _dimTo) = (Math.Min(first - 120, Math.Max(first - TrembleMs, common + ShownMs + FlyMs + (_flights.Count(f => f.At < first) - 1) * FlyEachMs)), rare[rare.Length - 1].OpensAt + HoldMs);
@@ -157,7 +160,7 @@ namespace Game.Results
             get
             {
                 for (var i = 0; i < _chests.Length; i++)
-                    if (_chests[i].Large > 1.5f && IsShown(i) && Now < _chests[i].OpensAt + HoldMs) return i;
+                    if (_chests[i].IsForemost && Now >= _chests[i].OpensAt + RisesMs + SpringsMs && Now < _chests[i].OpensAt + HoldMs) return i;
                 return -1;
             }
         }
@@ -168,7 +171,7 @@ namespace Game.Results
             get
             {
                 for (var i = 0; i < _chests.Length; i++)
-                    if (_chests[i].Large > 1.5f && Now >= _chests[i].OpensAt + RisesMs - 20 && !IsInPlace(i)) return true; // from the picture before the card rises
+                    if (_chests[i].IsForemost && Now >= _chests[i].OpensAt + RisesMs - 20 && !IsInPlace(i)) return true; // from the picture before the card rises
                 return false;
             }
         }
@@ -302,13 +305,13 @@ namespace Game.Results
         private void Show(Chest c, float since)
         {
             if (since <= 0) return;
-            var share = Share(since, c.IsRare ? 380 : 220);
+            var share = Share(since, c.IsRare ? SpringsMs : 220);
             var size = _still ? 1 : .35f + .65f * Spring(share, c.IsRare ? 3.2f : 2f);
             var rises = _still ? 0 : 46 * (1 - Soft(share));
             var large = (c.Large - 1) * (1 - Ease(Share(Now - c.OpensAt - HoldMs, BackMs)));
             size *= 1 + large;
             // It comes to the middle of the page, and goes back to where its chest stood. Of several each stays at its place.
-            var away = c.Large > 1.5f ? large / (c.Large - 1) * Soft(share) : 0;
+            var away = c.IsForemost ? large / (c.Large - 1) * Soft(share) : 0;
             var (inward, down) = ((540 - c.Stands.MiddleX) * away, (StageY - c.Stands.MiddleY) * away);
             if (c.IsRare && !_still) size *= 1 + .16f * (float)Math.Sin(Share(Now - c.OpensAt - HoldMs - BackMs, KnockMs * .7f) * Math.PI);
             c.Light = c.Stands.Moved(inward, down); // its light goes along
@@ -329,15 +332,15 @@ namespace Game.Results
                 var grows = Share(open + TrembleMs, TrembleMs);
                 var goes = 1 - Ease(Share(open - 450, RareLightMs - 500)); // it stays as long as the thing stands large
                 var strong = (_calm ? .3f : .8f) * grows * grows * goes;
-                Lay(c.Glow, c.Light, 210 + 130 * c.Large * Soft(Share(open + TrembleMs, TrembleMs + 200)), strong);
-                if (!_calm) Lay(c.Rays, c.Light, 200 + 230 * c.Large * Soft(Share(open + 60, 420)), .95f * Share(open + 60, 110) * goes);
+                Lay(c.Glow, c.Light, 210 + 130 * c.Large * (c.Stands.Width / 168) * Soft(Share(open + TrembleMs, TrembleMs + 200)), strong);
+                if (!_calm) Lay(c.Rays, c.Light, 200 + 230 * c.Large * (c.Stands.Width / 168) * Soft(Share(open + 60, 420)), .95f * Share(open + 60, 110) * goes);
                 c.Rays.Turn = _still ? 0 : open * .03f;
             }
             if (open < 0) return;
             // A second, smaller one where it knocks into its place.
             var knocks = open - HoldMs - BackMs;
             if (!_calm && c.IsRare && knocks > 0) Lay(c.Flash, c.Stands, 210 + 60 * Soft(Share(knocks, KnockMs)), .5f * (1 - Soft(Share(knocks, KnockMs))));
-            else if (!_calm) Lay(c.Flash, c.Stands, c.IsRare ? 250 : 130 + 70 * Soft(Share(open, 200)), (c.IsRare ? .95f : .85f) * Share(open + 17, 34) * (1 - Soft(Share(open - 34, c.IsRare ? 330 : 230))));
+            else if (!_calm) Lay(c.Flash, c.Stands, (c.IsRare ? 250 : 130 + 70 * Soft(Share(open, 200))) * Math.Min(1.6f, c.Stands.Width / 168), (c.IsRare ? .95f : .85f) * Share(open + 17, 34) * (1 - Soft(Share(open - 34, c.IsRare ? 330 : 230))));
         }
 
         private static void Lay(ChestSpot spot, Box around, float size, float alpha)
@@ -386,11 +389,11 @@ namespace Game.Results
         {
             public const string Open = "icon_chest", RareOpen = "chest_rare_open";
 
-            public Chest(string id, int place, (DropThing Thing, Box Card, bool IsRare) what, Look look)
+            public Chest(string id, int place, (DropThing Thing, Box Card, bool IsRare) what, Look look, bool isLower)
             {
                 (Id, Place, Thing, Stands, Light, IsRare) = (id, place, what.Thing, what.Card, what.Card, what.IsRare);
                 FallsAt = FirstMs + place * EachMs;
-                Fall = place < DropsPage.Row ? ChestShow.Fall : FallLower; // not through those that stand above it
+                Fall = isLower ? FallLower : ChestShow.Fall; // not through those that stand above it
                 ChestSpot New(string name, string picture, string tint, bool isLight = false) => new ChestSpot(id + name, picture, tint) { IsLight = isLight };
                 Shadow = New("/Shadow", "chest_glow", "shade");
                 Rays = New("/Rays", "burst", "chosen", true);
@@ -413,6 +416,7 @@ namespace Game.Results
 
             /// <summary>So many times as large as its card it stands at first, when it is rare.</summary>
             public float Large { get; set; } = 1;
+            public bool IsForemost { get; set; }
             public float FallsAt { get; }
             public float Fall { get; }
             public float OpensAt { get; set; }
