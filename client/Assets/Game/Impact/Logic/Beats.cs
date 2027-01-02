@@ -16,6 +16,12 @@ namespace Game.Impact
         /// <summary>It never stands quite still: that would look as if the app hangs.</summary>
         private const float Slowest = .06f;
 
+        /// <summary>
+        /// While somebody who was asked for waits for the one before him, the fight runs faster: one after the other they need as long as they did when they lay over each other (T-264, ChainLengthTests).
+        /// At the usual speed it still runs slower than the button for it lets it.
+        /// </summary>
+        private const float HurriesSlow = 1.6f, HurriesFast = 1.75f;
+
         private double _climaxAt = double.NegativeInfinity;
         private int _climaxOf = -1;
 
@@ -28,7 +34,7 @@ namespace Game.Impact
 
         private void KeepApart()
         {
-            _fight.Pace = 1;
+            _fight.Pace = _fight.Source == null && Casting.HasQueue ? _fight.Clock.Speed > 1 ? HurriesFast : HurriesSlow : 1;
             var needs = ClimaxApart + APicture - (_time - _climaxAt);
             if (_fight.Source != null || needs <= 0 || _fight.IsOver) return;
             for (var i = 0; i < _fight.Figures.Count && !_fight.Figures[i].IsEnemy; i++)

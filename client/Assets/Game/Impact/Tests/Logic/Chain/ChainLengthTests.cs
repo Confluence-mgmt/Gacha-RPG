@@ -11,6 +11,10 @@ namespace Game.Impact.Tests
     [Parallelizable(ParallelScope.Children)]
     public sealed class ChainLengthTests
     {
+        // Before T-264's last part the next one began three tenths of a second after the one before, and two struck at once for .6 to .9 s of the chain. So long it was at 2x: 4.25 s for the first team, 4.57 to 4.60 s for the
+        // others. It may not be longer now that one comes after the other. At 1x it was 5.3 to 5.8 s.
+        private const double FirstTeam = 4.25, OtherTeams = 4.57, AtOnceSlow = 7.1;
+
         [Test]
         public void FourAtOnce([Values(1, 2)] int speed, [Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values("", "u08,u15,u02,u14", "u03,u07,u08,u14")] string party)
         {
@@ -37,6 +41,9 @@ namespace Game.Impact.Tests
                 if (strike > 1) shared++;
             }
             TestContext.Out.WriteLine($"LENGTH {speed}x {place} {party}: {last - start:0.00} s until the last blow, {shared * ArtsStage.Picture:0.00} s in which two strike at once, blows {string.Join(" ", blows)}");
+            for (var i = 0; i < 4; i++) Assert.That(blows[i], Is.EqualTo(stage.Fight.Figures[i].Unit.Config.ActionIn(ActionSlot.Arts)!.Hits.Length), stage.Fight.Figures[i].Id);
+            Assert.That(shared, Is.Zero);
+            Assert.That(last - start, Is.LessThanOrEqualTo(speed == 1 ? AtOnceSlow : party.Length == 0 ? FirstTeam : OtherTeams));
         }
     }
 }
