@@ -135,10 +135,15 @@ class Player:
         PlacesTests, and a person decides about the rest."""
         fresh = {f"{one['screen']}": {"glass": "robot", "layout": one["layout"]} for one in look.get("layouts", []) if (look["page"], one["screen"]) not in self.measured}
         self.measured |= {(look["page"], name) for name in fresh}
-        if fresh: self.finds += [f"{look['page']}: {line}" for line in places(fresh)]
+        if fresh: self.find([f"{look['page']}: {line}" for line in places(fresh)])
         if fresh and look["ways"]:
             front = look["ways"][0]["screen"]
-            self.finds += [f"{look['page']}: no finger reaches \"{way['id']}\" of {front}: it is outside or under something" for way in look["ways"] if way["screen"] == front and not way["reached"]]
+            self.find([f"{look['page']}: no finger reaches \"{way['id']}\" of {front}: it is outside or under something" for way in look["ways"] if way["screen"] == front and not way["reached"]])
+
+    def find(self, lines):
+        """Written down at once: a run that is cut off still tells them (rescue in play.py)."""
+        self.finds += lines
+        with open(self.folder / "finds.txt", "a", encoding="utf-8") as book: book.writelines(line + "\n" for line in lines)
 
 
 def places(pages):

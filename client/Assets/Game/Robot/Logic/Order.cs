@@ -20,6 +20,9 @@ namespace Game.Robot
         /// <summary>x y x y milliseconds milliseconds: from, to, how long it rests first, how long the way takes. As somebody with a mouse pulls, or who is not sure yet.</summary>
         Drag,
 
+        /// <summary>x y x y milliseconds: one finger, another one, how much later that one comes. Both stay until the second has been there as long as a tap, and go together.</summary>
+        Two,
+
         /// <summary>milliseconds of the game</summary>
         Wait,
 
@@ -62,20 +65,33 @@ namespace Game.Robot
             if (kind == OrderKind.Look) return new Order(kind, Array.Empty<float>(), rest);
             var numbers = rest.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(w => float.TryParse(w, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && !float.IsNaN(n) && !float.IsInfinity(n) ? n : throw new FormatException("'" + w + "' is no number")).ToArray();
-            var wanted = kind switch { OrderKind.Tap => 2, OrderKind.Hold => 3, OrderKind.Swipe => 5, OrderKind.Drag => 6, OrderKind.Wait => 1, _ => 0 };
+            var wanted = kind switch { OrderKind.Tap => 2, OrderKind.Hold => 3, OrderKind.Swipe or OrderKind.Two => 5, OrderKind.Drag => 6, OrderKind.Wait => 1, _ => 0 };
             if (numbers.Length != wanted) throw new FormatException($"{kind} wants {wanted} numbers, and not {numbers.Length}");
             for (var i = 0; i + 1 < wanted && i < 4; i += 2)
                 if (numbers[i] < 0 || numbers[i] >= width || numbers[i + 1] < 0 || numbers[i + 1] >= height) throw new FormatException($"{numbers[i]} {numbers[i + 1]} is beside the glass, which has {width} x {height}");
-            var times = kind switch { OrderKind.Drag => 2, OrderKind.Hold or OrderKind.Swipe or OrderKind.Wait => 1, _ => 0 };
+            var times = kind switch { OrderKind.Drag => 2, OrderKind.Hold or OrderKind.Swipe or OrderKind.Two or OrderKind.Wait => 1, _ => 0 };
             if (numbers.Skip(wanted - times).Any(ms => !(ms >= 0 && ms <= LongestMs))) throw new FormatException("so many milliseconds are too many or too few");
             return new Order(kind, numbers, "");
         }
 
-        /// <summary>What the finger does in each picture, one after the other. It is down for at least one whole picture, or the game could miss it. Empty: no finger.</summary>
+        /// <summary>Each finger with its way, and after how many pictures it comes. Empty: no finger.</summary>
+        /// <param name="step">Seconds for each picture.</param>
+        public IReadOnlyList<(int From, IReadOnlyList<(FingerStep Step, float X, float Y)> Way)> Fingers(float step)
+        {
+            if (Kind != OrderKind.Two) return Finger(step) is { Count: > 0 } one ? new[] { (0, one) } : Array.Empty<(int, IReadOnlyList<(FingerStep, float, float)>)>();
+            var later = Pictures(Numbers[4], step);
+            return new[] { (0, Finger(step)), (later, Stays(Numbers[2], Numbers[3], Math.Max(2, Pictures(TapMs, step)))) };
+        }
+
+        private static IReadOnlyList<(FingerStep Step, float X, float Y)> Stays(float x, float y, int pictures) =>
+            Enumerable.Range(0, pictures + 1).Select(i => (i == 0 ? FingerStep.Down : i == pictures ? FingerStep.Up : FingerStep.Rests, x, y)).ToArray();
+
+        /// <summary>What the first finger does in each picture, one after the other. It is down for at least one whole picture, or the game could miss it. Empty: no finger.</summary>
         /// <param name="step">Seconds for each picture.</param>
         public IReadOnlyList<(FingerStep Step, float X, float Y)> Finger(float step)
         {
             var n = Numbers;
+            if (Kind == OrderKind.Two) return Stays(n[0], n[1], Pictures(n[4], step) + Math.Max(2, Pictures(TapMs, step)));
             if (Kind is not (OrderKind.Tap or OrderKind.Hold or OrderKind.Swipe or OrderKind.Drag)) return Array.Empty<(FingerStep, float, float)>();
             var pictures = Math.Max(2, Pictures(Kind == OrderKind.Tap ? TapMs : n[n.Length - 1], step));
             var goes = Kind is OrderKind.Swipe or OrderKind.Drag;
