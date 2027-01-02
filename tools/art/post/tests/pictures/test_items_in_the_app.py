@@ -67,7 +67,7 @@ class InTheApp(unittest.TestCase):
 
     def test_each_file_shows_the_thing_that_the_list_names(self):
         """shown.json is made by hand. Every picture that the script writes is in it, and every painted thing."""
-        self.assertEqual({f.stem.removesuffix("_cut") for f in self.made}, set(self.shown)); self.assertEqual(set(self.things), set(self.shown.values())); self.assertEqual(20, len(self.things))
+        self.assertEqual({f.stem.removesuffix("_cut") for f in self.made}, set(self.shown)); self.assertEqual(set(self.things), set(self.shown.values())); self.assertEqual(22, len(self.things), "the twenty of T-261, and vial and horn")
         for name, thing in self.shown.items():
             with self.subTest(name): self.assertEqual(thing, self.best(opened(self.place(name))))
         for file in self.made:
@@ -88,15 +88,15 @@ class InTheApp(unittest.TestCase):
         self.assertEqual({"icon_gem_small_fire", "icon_gem_medium_fire"}, {n for n in ("icon_gem_small_fire", "icon_gem_medium_fire", "icon_gem_large_fire", "icon_shard_fire") if self.best(made[n]) != self.shown[n]})
 
     def test_they_are_the_ones_that_the_script_makes(self):
-        self.assertEqual(54, len(self.made))
+        self.assertEqual(78, len(self.made))
         for file, pic in self.made.items(): self.assertLessEqual(np.abs(np.asarray(pic).astype(int) - opened(file).astype(int)).max(), 2, f"{file.name}: run art-src/items/into_app.py")
 
     def test_no_two_things_are_alike_at_48(self):
         """All that a player holds, as large as the card shows it: a smaller thing stays smaller. The closest are the great seeds and a book of fire beside one of light."""
         held = "gold crystal lantern star medal_arena mark_guild coin_war lantern_black book books heart book_fire book_water book_earth book_light book_dark".split()
-        files = [*(f for f in self.made if "_cut" not in f.name), *(into_app.SIGNS / f"icon_{n}.png" for n in held), *(into_app.ITEMS / f"item_{n}.png" for n in ("tuning_fork", "mending_chime"))]
+        files = [*(f for f in self.made if "_cut" not in f.name), *(into_app.SIGNS / f"icon_{n}.png" for n in held)]
         def seen(file): img = Image.open(file).convert("RGBA").resize((48, 48), Image.LANCZOS); page = Image.new("RGB", (48, 48), cut.CARD); page.paste(img, (0, 0), img); return np.asarray(page).astype("f4")
-        at = {f.stem: seen(f) for f in files}; names = sorted(at); self.assertEqual(67, len(names))
+        at = {f.stem: seen(f) for f in files}; names = sorted(at); self.assertEqual(77, len(names))
         self.assertEqual([], [(round(float(np.abs(at[a] - at[b]).mean()), 1), a, b) for i, a in enumerate(names) for b in names[i + 1:] if np.abs(at[a] - at[b]).mean() < cut.APART])
 
     def test_the_sheets_are_cut_clean(self):

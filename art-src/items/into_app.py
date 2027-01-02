@@ -11,7 +11,12 @@ from cut import ROOT, sheet  # noqa: E402
 
 SIGNS, ITEMS = (ROOT / "client/Assets" / p / "Resources/Looks/Plain/Pictures" for p in ("Art/UiKit", "Game/BattleOverlay"))
 SHEETS = {"items_1": "level-0-1", "items_2": "level-0-1"}  # the try of each sheet that has passed (north_star.json, "items", "passed")
-WORN = {"spear": "clapper_spear", "storm_glass": "storm_glass", "seal": "warding_bell", "mirror": "cracked_mirror", "hammer": "yoke_hammer"}
+WORN = {"spear": "clapper_spear", "storm_glass": "storm_glass", "seal": "warding_bell", "mirror": "cracked_mirror", "hammer": "yoke_hammer", "vial": "mending_chime", "horn": "tuning_fork"}
+# Of these there is an old one with 3 stars and a polished one with 4 as well, and each looks like what it is: dull and scratched, clean with a glint, and the best in a golden light. Where the glint sits, in the picture of 240.
+THREE = {"spear": (172, 60), "storm_glass": (85, 62), "seal": (112, 92), "vial": (92, 104), "horn": (66, 92)}
+SHINES = {**THREE, "mirror": (104, 70), "hammer": (92, 60)}
+# The sheet of 27 December 2026 that vial and horn come from, and was the measure for the two others.
+FIRST, ON_IT = "art-src/units/menu/still/signs_3/level-0-1/generated.png", "blade staff bow shield vial tome lantern horn ring boots heart armour".split()
 PLAIN = {"powder": "powder", "ingots": "ingots", "rope": "rope", "acorn": "acorn", "button": "gear_brass", "nails": "nails", "ribbon": "ribbon", "hymn": "hymn", "core": "core"}
 STONES, ELEMENTS = {"fragment": "shard", "shard": "gem_small", "prism": "gem_medium", "heartstone": "gem_large"}, ("fire", "water", "earth", "light", "dark")
 # (dark, middle, light) for what was painted gray. Light is yellow, earth green, as the look has them.
@@ -93,9 +98,38 @@ def crowned(kit, stones):
     return on(kit.scaled(fitted(stones, SIZE, 146), SIZE, 96, 116), crown(kit), .5)
 
 
-def button(one):
+def old(one, seed):
+    """3 stars: the color has gone and the shine with it, rust or dirt in clouds, and scratches. Each of its own, and the same every time."""
+    import cv2
+    a = one.astype("f4"); h, w = a.shape[:2]; dice = np.random.RandomState(seed); cloud = lambda size: cv2.resize(dice.rand(h // size + 2, w // size + 2).astype("f4"), (w, h), interpolation=cv2.INTER_CUBIC)
+    g = a[..., :3].mean(-1, keepdims=True); c = (g + (a[..., :3] - g) * .42) * .74 + np.array((16, 13, 10)); c = np.minimum(c, 150 + (c - 150) * .35)
+    rust = ((cloud(46) * .6 + cloud(17) * .4 - .52) * 5).clip(0, 1)[..., None] * .62; c = c * (1 - rust) + (g * np.array((.62, .36, .2)) + np.array((26, 10, 2))) * rust; m = Image.new("L", (w * 2, h * 2)); pen = ImageDraw.Draw(m)
+    for _ in range(13): x, y = dice.randint(0, w * 2), dice.randint(0, h * 2); turn, long = dice.normal(-.8, .35), dice.randint(50, 170); pen.line((x, y, x + long * np.cos(turn), y + long * np.sin(turn)), fill=int(dice.randint(130, 235)), width=int(dice.randint(2, 6)))
+    scratch = np.asarray(m.resize((w, h), Image.LANCZOS)).astype("f4")[..., None] / 255; a[..., :3] = (c * (1 - scratch * .55) + np.array((196, 186, 170)) * scratch * .55).clip(0, 255); return a.round().astype("u1")
+
+
+def glint(page, at, size):
+    """A star of light on its brightest place."""
+    y, x = np.mgrid[-1:1:size * 1j, -1:1:size * 1j]; ray = lambda u, v: np.exp(-(np.abs(u) * 26) ** .9) * (1 - np.abs(v)).clip(0, 1) ** 2; star = (ray(x, y) + ray(y, x) + np.exp(-(np.hypot(x, y) * 6) ** 2)).clip(0, 1)
+    light = np.dstack([np.full((size, size, 3), (255, 255, 246)), star * 255]).astype("u1"); layer = Image.new("RGBA", page.size); layer.paste(Image.fromarray(light, "RGBA"), (at[0] - size // 2, at[1] - size // 2)); return Image.alpha_composite(page, layer)
+
+
+def golden(page):
+    """5 stars: it stands in a golden light that ends at nothing."""
+    alpha = page.getchannel("A"); wide, near = (np.asarray(alpha.filter(ImageFilter.MaxFilter(grow)).filter(ImageFilter.GaussianBlur(soft))).astype("f4") for grow, soft in ((9, 7), (7, 1.2))); k = (near / 255)[..., None]
+    light = np.dstack([np.array((255, 176, 40)) * (1 - k) + np.array((255, 226, 120)) * k, np.maximum(wide * .85, near)]); return Image.alpha_composite(Image.fromarray(light.clip(0, 255).astype("u1"), "RGBA"), page)
+
+
+def states(thing, one):
+    """{before its name: the thing, whole and large} of all that there are of it."""
+    seed = list(WORN).index(thing) + 3; dull = old(one, seed); at = SHINES[thing]; best = lambda side, room: glint(golden(fitted(one, side, room)), tuple(round(v * side / ITEM) for v in at), round(70 * side / ITEM))
+    clean = lambda side, room: glint(fitted(one, side, room), tuple(round(v * side / ITEM) for v in at), round(96 * side / ITEM))
+    return {"": best, **({"worn_": lambda side, room: fitted(dull, side, room), "polished_": clean} if thing in THREE else {})}
+
+
+def button(big):
     """As it stands on its button in the fight: large, at the right, cut by the edge, and dark at its foot, where its name is."""
-    wide, high = 448, 236; page = Image.new("RGBA", (wide, high)); big = fitted(one, 300, 268); page.paste(big, (190, -32), big); a = np.asarray(page).astype("f4")
+    wide, high = 448, 236; page = Image.new("RGBA", (wide, high)); page.paste(big, (190, -32), big); a = np.asarray(page).astype("f4")
     y = np.arange(high)[:, None]; fade = (((y - 140) / 96).clip(0, 1) * .78) * np.ones((1, wide)); alpha = a[..., 3] / 255; out = alpha + fade * (1 - alpha)
     a[..., :3] = (a[..., :3] * (alpha * (1 - fade))[..., None] + np.array((18, 6, 31)) * (fade)[..., None]) / np.maximum(alpha * (1 - fade) + fade, 1e-3)[..., None]; a[..., 3] = out * 255
     x = np.arange(wide)[None]; corner = np.minimum(x, wide - 1 - x) + (high - 1 - y) < 20; a[corner] = 0; return Image.fromarray(a.clip(0, 255).round().astype("u1"), "RGBA")
@@ -105,7 +139,7 @@ def painted():
     """{thing: its picture} off every sheet that has passed."""
     said = json.loads((ROOT / "art-src/items/words.json").read_text())["things"]; things = {}
     for name, tried in SHEETS.items(): things.update(sheet(np.asarray(Image.open(ROOT / f"art-src/units/items/still/{name}/{tried}/generated.png").convert("RGB")).astype("f8"), list(said[name]))[1])
-    return things
+    first = sheet(np.asarray(Image.open(ROOT / FIRST).convert("RGB")).astype("f8"), ON_IT)[1]; return {**things, "vial": first["vial"], "horn": first["horn"]}
 
 
 def made():
@@ -114,7 +148,8 @@ def made():
     here = os.getcwd(); os.chdir(ROOT)  # things.py looks for its signs from there
     things, kit, out = painted(), tools(), {}
     for thing, one in things.items():
-        if thing in WORN: out[ITEMS / f"item_{WORN[thing]}.png"] = fitted(one, ITEM, 218); out[ITEMS / f"item_{WORN[thing]}_cut.png"] = button(one)
+        if thing in WORN:
+            for state, made_ in states(thing, one).items(): out[ITEMS / f"item_{state}{WORN[thing]}.png"] = made_(ITEM, 204); out[ITEMS / f"item_{state}{WORN[thing]}_cut.png"] = button(made_(300, 264))
         elif thing in PLAIN: out[SIGNS / f"icon_{PLAIN[thing]}.png"] = fitted(one, SIZE, 184)
         elif thing in STONES:
             # A shard is a splinter: much smaller than the pair, so that one seen alone is not taken for the other (a judge at 48).
