@@ -65,7 +65,7 @@ namespace Game.ShopScreens
             for (var i = 0; i < rows; i++)
             {
                 var (row, thing) = (i, line.Gives[i]);
-                yield return It(Make.Part(id + "/Gives/" + row, "art", "list", x + 48, y + from + step * row + 3, 40, 40, e => (e.Art, e.Tint) = Things.IsUnit(thing.Item) ? (Things.Face(thing.Item), null) : ("icon_" + ShopWords.Icon(thing.Item), ShopArt.Tint(thing.Item))));
+                yield return It(Make.Part(id + "/Gives/" + row, "art", "list", x + 48, y + from + step * row + 3, 40, 40, e => (e.Art, e.Tint) = ShopArt.Picture(thing.Item)));
                 yield return Words("/Gives/" + row + "/Name", 102, from + step * row, 496, 46, ShopWords.Amount(words, thing), "label");
             }
             // One thing alone has room for what it is good for. What is in a pack says it in the question after the tap.

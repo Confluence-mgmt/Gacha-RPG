@@ -40,7 +40,11 @@ namespace Game.Home
                 foreach (var m in mail)
                 {
                     var known = m.Things.Length > 0;
-                    yield return Make.Part(Row + m.Id, "list-row", "list", 48, y, 984, 184, e => (e.Form, e.Icon) = ("button", known ? Things.Icon(m.Things[0].Id) : "mail"));
+                    yield return Make.Part(Row + m.Id, "list-row", "list", 48, y, 984, 184, e =>
+                    {
+                        (e.Form, e.Icon) = ("button", "mail");
+                        if (known) Things.Show(Desk.Config, e, m.Things[0].Id);
+                    });
                     // In two lines, and never under the button at the right.
                     var things = known ? Contents.Of(words, 2, m.Things.Select(t => (t.Id, t.Count)).ToArray()) : words.Text(TextIds.Gift);
                     var facts = m.Facts.Select(f => (f.Name, (object?)Written.Number(f.Count))).ToArray();

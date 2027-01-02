@@ -54,8 +54,7 @@ namespace Game.Menu
             _layer.Show(new ScreenLayout("rewards", some.Select((t, i) =>
                 Make.Part("Reward " + (i + 1), "art", "top", _flying[i].From.X, _flying[i].From.Y, Size, Size, e =>
                 {
-                    e.Art = "icon_" + Things.Icon(t.Thing);
-                    e.Tint = Things.Tint(t.Thing);
+                    (e.Art, e.Tint) = Things.Picture(t.Thing);
                     e.Still = true;
                 })).ToArray()), Game.UiKit.Way.Page);
         }
