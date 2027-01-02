@@ -69,6 +69,15 @@ namespace Game.Menu
         /// <summary>The one orange button at the foot, called "Main". Null: none.</summary>
         public virtual string? Main => null;
 
+        /// <summary>
+        /// What all of its buttons are about now, when that can become something else while the page stands there: the hero who is shown, the team, how many of it. A finger that is down when this changes
+        /// has pressed nothing (Element.SaysTheSame). Null: always the same.
+        /// </summary>
+        public virtual string? Target => null;
+
+        /// <summary>What the main button takes or costs, where its word does not say it: "Sell" sells what is chosen now. Null: its word says all.</summary>
+        public virtual string? MainMeans => null;
+
         /// <summary>False: the main button is dull. It still takes a tap, so that the page can say what is missing.</summary>
         public virtual bool MainReady => true;
 

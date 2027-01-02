@@ -81,6 +81,7 @@ namespace Game.MoveAccount
                     if (button is { } it)
                         yield return Button(id + "/Do", y + 230, it.Text, e =>
                         {
+                            e.Means = id;
                             if (it.IsOff || IsAsking) e.Tint = "off";
                         });
                     y += button == null ? 260 : 400;

@@ -166,8 +166,11 @@ namespace Game.Menu.Tests
         /// <summary>As in Unity: a screen that is opened is built at the end of the same picture, and not at once. So two can be opened before one is there.</summary>
         public bool BuildsLater { get; set; }
 
-        /// <summary>Each time a screen takes the place of another: the one before, the next one, and which part goes on as which.</summary>
-        public static Action<ScreenLayout, ScreenLayout, IReadOnlyDictionary<string, string>>? Handed { get; set; }
+        /// <summary>Each time a screen takes the place of another: the one before, and the next one.</summary>
+        public static Action<ScreenLayout, ScreenLayout>? Handed { get; set; }
+
+        /// <summary>Each screen that is opened.</summary>
+        public static Action<ScreenLayout>? Drawn { get; set; }
 
         /// <summary>A finger goes down on a part and stays there, whatever the page does. Lift and Slip say what it does next. False: nothing there takes it.</summary>
         public bool Down(string id)
@@ -294,6 +297,7 @@ namespace Game.Menu.Tests
         IMenuScreen IMenuGlass.Open(ScreenLayout layout, Way way, int layer)
         {
             Opened.Add(layout);
+            Drawn?.Invoke(layout);
             var screen = new PaperScreen(layout, way, layer, Look, _glass, BuildsLater);
             _screens.Add(screen);
             return screen;
@@ -398,10 +402,10 @@ namespace Game.Menu.Tests
 
             public void Change(string id, Action<Element> change) => Live.Change(id, change);
             public void Roll(string id, long from, long to) => Live.Roll(id, from, to);
-            public void HandTo(IMenuScreen next, IReadOnlyDictionary<string, string> heirs)
+            public void HandTo(IMenuScreen next)
             {
-                Handed?.Invoke(Layout, ((PaperScreen)next).Layout, heirs);
-                Live.HandTo(((PaperScreen)next).Live, heirs);
+                Handed?.Invoke(Layout, ((PaperScreen)next).Layout);
+                Live.HandTo(((PaperScreen)next).Live);
             }
 
             public void Close() => Live.Close();
@@ -430,9 +434,9 @@ namespace Game.Menu.Tests
 
             /// <summary>The part that holds the finger (CapturePointer): all that the finger does goes there, wherever it is.</summary>
             public string? Held { get; set; }
-            public void Hold(string part, IKitSurface before, string was)
+            public void Hold(string part, IKitSurface before)
             {
-                Assert.AreEqual(was, ((Paper)before).Held);
+                Assert.AreEqual(part, ((Paper)before).Held);
                 (Held, ((Paper)before).Held) = (part, null);
             }
             public void Pose(string part, Pose pose) => Poses[part] = pose;

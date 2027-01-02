@@ -62,7 +62,7 @@ namespace Game.RaidScreens
                 yield return Make.Part(Level + i, "stage-row", "list", 20, y, 1040, 246, e =>
                 {
                     var stage = Stages.Row(Desk, RoomPlaces.StageOf(Desk, level.Raid));
-                    (e.Form, e.Text, e.Tag, e.Max) = ("no-goals", words.Text(TextIds.Level, ("level", number)), "", number);
+                    (e.Means, e.Form, e.Text, e.Tag, e.Max) = (level.Raid, "no-goals", words.Text(TextIds.Level, ("level", number)), "", number);
                     e.Text3 = stage == null || Stages.Cost(Desk, stage) > Desk.Player.EnergyAt(Desk.Now).Points ? "" : words.Text(TextIds.Energy, ("energy", Stages.Cost(Desk, stage)));
                     if (number == _info.Levels.Length) (e.Tint, e.Flag, e.FlagTint) = ("danger", words.Text(TextIds.Hardest), "danger");
                     if (stage == null) e.Tint = "off";
@@ -79,7 +79,7 @@ namespace Game.RaidScreens
                 var dear = row != null && Stages.Cost(Desk, row) > Desk.Player.EnergyAt(Desk.Now).Points;
                 yield return Make.Part("Go/" + i, "icon-button", "list", 912, y + 22, 126, 124, e =>
                 {
-                    (e.Icon, e.Text, e.Tint) = ("blade", words.Text(TextIds.Go), row == null || dear ? "off" : number == _info.Levels.Length ? "danger" : "support");
+                    (e.Means, e.Icon, e.Text, e.Tint) = (level.Raid, "blade", words.Text(TextIds.Go), row == null || dear ? "off" : number == _info.Levels.Length ? "danger" : "support");
                 });
                 if (dear) yield return Make.Text(Level + i + "/Dear", "list", 650, y + 168, 386, 48, words.Text(TextIds.Dear, ("energy", Desk.Player.EnergyAt(Desk.Now).Points), ("cost", Stages.Cost(Desk, row!))), "low", "right");
             }

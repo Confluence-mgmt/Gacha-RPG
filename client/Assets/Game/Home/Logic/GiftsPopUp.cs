@@ -44,7 +44,7 @@ namespace Game.Home
                     if (facts.Length > 0) (things, why) = (why, things);
                     yield return Make.Text("Name/" + m.Id, "list", 246, y + 16, 540, 100, things, "body", "left", true);
                     yield return Make.Text("Reason/" + m.Id, "list", 246, y + 122, 540, 46, why, "quiet");
-                    if (known) yield return Make.Part(ClaimOne + m.Id, "main-button", "list", 802, y + 30, 210, 124, e => e.Text = words.Text(TextIds.Claim));
+                    if (known) yield return Make.Part(ClaimOne + m.Id, "main-button", "list", 802, y + 30, 210, 124, e => (e.Means, e.Text) = (m.Id.ToString(), words.Text(TextIds.Claim)));
                     y += 196;
                 }
             }

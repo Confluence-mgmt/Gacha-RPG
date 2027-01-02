@@ -28,6 +28,8 @@ namespace Game.Units
         /// <summary>The team that is shown, from 1.</summary>
         public int Number => _number;
 
+        public override string? Target => _number.ToString();
+
         private int Most => Desk.Config.Box?.Teams ?? 1;
 
         public override IEnumerable<Element> Parts()

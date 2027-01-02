@@ -38,7 +38,7 @@ namespace Game.FirstSession
                 for (var i = 0; i < pool.Length; i++)
                 {
                     var id = pool[i].Id;
-                    yield return Make.Part("May/" + id, "unit-card", "bottom", 540 + 188 * (i - pool.Length / 2f) + 9, 1436, 170, 170, e => (e.Art, e.Icon) = (Things.Face(id), Things.ElementOf(Desk.Config, id)));
+                    yield return Make.Part("May/" + id, "unit-card", "bottom", 540 + 188 * (i - pool.Length / 2f) + 9, 1436, 170, 170, e => (e.Means, e.Art, e.Icon) = (id, Things.Face(id), Things.ElementOf(Desk.Config, id)));
                 }
             }
             // The chances, before the first draw too: the best of them, all of them one tap away.
@@ -91,7 +91,7 @@ namespace Game.FirstSession
                 float middle = 540 + wide * (i % row - (Math.Min(row, heroes.Length - i / row * row) - 1) / 2f), y = top + high * (i / row);
                 yield return Make.Part("Card/" + (i + 1), "unit-card", "middle", middle - size / 2, y, size, size, e =>
                 {
-                    (e.Art, e.Icon, e.Tint) = (Things.Face(id), Things.ElementOf(Desk.Config, id), Reveal.TintOf(tier));
+                    (e.Means, e.Art, e.Icon, e.Tint) = (id, Things.Face(id), Things.ElementOf(Desk.Config, id), Reveal.TintOf(tier));
                     if (!had.Contains(id)) (e.Flag, e.FlagTint) = (Text(TextIds.FreeNew), "heal");
                 });
                 if (count > 1) yield return Make.Part("Times/" + (i + 1), "name-plate", "middle", middle + size / 2 - 96, y + size - 66, 92, 62, e => (e.Text, e.Role, e.Tint) = (Text(TextIds.FreeTimes, ("count", count)), "number", "title"));

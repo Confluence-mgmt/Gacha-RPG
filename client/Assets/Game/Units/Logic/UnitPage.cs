@@ -49,6 +49,8 @@ namespace Game.Units
         /// <summary>It stands lower than on the other pages: there are no tabs.</summary>
         public override bool HasBack => false;
 
+        public override string? Target => _all[_at].ToString();
+
         private UnitInfo? Unit => _growth?.Unit.Id == _all[_at] ? _growth.Unit : Desk.Player.Unit(_all[_at]);
 
         public override async Task LoadAsync()
@@ -81,7 +83,7 @@ namespace Game.Units
             var (left, top, wide, high) = HeroArt.Stand(unit.Unit, X, Y, Wide, High);
             yield return Make.Part("Picture/" + unit.Id, "art", "between", left, top, wide, high, e => // in the shape of the paintings, and right of the values
             {
-                (e.Art, e.Swipe) = (Things.Figure(unit.Unit), "Unit");
+                (e.Means, e.Art, e.Swipe) = (unit.Id.ToString(), Things.Figure(unit.Unit), "Unit");
                 // Between the arrows, and clear of everything else that a finger may mean.
                 e.HitNumbers = new float[] { 130, 660, 820, 420 };
             });

@@ -520,7 +520,7 @@ namespace Game.UiKit.Tests
             /// <summary>As uGUI has it: whatever is posed or put up after it is seen again.</summary>
             public bool HasVanished { get; private set; }
             public void Vanish() => HasVanished = true;
-            public void Hold(string part, IKitSurface before, string was) { }
+            public void Hold(string part, IKitSurface before) { }
             public void LetThrough()
             {
                 Hands.Clear();

@@ -101,7 +101,7 @@ namespace Game.UiKit
         public void Close(bool letsThrough = false) => _live.Close(letsThrough);
 
         /// <summary>The same page stands there anew, and every finger that is down goes along. LiveScreen says how.</summary>
-        public void HandTo(KitScreen next, System.Collections.Generic.IReadOnlyDictionary<string, string>? heirs = null) => _live.HandTo(next._live, heirs);
+        public void HandTo(KitScreen next) => _live.HandTo(next._live);
 
         internal void ShowWords(bool on) => _surface.ShowWords(on);
 

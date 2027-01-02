@@ -122,7 +122,8 @@ namespace Game.Home.Tests
 
         /// <summary>
         /// Real events of a finger on the real Home, for twelve seconds of its slides: down, one to eight pictures later up, and each of them is one tap. 4 of 35 were lost (T-278), because the page was opened
-        /// anew under the finger. Only Unity shows that the element of the new page really gets what the finger does.
+        /// anew under the finger. A slide does not do that any more; here the figure is tapped in between, whose band comes and goes, and that does. Only Unity shows that the element of the new page
+        /// really gets what the finger does.
         /// </summary>
         [UnityTest]
         public IEnumerator NoPressIsLostWhileHomeSlides()
@@ -134,6 +135,7 @@ namespace Game.Home.Tests
             int presses = 0, changed = 0;
             for (var end = Time.realtimeSinceStartup + 12; Time.realtimeSinceStartup < end; presses++)
             {
+                if (presses % 4 == 0) Finger.Tap("Figure");
                 var (menu, before) = (Frame().Menu, taps);
                 var place = menu.Query("Quests").Last().Q("Touch");
                 Send<PointerDownEvent>(menu, place.worldBound.center, EventType.MouseDown);

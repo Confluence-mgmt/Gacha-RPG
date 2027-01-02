@@ -15,9 +15,9 @@
 **Blocked by:** T-250
 
 **Done when:**
-1. A press that begins before, in or after any change of Home reaches its button, for every button and at each moment of both slides. `LostPressTests.APressLivesThroughAChange`, red on main of 2 January
+1. A press that begins before, in or after any change of Home reaches its button, for every button and at each moment of both slides. `LostPressTests.APressLivesThroughASlide` and `APressLivesThroughAChange`, red on main of 2 January. The cause is gone too: `AtRestHomeIsNeverOpenedAnew`
 2. The same for every page that changes by itself while a finger may be down: counters, countdowns, slides, answers of the server. The list is made by the test and not by hand. `LostPressTests.NoPageLosesAPress`
-3. One rule in the kit and no repair for each page: a page that is really opened anew keeps the finger that is down, or waits for it
+3. One rule in the kit and no repair for each page: a page that is really opened anew keeps the finger that is down, and only for the button that was pressed: the same identity, given by the page, and the same words, picture, target and price. Else the press does nothing. `OnlyWhatWasPressed`, `AnOfferOpensItselfOrNothing`, `AHouseThatLeftIsNotAnother`, `ReadyDoesNotBecomeStart`
 4. Nothing is tapped twice, and a press that left its button still does nothing. `LostPressTests.APressThatLeftDoesNothing`
 5. No more time and garbage for each picture than before
 

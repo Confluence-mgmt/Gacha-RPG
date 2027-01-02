@@ -20,6 +20,9 @@ namespace Game.Home
         /// <summary>So far to the side nobody sees a figure any more, also on a tablet.</summary>
         private const float Out = 1300;
 
+        /// <summary>The same for the offer below, which is narrower and stands left.</summary>
+        private const float Beside = -1200;
+
         /// <summary>
         /// Where the figures stand: the painted ones have one foot line and reach over at most so much of their frame (Art/Heroes). So none of them has the banner over
         /// the head or the glowing button over a boot, on any glass. Behind them lies the ground, in the same frame.
@@ -144,7 +147,8 @@ namespace Game.Home
             {
                 // Like cards on each other: the upper one slides out over the edge of the glass, and the next one lies below it already.
                 var upper = (int)Math.Floor(_offers.At);
-                if (_offers.Moves) yield return Offer(Under, banners[Turning.Of(upper + 1, banners.Length)], 0);
+                // It is always there, and waits beside the glass: so nothing is opened anew when a slide begins or ends, and no finger loses its button (T-278).
+                if (banners.Length > 1) yield return Offer(Under, banners[Turning.Of(upper + 1, banners.Length)], _offers.Moves ? 0 : Beside);
                 yield return Offer(Banner, banners[Turning.Of(upper, banners.Length)], -(_offers.At - upper) * (560 + (Desk.GlassWidth - 1080) / 2));
                 yield return Make.Part("Banner/Dots", "star-row", "top", 150, 550, 240, 30, e => (e.Form, e.Count, e.Max) = ("orbs", Turning.Of(_offers.To, banners.Length) + 1, banners.Length));
             }
@@ -172,7 +176,8 @@ namespace Game.Home
             }
             else if (id == Figure) ShowBand();
             else if (id != Banner && id != Under) Desk.Go(id);
-            else if (Banners is { Length: > 0 } banners && banners[Turning.Of(_offers.To, banners.Length)] is { } offer) Desk.Go(offer.Place, offer.With);
+            // What he sees there, also while it slides out.
+            else if (Banners is { Length: > 0 } banners && banners[Turning.Of((int)Math.Floor(_offers.At) + (id == Under ? 1 : 0), banners.Length)] is { } offer) Desk.Go(offer.Place, offer.With);
         }
 
         public override void Swiped(string name, int way)
@@ -259,6 +264,7 @@ namespace Game.Home
             if (spot.Id == Next) e.Role = "section"; // what to do is larger than where it leads
             if (spot.Part == "banner-card") (e.Art, e.Role) = (place.Picture?.Invoke(Desk) ?? place.Art, "small"); // "The War Banners" has to fit
             e.Text2 = place.Line?.Invoke(Desk) ?? (spot.Id == RaidPlace ? RaidState() : null);
+            e.Runs = spot.Id == RaidPlace && RaidRuns;
             Desk.Sign(e, place);
         });
 
@@ -277,12 +283,15 @@ namespace Game.Home
         {
             if (!Desk.Player.Loaded) return null;
             if (Desk.Player.Progress.Unlocks.FirstOrDefault(u => u.What == Unlock.WeeklyRaid) is { Open: false } shut) return shut.Rank > 0 ? Desk.Words.Text(TextIds.RaidRank, ("rank", shut.Rank)) : null;
-            return _raid is { Refused: null } raid && raid.EndsAtMs > Desk.Now.ToUnixTimeMilliseconds() ? Desk.Words.Text(TextIds.RaidEnds, ("time", Desk.Left(raid.EndsAtMs))) : null;
+            return RaidRuns ? Desk.Words.Text(TextIds.RaidEnds, ("time", Desk.Left(_raid!.EndsAtMs))) : null;
         }
+
+        private bool RaidRuns => _raid is { Refused: null } raid && raid.EndsAtMs > Desk.Now.ToUnixTimeMilliseconds();
 
         private Element Offer(string id, MenuBanner b, float aside) => Make.Part(id, "banner-card", "top", 4 + aside, 384, 530, 160, e =>
         {
             (e.Form, e.Role, e.Text, e.Art, e.Swipe, e.Held) = ("place", b.Text.Length > LongTitle ? "label" : "button", b.Text, b.Art, Banner, id == Under);
+            (e.Means, e.Runs) = (b.Place + " " + b.With, b.UntilMs != null);
             if (b.UntilMs is { } until) e.Text2 = Desk.Left(until);
         });
 

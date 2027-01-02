@@ -17,6 +17,7 @@ namespace Game.Equip
             return new Element
             {
                 Part = "item-card",
+                Means = item.Id.ToString(),
                 Art = Things.OwnPicture(item.Item),
                 Icon = UnitPage.ItemIcon(type),
                 Tint = Word(type),

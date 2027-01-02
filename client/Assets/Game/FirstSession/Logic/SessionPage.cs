@@ -106,6 +106,7 @@ namespace Game.FirstSession
 
         public override void Covered() => _said = null;
 
+        public override string? Target => View().Target;
         public override void Tapped(string id) => View().Tapped(id);
         public override void Swiped(string name, int way) => View().Swiped(way);
 
@@ -182,6 +183,9 @@ namespace Game.FirstSession
         public virtual Task LoadAsync() => Task.CompletedTask;
         public virtual void Tapped(string id) { }
         public virtual void Swiped(int way) { }
+
+        /// <summary>As MenuPage has it: "Battle" and "Keep them" stand at one place.</summary>
+        public virtual string Target => GetType().Name;
         public virtual void Tick(float milliseconds) { }
 
         /// <summary>The one place to tap is there.</summary>

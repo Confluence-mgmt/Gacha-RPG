@@ -198,6 +198,7 @@ namespace Game.Quests
             (e.Form, e.Text, e.Tag, e.Art) = ("place", ExploringPage.NameOf(Desk, _event), Desk.Words.Text(TextIds.KindEvent), BannerArt.OfEvent(_event.Id));
             var element = string.IsNullOrEmpty(_event.Unit) ? null : Things.ElementOf(Desk.Config, _event.Unit!);
             (e.Role, e.Icon) = (BannerArt.NameIn(element), BannerArt.Hero(_event.Unit));
+            e.Runs = Earning || IsShopOpen;
             e.Text2 = !Earning && !IsShopOpen ? Desk.Words.Text(TextIds.Closed) : Desk.Words.Text(TextIds.Left, ("time", Desk.Left(Earning ? _event.EndsAtMs : _event.ShopClosesAtMs)));
         }) }, 752);
 

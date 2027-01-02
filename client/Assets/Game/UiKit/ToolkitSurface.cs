@@ -178,9 +178,9 @@ namespace Game.UiKit
         }
 
         /// <summary>Held, also in a list: the finger came down on another element, and no event of it would find this one by itself once it has moved.</summary>
-        public void Hold(string part, IKitSurface before, string was)
+        public void Hold(string part, IKitSurface before)
         {
-            if (!(before is ToolkitSurface other) || !other._nodes.TryGetValue(was, out var from) || from.Pointer is not { } pointer) return;
+            if (!(before is ToolkitSurface other) || !other._nodes.TryGetValue(part, out var from) || from.Pointer is not { } pointer) return;
             var node = _nodes[part];
             node.Pointer = pointer;
             node.Hand!.CapturePointer(pointer);

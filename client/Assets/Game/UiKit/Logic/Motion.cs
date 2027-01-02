@@ -253,9 +253,9 @@ namespace Game.UiKit
         }
 
         /// <summary>This part was pressed on another stage, whose clock says otherwise: it is pressed here since then.</summary>
-        public void Hold(string id, Stage before, string was)
+        public void Hold(string id, Stage before)
         {
-            var (a, b) = (_actors[id], before._actors[was]);
+            var (a, b) = (_actors[id], before._actors[id]);
             (a.Down, a.PressedAt, a.RingsAt) = (b.Down, _now - (before._now - b.PressedAt), _now - (before._now - b.RingsAt));
             b.Down = false;
         }

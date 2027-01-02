@@ -152,7 +152,7 @@ namespace Game.Units
                 {
                     var (chosen, word) = (on == i, choices[i]);
                     var (x, sign) = (203 + 146.6f * i, Sign(row, i));
-                    yield return Make.Part(key + i, "tab", "top", x, y, 132, 78, e => (e.Text, e.Role, e.State) = (sign == null ? word : null, "small", chosen ? State.Selected : State.Normal));
+                    yield return Make.Part(key + i, "tab", "top", x, y, 132, 78, e => (e.Means, e.Text, e.Role, e.State) = (word, sign == null ? word : null, "small", chosen ? State.Selected : State.Normal));
                     if (sign == null) continue;
                     yield return Make.Part(key + i + "/Sign", "element-badge", "top", x + 3, y + 18, 42, 42, e => e.Icon = sign);
                     yield return Make.Text(key + i + "/Word", "top", x + 46, y + 14, 84, 50, word, "small");

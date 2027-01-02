@@ -111,10 +111,11 @@ namespace Game.Units
                 if (!desk.Player.Loaded) e.State = State.Loading;
                 if (unit == null)
                 {
-                    (e.Icon, e.Text) = ("plus", desk.Words.Text(TextIds.Free));
+                    (e.Means, e.Icon, e.Text) = ("free", "plus", desk.Words.Text(TextIds.Free));
                     return;
                 }
                 (e.Art, e.Icon, e.Value) = (Figure(unit.Unit) + Drawings[life.Drawing(at)], Things.ElementOf(desk.Config, unit.Unit) is var element && element != "neutral" ? element : null, Aside(team, at));
+                (e.Means, e.Lives) = (unit.Id.ToString(), true);
                 (e.Text, e.Text2) = (desk.Words.Text(TextIds.Level, ("level", unit.Level)), desk.Words.Text(TextIds.LuckOf, ("luck", unit.Luck)));
                 if (at == 0) (e.Flag, e.FlagTint) = (desk.Words.Text(TextIds.Leader), "support");
             });

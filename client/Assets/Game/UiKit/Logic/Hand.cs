@@ -35,14 +35,16 @@ namespace Game.UiKit
         public bool IsDown => _down;
 
         /// <summary>
-        /// The finger that is down on the same part of a screen that goes: it is down here now, as if it had come here, and nobody hears of it. What moved away under a finger that stands still was meant all
-        /// the same (T-278).
+        /// The finger that is down on the same part of a screen that goes: it is down here now, as if it had come here, and nobody hears of it (T-278).
         /// </summary>
         public void Take(Hand from)
         {
             (_startX, _startY, _x, _down, _sideways, _slipped, _isTaken) = (from._startX, from._startY, from._x, from._down, from._sideways, from._slipped, true);
             from._down = false;
         }
+
+        /// <summary>The part goes away under the finger, which did nothing. It was meant all the same, as long as the finger stands still.</summary>
+        public void Moved() => _isTaken |= _down;
 
         /// <summary>This finger slides or swipes, and does not tap any more.</summary>
         public bool Sideways => _down && _sideways;
