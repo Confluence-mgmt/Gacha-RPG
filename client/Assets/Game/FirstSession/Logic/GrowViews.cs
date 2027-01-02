@@ -278,7 +278,7 @@ namespace Game.FirstSession
         /// <summary>What it does for him, for somebody who has never seen an item. One that has no such line yet says what its ability does.</summary>
         private string Plain(ItemLook item)
         {
-            var id = TextIds.ItemDoes + (Things.OwnPicture(item.Item.Item) ?? "").Replace("item_", "");
+            var id = TextIds.ItemDoes + Things.Plainly(item.Item.Item);
             return Desk.Words.HasText(id) ? Text(id, ("hero", First.Split(' ')[0])) : ItemCards.Ability(Desk, item);
         }
 
