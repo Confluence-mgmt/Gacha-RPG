@@ -132,6 +132,7 @@ namespace Game.Home.Tests
             _places = MenuPlaces.Only(ScreenshotTests.Everything().Where(p => p.Id != "Quests").Append(new MenuPlace("Quests", _ => taps++)).ToArray());
             MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "One"), new MenuBanner("Items", "Two") });
             yield return OpenHome();
+            for (var end = Time.realtimeSinceStartup + .5f; Time.realtimeSinceStartup < end;) yield return null; // what has only just come takes no tap (Haste)
             int presses = 0, changed = 0;
             for (var end = Time.realtimeSinceStartup + 12; Time.realtimeSinceStartup < end; presses++)
             {

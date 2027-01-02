@@ -114,6 +114,9 @@ namespace Game.UiKit
 
         internal void Release(string id) => _live.LetGo(id, true);
 
+        /// <summary>LiveScreen says what it is.</summary>
+        public System.Func<string, bool, bool>? MayPress { set => _live.MayPress = value; }
+
         public bool Ready => _live.Built;
 
         /// <summary>layout.json of what stands on the screen now. Only the sums of its two pictures are missing: CaptureFile.Sums.</summary>

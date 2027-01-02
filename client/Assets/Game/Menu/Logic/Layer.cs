@@ -22,6 +22,10 @@ namespace Game.Menu
         private readonly Dictionary<string, Element> _parts = new Dictionary<string, Element>(StringComparer.Ordinal);
 
         /// <summary>When each part began to come: the age of its way in goes on when a new screen takes over.</summary>
+        private readonly Haste _haste;
+
+        /// <summary>When each button came to stand there, and when it began to say what it says now: another screen of the same page changes neither.</summary>
+        private readonly Dictionary<string, (float Came, float Changed)> _since = new Dictionary<string, (float, float)>(StringComparer.Ordinal);
         private readonly Dictionary<string, float> _born = new Dictionary<string, float>(StringComparer.Ordinal);
 
         /// <summary>What the screen that is left behind shows for the new one, and what leaves there.</summary>
@@ -36,8 +40,9 @@ namespace Game.Menu
         private float _time, _behindUntil;
         private bool _toTop;
 
-        public Layer(IMenuGlass glass, int number)
+        public Layer(IMenuGlass glass, int number, Haste haste)
         {
+            _haste = haste;
             _glass = glass;
             _number = number;
         }
@@ -108,11 +113,16 @@ namespace Game.Menu
                 }
             }
             if (_from != null && layout.Name != _name) Quiet(_from); // what was pressed on another page is no tap here
+            foreach (var e in layout.Elements)
+                if (layout.Name != _name || !_parts.TryGetValue(e.Id, out var was) || !_since.TryGetValue(e.Id, out var since)) _since[e.Id] = (_haste.Now, float.NegativeInfinity);
+                else if (!Haste.IsTheSame(e, was)) _since[e.Id] = (since.Came, _haste.Now);
+                else if (Moved(e, was)) _since[e.Id] = (_haste.Now, since.Changed); // the row above it is gone, and this one lies under the finger now
             _name = layout.Name;
             _born.Clear();
             foreach (var e in layout.Elements) _born.Add(e.Id, _time);
             _screen = _glass.Open(layout, way, _number);
             _screen.ListAt = listAt;
+            _screen.MayPress = MayPress;
             _screen.Tapped += Tap;
             _screen.Slid += Slide;
             _screen.Swiped += Swipe;
@@ -307,6 +317,7 @@ namespace Game.Menu
             _old = _screen = _behind = _from = null;
             Leaving = _toTop = false;
             _parts.Clear();
+            _since.Clear();
             _born.Clear();
             _below.Clear();
             _leaves.Clear();
@@ -317,6 +328,8 @@ namespace Game.Menu
             e = e.Copy();
             (e.Held, e.Enters) = (_parts[e.Id].Held, _parts[e.Id].Enters);
             if (_below.Contains(e.Id)) Below(e);
+            // The rows of a long list become others while it goes on under the finger.
+            if ((e.At != Placing.List || !Element.IsAPlace(e.Id)) && !Haste.IsTheSame(e, _parts[e.Id])) _since[e.Id] = (_since[e.Id].Came, _haste.Now);
             _parts[e.Id] = e;
             var given = e;
             _screen?.Change(e.Id, now => Fill(now, given, given.Held, given.Enters));
@@ -337,6 +350,8 @@ namespace Game.Menu
 
         /// <summary>A banner that slides, as large as before: the finger that is on it stays on it, and nothing is opened anew.</summary>
         private static bool Walks(Element e, Element before) => e.Part == "banner-card" && before.Numbers.Length == e.Numbers.Length && e.Numbers[2].Equals(before.Numbers[2]) && e.Numbers[3].Equals(before.Numbers[3]);
+
+        private static bool Moved(Element e, Element before) => Math.Abs(e.Rect.Y - before.Rect.Y) > before.Rect.Height / 2 || Math.Abs(e.Rect.X - before.Rect.X) > before.Rect.Width / 2;
 
         private static float End(IEnumerable<Element> parts) => parts.Where(e => e.At == Placing.List).Select(e => e.Rect.Bottom).DefaultIfEmpty(0).Max();
 
@@ -359,6 +374,14 @@ namespace Game.Menu
         private void TapBefore(string id)
         {
             if (_fromParts.TryGetValue(id, out var was) && _parts.TryGetValue(id, out var part) && was.SaysTheSame(part)) Tap(id);
+        }
+
+        /// <summary>Back is pressed again and again on purpose, and it says the same on each page.</summary>
+        private bool MayPress(string id, bool isFinger)
+        {
+            var may = id == MenuFrame.Back || !_since.TryGetValue(id, out var since) || !_haste.IsTooSoon(since.Came, since.Changed);
+            if (isFinger) _haste.Tapped(may);
+            return may;
         }
 
         private void Tap(string id)

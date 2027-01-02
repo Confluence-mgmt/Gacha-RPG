@@ -21,9 +21,11 @@ namespace Game.Menu
         {
             get
             {
+                if (_pages.Count < 2) return MenuFrame.Home;
+                // A page that a page opens over Home belongs to the place of Home, and is not Home (T-281).
                 for (var i = _pages.Count - 1; i > 0; i--)
-                    if (Array.IndexOf(MenuFrame.Tabs, _pages[i].Place) >= 0 || Array.IndexOf(MenuFrame.QuestPlaces, _pages[i].Place) >= 0) return _pages[i].Place;
-                return _pages.Count > 1 ? "" : MenuFrame.Home;
+                    if (_pages[i].Place != MenuFrame.Home && (Array.IndexOf(MenuFrame.Tabs, _pages[i].Place) >= 0 || Array.IndexOf(MenuFrame.QuestPlaces, _pages[i].Place) >= 0)) return _pages[i].Place;
+                return "";
             }
         }
 

@@ -283,3 +283,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-276 | The summon page shows him at once, and small finds of the fourth build | serial | none | in flight |
 | T-277 | A trial of paid sounds | serial | none | merged |
 | T-278 | No tap on Home is lost | serial | T-250 | merged |
+| T-281 | Small finds of the first play | serial | T-278 | in flight |

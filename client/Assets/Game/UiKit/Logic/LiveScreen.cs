@@ -46,6 +46,9 @@ namespace Game.UiKit
             _jewel = Jewel.Of(layout.Elements);
         }
 
+        /// <summary>It is on its way out, and takes no finger.</summary>
+        public bool IsClosing => _closedAt != null;
+
         public event Action<string>? Tapped;
         public event Action<string, float>? Slid;
         public event Action<string, int>? Swiped;
@@ -176,8 +179,12 @@ namespace Game.UiKit
 
         private Piece? Touched(string id) => _drawn[id].FirstOrDefault(p => p.Hit != null);
 
+        /// <summary>Whoever shows this screen may know better: false, and the finger that comes down here has pressed nothing. The second word is false when nobody presses and a test only asks. Null: every one counts.</summary>
+        public Func<string, bool, bool>? MayPress { get; set; }
+
         public bool Press(string id)
         {
+            if (MayPress?.Invoke(id, true) == false) return false;
             _pressed[id] = _elements[id];
             return _stage.Press(id, _now);
         }
@@ -237,7 +244,7 @@ namespace Game.UiKit
             foreach (var id in Composer.Order(_layout.Elements).Select(e => e.Id))
             {
                 var e = _elements[id];
-                if (!Parts.Answers(e)) continue;
+                if (!Parts.Answers(e) || MayPress?.Invoke(id, false) == false) continue;
                 var at = Touched(id)?.Hit ?? _placing.Rect(e);
                 if (e.At == Placing.List)
                 {

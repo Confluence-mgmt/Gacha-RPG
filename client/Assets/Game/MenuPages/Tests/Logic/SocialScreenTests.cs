@@ -326,7 +326,7 @@ namespace Game.MenuPages.Tests
             for (var i = 0; i < 40; i++)
             {
                 menu.Pass(PaperMenu.Picture);
-                if (menu.Has("Sure")) menu.Tap("Sure");
+                if (menu.Has("Sure")) menu.Hurry("Sure");
             }
             Assert.IsNotNull(social.Mine);
             CollectionAssert.DoesNotContain(menu.Server.Calls, "LeaveGuild");

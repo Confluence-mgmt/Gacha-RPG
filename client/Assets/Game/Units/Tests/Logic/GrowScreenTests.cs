@@ -148,7 +148,7 @@ namespace Game.Units.Tests
 
                 var next = menu.Part("Next").Text;
                 menu.Tap("Main");
-                menu.Tap("Main");
+                menu.Hurry("Main");
                 Assert.AreEqual(1, Count(menu, "LevelUp"), "a second tap is no second step");
                 Assert.AreEqual(64, Unit(menu, 104).Level);
                 Assert.AreEqual(32, menu.Player.Wallet["xp_big"]);

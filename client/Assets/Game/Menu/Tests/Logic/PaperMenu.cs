@@ -154,6 +154,7 @@ namespace Game.Menu.Tests
                 foreach (var s in _screens.ToArray()) s.Update(step);
                 _screens.RemoveAll(s => s.Gone);
                 Desk.Tick(step);
+                if (Twice != null) Watch();
                 if (!BuildsLater) continue;
                 _screens.RemoveAll(s => s.Gone);
                 foreach (var s in _screens) s.Build();
@@ -165,10 +166,43 @@ namespace Game.Menu.Tests
         /// <summary>A finger goes down and up. False when nothing there takes it: it is dull, still loading, or something lies over it.</summary>
         public bool Tap(string id)
         {
+            // Whoever taps here has looked first. Hurry is the one who has not.
+            for (var waited = 0f; waited < 1000 && Over(id)?.Live.MayPress?.Invoke(id, false) == false; waited += Picture) Pass(Picture);
+            return Hurry(id);
+        }
+
+        /// <summary>A finger that comes down now, whatever has just come to lie there (Haste). False: it has pressed nothing.</summary>
+        public bool Hurry(string id)
+        {
             var screen = Over(id);
             if (screen == null || !screen.Live.Press(id)) return false;
+            if (Twice != null && screen.Paint.Places.TryGetValue(id, out var at)) _watched = (at, screen.Layout.Name, screen.Live.Part(id), Time);
             screen.Live.LetGo(id, true);
             return true;
+        }
+
+        /// <summary>After each tap, for as long as a second one of a quick finger can follow: what it would press there that the first did not mean, and no rule keeps it from.</summary>
+        public static Action<string>? Twice { get; set; }
+        private (Box At, string Page, Element Was, float Time)? _watched;
+
+        private void Watch()
+        {
+            if (!(_watched is { } w)) return;
+            if (Time - w.Time > 300)
+            {
+                _watched = null;
+                return;
+            }
+            foreach (var s in _screens.Where(s => !s.Gone && !s.Live.IsClosing).OrderByDescending(s => s.Layer).ThenByDescending(s => _screens.IndexOf(s)))
+                foreach (var id in s.Layout.Elements.Select(e => e.Id).Reverse())
+                {
+                    if (!s.Paint.Places.TryGetValue(id, out var box) || box.X > w.At.MiddleX || box.Right < w.At.MiddleX || box.Y > w.At.MiddleY || box.Bottom < w.At.MiddleY) continue;
+                    var e = s.Live.Part(id);
+                    if (!Parts.Answers(e) || e.Id == "Shade") return;
+                    var same = s.Layout.Name == w.Page && id == w.Was.Id && e.Means == w.Was.Means && (e.Text == w.Was.Text || e.Means != null);
+                    if (!same && id != MenuFrame.Back && s.Live.MayPress?.Invoke(id, false) != false) Twice!($"{w.Page}/{w.Was.Id}'{w.Was.Text}' => {s.Layout.Name}/{id}'{e.Text}' after {Time - w.Time:0}");
+                    return;
+                }
         }
 
         /// <summary>As in Unity: a screen that is opened is built at the end of the same picture, and not at once. So two can be opened before one is there.</summary>
@@ -411,6 +445,7 @@ namespace Game.Menu.Tests
                 else Live.Now += milliseconds;
             }
 
+            public Func<string, bool, bool>? MayPress { set => Live.MayPress = value; }
             public void Change(string id, Action<Element> change) => Live.Change(id, change);
             public void Roll(string id, long from, long to) => Live.Roll(id, from, to);
             public void HandTo(IMenuScreen next)

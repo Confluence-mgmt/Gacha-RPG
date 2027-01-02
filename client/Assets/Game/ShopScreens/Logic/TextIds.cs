@@ -19,6 +19,8 @@ namespace Game.ShopScreens
         public const string AndMore = "shop.and_more";
         public const string Buy = "shop.buy";
         public const string Pay = "shop.pay";
+        public const string Costs = "shop.costs";
+        public const string Have = "shop.have";
         public const string Held = "shop.held";
         public const string Most = "shop.most";
         public const string Becomes = "shop.becomes";

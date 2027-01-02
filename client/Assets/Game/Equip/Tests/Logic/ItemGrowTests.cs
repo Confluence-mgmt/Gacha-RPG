@@ -156,7 +156,7 @@ namespace Game.Equip.Tests
             Assert.AreEqual("8", menu.Part("Line/0/Then").Text);
             Assert.AreEqual(0, Count(menu, "Enhance"));
             menu.Tap("Main");
-            menu.Tap("Main");
+            menu.Hurry("Main");
             menu.Pass(1000);
             Assert.AreEqual((8, 6L), (Item(menu, 301).Level, menu.Player.Wallet["enhance_small"]));
             Assert.AreEqual(1, Count(menu, "Enhance"));

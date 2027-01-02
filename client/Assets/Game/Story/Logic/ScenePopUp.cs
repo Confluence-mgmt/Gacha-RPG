@@ -75,6 +75,7 @@ namespace Game.Story
             yield return Make.Part(Next, "art", "fill", 0, 0, 1080, 2340, e =>
             {
                 (e.Art, e.Form) = ("place", "cover");
+                e.Means = line.Text; // the second tap of a quick finger does not run past the next line
                 e.HitNumbers = new[] { 0f, 350, 1080, 1990 };
             });
             var (right, left) = (Figure(words, config, OnTheRight, scene.Right, RightMiddle, line), Figure(words, config, OnTheLeft, scene.Left, LeftMiddle, line, scene.LeftBehind, scene.LeftMayLeave));
