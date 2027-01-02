@@ -30,3 +30,5 @@
 - `gaps.json` wanted our boss track as the reference for Lyria 4. That recording is somebody's (CC0), so it is not sent, and Lyria 4 takes none on fal.ai. The words name its tempo and key instead: 175 beats a minute, 90 bars, C minor, measured. So a layer that truly fits is not to be expected, and the trial shows how far off it is.
 - Words against bells stand where a model has a field for them (Mirelo) or reads sentences (Lyria). Stable Audio gets none: to name a thing can bring it.
 - "First the person says yes" in `gaps.json` was older than R115.
+- **Before a sound of Mirelo goes into the game**: a clear sentence from Mirelo or fal.ai that what is bought through fal.ai may be sold. Mirelo's terms give commercial use to those with a paid plan at Mirelo itself; fal.ai marks the model "Commercial use, Partner". That is enough for the trial, not for the game. Its hidden mark stays in.
+- To listen for: "shimmer" and "glowing dust" in the words may bring a bell. Bought is from one work folder only.
