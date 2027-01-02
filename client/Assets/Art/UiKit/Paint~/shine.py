@@ -99,13 +99,18 @@ def relief(W,H,wide,high):
     h_,w_=sky.shape;k=min(w_/wide,h_*.5/high);p=sky[int(h_*.98-high*k):int(h_*.98),int((w_-wide*k)/2):int((w_+wide*k)/2)];p=cv2.resize(p,(W,H),interpolation=cv2.INTER_AREA);p=p-cv2.GaussianBlur(p,(0,0),W/24);return np.clip(p/(2.2*p.std()+1e-3),-1,1)
 STEEL_='#24406C' # one family for bodies, frames, heads, feet and grounds: dark blue steel. The color of a page stands only in the bands and in the title
 LINE=[(0,'#060A12'),(.32,'#16233A'),(.55,'#3E5C86'),(.78,'#9DB6D6'),(1,'#EAF3FF')] # the one edge of everything that is no button: a thin light line above, dark below
+BEVEL=[(0,'#4A2A12'),(.3,'#8E5C2E'),(.5,'#B98E5E'),(.66,'#D9D3CC'),(.82,'#F4F8FF'),(1,'#FFFFFF')] # the edge of a card and a row: nearly white above, bronze below
 SILVER=[(0,'#1A2230'),(.3,'#5C6A80'),(.55,'#A9B7CA'),(.8,'#E4EDF8'),(1,'#FFFFFF')];COPPER=[(0,'#2A1208'),(.3,'#7A3C1C'),(.55,'#C47A48'),(.8,'#F2B98C'),(1,'#FFE9D6')]
+def facets(W,H,wide,high,a=62,b=42):
+    """Cut like a stone: a lattice of diamonds, each with four sides, and each side with its own light. -1 to 1."""
+    x=np.linspace(0,wide,W)[None]/a;y=np.linspace(0,high,H)[:,None]/b;u,v=x+y,x-y;i,j=np.floor(u),np.floor(v);p,q=u-i-.5,v-j-.5;side=np.where(np.abs(p)>np.abs(q),np.where(p>0,-.55,.75),np.where(q>0,.15,-.35))
+    n=np.sin(i*12.9898+j*78.233)*43758.5453;k=side+.5*((n-np.floor(n))-.5);return cv2.GaussianBlur(k.astype('f4'),(0,0),.9)
 def banded(w,h,c,cut,wide,high,band=(.101,.058),body=(.0125,.0070),far=.06,soft=False):
     """A nearly black body, and over its upper part a band in the strong color: strongest at the left and above, and it runs out into the dark to the right. cut: where it ends, in shares of the height. 0: body alone, 1: all of it."""
     W,H=w*S,h*S;y=np.linspace(0,1,H)[:,None];x=np.linspace(0,1,W)[None];g=np.zeros((H,W,4),'f4');g[...,3]=255;f=np.clip((y-cut)/(1-cut+1e-6),0,1) if cut<1 else y
     low=hexc(vivid(STEEL_,body[0]))*(1-f[...,None])+hexc(vivid(STEEL_,body[1]))*f[...,None];g[...,:3]=low
     if cut>0:
-        t=np.clip(y/cut,0,1)[...,None];a=hexc(vivid(hot(c),band[0]))*(1-t)+hexc(vivid(c,band[1]))*t;glow=(np.maximum(np.clip(1-y/.125,0,1),np.clip(1-x*w/30,0,1)*np.clip(1-y/max(cut,.01),0,1)**.5)*(1 if band[0]>.08 else 0))[...,None]**.9;a=a*(1-glow)+hexc(vivid(hot(c),.34))*glow;k=np.clip((.98-x)/.68,0,1);k=(far+(1-far)*k**1.15)*(np.clip((cut-y)/(cut*.42),0,1)**.8 if soft else y<cut);a=a*(1+.13*relief(W,H,wide,high)[...,None])
+        t=np.clip(y/cut,0,1)[...,None];a=hexc(vivid(hot(c),band[0]))*(1-t)+hexc(vivid(c,band[1]))*t;glow=(np.maximum(np.clip(1-y/.125,0,1),np.clip(1-x*w/30,0,1)*np.clip(1-y/max(cut,.01),0,1)**.5)*(1 if band[0]>.08 else 0))[...,None]**.9;a=a*(1-glow)+hexc(vivid(hot(c),.34))*glow;k=np.clip((1.06-x)/.34,0,1) if soft else np.clip((.98-x)/.68,0,1);k=(far+(1-far)*k**1.15)*(np.clip((cut-y)/(cut*.42),0,1)**.8 if soft else y<cut);a=a*(1+(.13*relief(W,H,wide,high) if soft else .24*facets(W,H,wide,high))[...,None])
         g[...,:3]=low*(1-k[...,None])+a*k[...,None]
         if cut<1 and not soft: # soft: a name without a line of its own stands across its end, so nothing may be drawn there
             d=(y-cut)*h;l=(np.exp(-(d/1.0)**2)*(.10+.75*np.clip((.97-x)/.9,0,1)))[...,None];g[...,:3]=g[...,:3]*(1-l)+hexc(vivid(hot(c),.118))*l;q=np.clip(1-(d-1.2)/9,0,1)*(d>1.2)*.45;g[...,:3]*=1-q[...,None]
@@ -114,15 +119,15 @@ STATE=dict(heal='#12A060',title='#2F62D8',button='#1F6CF8',danger='#E0202C',supp
 ELEMENT=dict(fire='#C81824',water='#1650E0',earth='#1C9A4A',light='#C08A20',dark='#7A34E0')
 OWN={'element_'+k:v for k,v in ELEMENT.items()};ALL={**HUE,**STATE,**OWN,'off':'#5C6676'}
 EDGE_OF=dict(gold=GOLD,chosen=GOLD,support=GOLD,silver=SILVER,bronze=COPPER) # the metal of a place, and of what is reached
-RIMW=2.4
+RIMW=3.4
 DULL_=dict(band=(.060,.030))
 for n,c in ALL.items():
-    k=DULL_ if n=='off' else {};e=EDGE_OF.get(n,LINE);w_=3.2 if n in EDGE_OF else RIMW
+    k=DULL_ if n=='off' else {};e=EDGE_OF.get(n,BEVEL);w_=3.8 if n in EDGE_OF else RIMW
     save('row-'+n,plate(512,160,banded(512,160,c,.62,1040,160,soft=True,**k),e,w_,c=12),24)
     save('single-'+n,plate(512,120,banded(512,120,c,1,1040,120,**{'band':(.105,.040),**k}),e,w_,c=12),24)
     save('head-'+n,plate(512,84,banded(512,84,c,1,1028,84,**k),[(s_,STEEL_) for s_,_ in LINE],.01,c=8,out=.01),(24,12))
     save('field-'+n,plate(128,160,banded(128,160,c,0,128,160),e,w_,c=12),24)
-    save('panel-'+n,plate(128,128,banded(128,128,c,0,128,128,body=(.0150,.0080)),LINE,RIMW,c=12),24)
+    save('panel-'+n,plate(128,128,banded(128,128,c,0,128,128,body=(.0150,.0080)),BEVEL,RIMW,c=12),24)
 for n,m in (('row','row-panel'),('single','single-panel'),('head','head-panel'),('field','field-panel'),('panel','panel-panel'),('panel-bar','panel-panel'),('row-bar','field-panel')):
     save(n,Image.open(f'{OUT}/Pictures/{m}.png'),(24,12) if n=='head' else 24)
 save('inset',plate(96,96,banded(96,96,STEEL_,0,96,96,body=(.0035,.0055)),[(0,'#5A7396'),(.5,'#22344F'),(1,'#060A12')],1.6,c=8,out=.6,well=.5),20) # a third depth, for the longer text
@@ -172,6 +177,18 @@ def shield(w,h):
 keep=metal.S;metal.S=S=2
 
 for n,c in (('shield','#12929A'),('shield-button','#2F6BF0')): save(n,plate(212,212,enamel(212,212,c,.20,.12,.035,band=.28,edge=.8,line=.4),BRIGHT,13,poly=shield,out=3),0)
+for n,c in (('shield','#12929A'),('shield-button','#2F6BF0')): # a second edge inside of the rim, in its color, and a hard light across
+    o=Image.open(f'{OUT}/Pictures/{n}.png').convert('RGBA');W,H=212*S,212*S;p=Image.new('RGBA',(W,H));m=mask(W,H,[((106+(x-106)*.80)*S,(16+y*.80)*S) for x,y in shield(212,212)],ss=2)
+    g=mask(W,H,[(x*S,y*S) for x,y in ((20,112),(20,10),(150,10),(64,150))],ss=2);g=Image.fromarray((np.asarray(m).astype('f4')*np.asarray(g)/255*.20).astype('u1'));lay(p,solid(W,H,'#FFFFFF'),g)
+    bevel(p,m,0,6*S,rim(hot(c),1.0));o.alpha_composite(p.resize((212,212),Image.LANCZOS));save(n,o,0)
+star=lambda w,h:[(w/2+w/2*k*math.cos(t),h/2+h/2*k*math.sin(t)) for i in range(32) for k,t in ((1 if i%4==0 else .90 if i%2==0 else .80,math.radians(i*11.25-90)),)]
+ring=lambda w,h:[(w/2+w/2*math.cos(a*math.pi/60),h/2+h/2*math.sin(a*math.pi/60)) for a in range(120)]
+def coin(n,c,r):
+    """The medal of a place: a star of metal, a thick ring on it, and a dark middle for the number."""
+    w=240;o=plate(w,w,enamel(w,w,c,.50,.26,.10,edge=.6,line=0),r,20,poly=star,out=3)
+    for k,wd,b in ((178,15,enamel(178,178,c,.16,.09,.04,edge=.5,line=0)),(138,5,enamel(138,138,c,.050,.022,.010,edge=.6,line=0))): o.alpha_composite(plate(k,k,b,r,wd,poly=ring,out=2.5),((w-k)//2,(w-k)//2))
+    save(n,o,0)
+coin('medal-silver','#8FA6C4',SILVER);coin('medal-bronze','#C0683A',COPPER);coin('medal-title','#3E5C96',BRIGHT)
 metal.S=S=keep
 # ---- round buttons
 circle=lambda w,h:[(w/2+w/2*math.cos(a*math.pi/90),h/2+h/2*math.sin(a*math.pi/90)) for a in range(180)]
@@ -205,6 +222,13 @@ if not os.environ.get('LOOK_ONLY'):
     for f,c,k,u in ((U_+'grow_panel.png',STEEL_,.9,4),(U_+'console.png',STEEL_,.9,4),(U_+'columns_ground.png',STEEL_,.9,4),(U_+'platform_plate.png','#3A4CB0',1.0,10),(A_+'Art/Banners/Resources/Looks/Plain/Pictures/home_console.png',STEEL_,.9,4)): dusk(f,c,k,u)
 for n in ('card','card-waiting'): dusk(f'{OUT}/Pictures/{n}.png',STEEL_,1.0,4)
 save('panel-well',plate(128,128,enamel(128,128,STEEL_,.004,.006,.009,edge=0,line=0,at=.5),LINE,2.0,c=10),24)
+def console(w,h):
+    """A glossy blue plate with a metal rim behind the name, the rank and what one has: one at each side, from the edge of the page to the crest. The picture is twice as large as it stands there."""
+    o=Image.new('RGBA',(w*S,h*S));W,H=w*S,h*S;y0,y1,x1,x0=330,676,900,800
+    for side in (0,1):
+        q=[((x if not side else w-x)*S,y*S) for x,y in ((-60,y0),(x1-40,y0),(x1,y0+40),(x1,y0+150),(x0,y1),(-60,y1))];at=lambda t:(y0+t*(y1-y0))/h
+        m=mask(W,H,q,ss=1);b=grad(W,H,[(0,vivid('#2F6BF0',.16)),(at(0),vivid('#2F8BFF',.17)),(at(.34),vivid('#2450D8',.085)),(at(.42),vivid('#1F48C0',.050)),(at(.88),vivid('#1F48C0',.040)),(at(1),vivid('#2F8BFF',.085)),(1,'#000000')]);lay(o,b,m);bevel(o,m,0,7*S,BEVEL)
+    return o.resize((w,h),Image.LANCZOS)
 def night(n):
     a=np.asarray(Image.open(f'{OUT}/Pictures/{n}.png').convert('RGBA')).astype('f4');c=a[...,:3];l=c@np.array([.3,.59,.11],'f4');gold=np.clip((c[...,0]-c[...,2]-42)/40,0,1)[...,None]*np.clip((l-70)/50,0,1)[...,None]
     h=a.shape[0];y=np.linspace(0,1,h)[:,None];v=(l*.95+23+7*np.clip(y*1.25,0,1) if 'top' in n else l*.95+29-4*y)[...,None]*np.array([.52,.86,1.66],'f4');a[...,:3]=c*gold+v*(1-gold);im=Image.fromarray(a.clip(0,255).round().astype('u1'));im.save(f'{OUT}/Pictures/{n}.png',optimize=True)
@@ -219,6 +243,7 @@ tile('tab_on-target_all',True)
 # ---- the buttons of the team pages (T-218)
 button('button-console_main',BUTTON['back'],EDGE(0),140,120,30,4.2,drop=5);button('button-console','#3A5CC0',EDGE(0),140,120,30,3.6,lights=(.24,.11,.17),drop=5);button('button-console_quiet','#4257A0',RIM,140,120,30,2.6,lights=(.13,.062,.09),drop=5)
 for n in ('bar_top','bar_top-bar','bar_top-panel','bar_bottom','bar_bottom-bar'): night(n)
+for n in ('bar_top','bar_top-bar'): o=Image.open(f'{OUT}/Pictures/{n}.png').convert('RGBA');o.alpha_composite(console(*o.size));save(n,o)
 # ---- colors, letters
 for g in ('button-tab','button-tab_down','tab_down','ribbon-title','ribbon-off'): # gray ones, which live from their tint
     if os.path.exists(f'{OUT}/Pictures/{g}.png'): os.remove(f'{OUT}/Pictures/{g}.png')

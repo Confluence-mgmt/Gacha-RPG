@@ -81,11 +81,11 @@ namespace Game.ArenaScreens
                 (e.Art, e.Form, e.Tint) = ("card_podium", "plate", first ? "chosen" : metal);
                 if (whose != null) (e.Means, e.HitNumbers) = (whose, new[] { b.X, b.Y, b.Width, b.Height });
             });
-            // Both carry the crystal of our world. The middle of the ring is at 56 and 52 of 100 of its picture, that of the shield at 50 and 57.
-            var (size, high) = first ? (b.Height * .38f, b.Height * .38f) : (126, 119);
-            var (x, y) = (b.MiddleX - size * (first ? .5f : .56f), b.Y - (first ? 8 : 30));
+            // The middle of the medal is that of its picture, that of the crest at 50 and 57 of 100.
+            var (size, high) = first ? (b.Height * .38f, b.Height * .38f) : (186, 186);
+            var (x, y) = (b.MiddleX - size * .5f, b.Y - (first ? 8 : 66));
             yield return Make.Part(id + "/Medal", "art", "list", x, y, size, high, e => (e.Art, e.Tint) = first ? ("icon_" + NoPlaceSign, null) : ("medal", metal));
-            yield return Make.Text(id + "/Place", "list", b.MiddleX - 45, y + high * (first ? .57f : .52f) - 32, 90, 64, Written.Number(place), "numberBig", "center");
+            yield return Make.Text(id + "/Place", "list", b.MiddleX - 45, y + high * (first ? .57f : .5f) - 32, 90, 64, Written.Number(place), "numberBig", "center");
         }
 
         /// <summary>What is missing, on a plate between the player and whoever stands above: words of gold and the sign for up.</summary>
