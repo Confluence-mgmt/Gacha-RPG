@@ -26,6 +26,9 @@ namespace Game.BattleOverlay
         /// <summary>Who has seen the word of the last battle for so many seconds has read it.</summary>
         private const float LastRead = .9f;
 
+        /// <summary>In ticks. So long after a cut-in the word of the last battle still waits: when the next one follows at once, it would strike between the two and be gone again.</summary>
+        private const float LastWaits = 10;
+
         private static LightBox LightOf(Box box) => new LightBox(box.X, box.Y, box.Right, box.Bottom);
 
         /// <summary>A joined heal or buff for everybody shines over all cards.</summary>
@@ -696,9 +699,9 @@ namespace Game.BattleOverlay
             // Never over a cut-in: both are red and both say something. It waits until that is gone, and whoever could not read it yet sees it from the beginning (T-274). In a room no cut-in holds the
             // time, so what the last gate lets through is asked too.
             var isBehind = (Fight.Clock.Holds & Hold.CutIn) != 0 || Fight.Gate.Hides(LightSheet.CutIn, LightOf(_last.Place)) > .05f;
-            if (isBehind && since >= 0)
+            if (isBehind && since >= -LastWaits / SimInfo.TicksPerSecond)
             {
-                _lastSince = since < LastRead ? time + 1 : double.NegativeInfinity;
+                _lastSince = since < LastRead ? time + LastWaits : double.NegativeInfinity;
                 since = -1;
             }
             _last.Draw(End.Phase == EndPhase.Fighting ? since : -1, LastSeconds - BigWord.Length(0, WordWay.Strike), Calm, Fight.Flashes);
