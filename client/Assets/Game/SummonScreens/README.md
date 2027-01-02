@@ -58,9 +58,9 @@ moves (`FramePlayer/README.md`) are not shown here: a banner sells, and they are
 **The cut-in (T-217)** has its place: set `StageFigures.CutIn`. It is asked before each move, the fight waits until it is over, and it may lay what it likes into `Stage/Ground`. Null: the moves follow each other.
 
 **From the first picture on he is there (T-276).** While the poster stands he gets ready, and his painting stays until the stage has been drawn with him in it (`IStageFigure.IsSeen`): bare ground is never seen. He slides in and out with his page.
-**The four abilities are buttons:** a tap plays that one at once, also in the middle of another one, and then the others go on. The glass lays out where a finger is felt once, when the page is built, so the places of the four are there on the poster too,
+**The four abilities are buttons:** a tap sets up a new stage (`StageFight.Prepare` has it ready) and plays that one, and then the others go on. The new stage knows nothing of the light of the old one, so none comes before the last one is a second old (`StageFight.Dark`, R85, `StageFlashTests`). The glass lays out where a finger is felt once, when the page is built, so the places of the four are there on the poster too,
 empty (`PaperMenu.Finger`).
-**The field is as large as the glass** (`StageFight.Fit`): painted fire is cut where the field ends. Only its foot is 60 higher, behind the buttons, so that the camera does not take the feet of the hero behind them.
+**The field is as large as the glass** (`StageFight.Fit`): painted fire is cut where the field ends. Only its foot is 84 higher, behind the buttons, so that the camera does not take the feet of the hero behind them.
 
 To look at it without Unity: the test `StagePictures` (`client/Dotnet/Tests`) draws moments of each move into `client/Build/stage`, with `STAGE_HIGH=1282` as on a tall phone.
 

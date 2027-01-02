@@ -329,6 +329,19 @@ namespace Game.SummonScreens
 
         // ---- the stage
 
+        /// <summary>The buttons of the abilities: a name may take two lines.</summary>
+        private const float AllHigh = 150;
+
+        /// <summary>A long name stands on two lines, broken at the gap nearest to its middle. Letters cannot be smaller than they are here. A test measures the names of every hero.</summary>
+        private static string Broken(string name)
+        {
+            if (name.Length <= OneLine || !name.Contains(' ')) return name;
+            var gap = Enumerable.Range(0, name.Length).Where(i => name[i] == ' ').OrderBy(i => Math.Abs(i - name.Length / 2f)).First();
+            return name.Substring(0, gap) + "\n" + name.Substring(gap + 1);
+        }
+
+        private const int OneLine = 16;
+
         /// <summary>There is a page with the abilities of a hero.</summary>
         private bool Plays => _pages.Any(p => p is MovesPage);
 
@@ -352,7 +365,7 @@ namespace Game.SummonScreens
             yield return Make.Part(slot + "Ground", "art", "tall", aside - (Wide - 1080) / 2, Top, Wide, Bottom - Top, e =>
             {
                 e.Art = moves != null ? "stage_floor" : "stage_poster";
-                if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, (Plays ? 1310 : Bottom) - Top }); // it ends over the four buttons, on a small phone too. They take the page along themselves
+                if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, (Plays ? 1276 : Bottom) - Top }); // it ends over the four buttons, on a small phone too. They take the page along themselves
             });
 
             // The words stand at the very foot of the poster, so that all the rest is for the portal: it is the heart of this page.
@@ -386,17 +399,17 @@ namespace Game.SummonScreens
                 var one = moves != null && i < moves.Moves.Length ? moves.Moves[i] : null;
                 var isNow = one != null && _moves.IsNow(moves!, i);
                 var x = 14 + 264 * i;
-                yield return Make.Part(slot + "All/" + i, one != null && there ? "second-button" : "art", "bottom", x + (slot == Old || one != null ? aside : 0), Bottom - 126, 260, 126, e =>
+                yield return Make.Part(slot + "All/" + i, one != null && there ? "second-button" : "art", "bottom", x + (slot == Old || one != null ? aside : 0), Bottom - AllHigh, 260, AllHigh, e =>
                 {
                     // The glass lays out once where a finger can go down, when the page is built: so on every page of the stage it is where the buttons of his page will stand. The page that goes takes no taps.
-                    if (slot == New && Plays) (e.Swipe, e.HitNumbers) = (Swipe, new[] { x, Bottom - 126, 260, 126 });
+                    if (slot == New && Plays) (e.Swipe, e.HitNumbers) = (Swipe, new[] { x, Bottom - AllHigh, 260, AllHigh });
                     if (one == null || !there)
                     {
                         e.Art = "clear";
                         return;
                     }
                     (e.Tint, e.State) = (isNow ? "physical" : "button", isNow ? State.Selected : State.Normal);
-                    (e.Text, e.Text2) = (Kind(one), words.HasName("skill." + one.Skill) ? words.Name("skill." + one.Skill) : null);
+                    (e.Text, e.Text2) = (Kind(one), words.HasName("skill." + one.Skill) ? Broken(words.Name("skill." + one.Skill)) : null);
                 });
             }
 

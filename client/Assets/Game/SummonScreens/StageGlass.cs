@@ -74,7 +74,12 @@ namespace Game.SummonScreens
         public bool IsReady => _painter != null;
         public bool IsSeen { get; private set; }
 
-        public bool Play(string action, bool atOnce) => _fight != null && _fight.Play(action, atOnce); // Draw may have dropped it
+        public bool Play(string action, bool atOnce)
+        {
+            if (_fight == null || !_fight.Play(action, atOnce)) return false; // Draw may have dropped it
+            _fight.Prepare();
+            return true;
+        }
 
         public bool Advance(double seconds)
         {
@@ -124,7 +129,9 @@ namespace Game.SummonScreens
                 var sheets = MotionSheets.Read(Text(place + "motion"), _unit);
                 var parts = MotionParts.Read(Text(place + "motion_parts"), sheets, _unit);
                 var book = PaintedBook.Read(Text(PaintedBook.Folder + PaintedBook.FileName));
-                _fight = StageFight.Of(config, _unit, sheets, book, EffectPainter.StandIn, text => Debug.LogWarning("Stage: " + text)) ?? throw new InvalidOperationException("this config has no fight for the stage");
+                // Only the main thread may ask Unity for a file, and the next stage is set up beside it.
+                var standIns = ((Element[])Enum.GetValues(typeof(Element))).ToDictionary(e => e, EffectPainter.StandIn);
+                _fight = StageFight.Of(config, _unit, sheets, book, e => standIns[e], text => Debug.LogWarning("Stage: " + text)) ?? throw new InvalidOperationException("this config has no fight for the stage");
                 var root = new GameObject("Stage of a banner").transform;
                 root.position = Far;
                 UnityEngine.Object.DontDestroyOnLoad(root.gameObject);

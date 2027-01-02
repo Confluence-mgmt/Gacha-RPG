@@ -182,7 +182,7 @@ namespace Game.SummonScreens.Tests
             menu.Pass(500);
             var ids = new[] { "u01_skill", "u01_arts", "u01_true", "u01_super" };
             string Called(int i) => (i == 0 ? "Skill" : PaperMenu.Words.Name(new[] { "", "arts", "true_arts", "super_arts" }[i])) + "  " + PaperMenu.Words.Name("skill." + ids[i]);
-            for (var i = 0; i < 4; i++) Assert.AreEqual(Called(i), menu.Part("Stage/All/" + i).Text + "  " + menu.Part("Stage/All/" + i).Text2, "all four are named from the beginning");
+            for (var i = 0; i < 4; i++) Assert.AreEqual(Called(i), menu.Part("Stage/All/" + i).Text + "  " + menu.Part("Stage/All/" + i).Text2!.Replace('\n', ' '), "all four are named from the beginning");
             Assert.IsEmpty(he.Played, "his pictures are still on their way");
             Assert.AreEqual("figure_u01", menu.Part("Stage/Figure").Art, "so his painting stands there, and no bare ground (T-276)");
             Assert.IsNull(menu.Part("Stage/Note").Text);
@@ -301,6 +301,8 @@ namespace Game.SummonScreens.Tests
                 var painting = one.Place("Stage/Figure");
                 Assert.AreEqual("figure_u01", one.Part("Stage/Figure").Art, name);
                 Assert.That(painting.Y + painting.Height * HeroArt.FootLine, Is.LessThanOrEqualTo(at[0].Y), name + ": the boots of the painting stand over the buttons");
+                var ground = one.Finger("Stage/Ground");
+                foreach (var i in new[] { 0, 1, 2, 3 }) Assert.That(ground.Bottom, Is.LessThanOrEqualTo(one.Finger("Stage/All/" + i).Y), name + ": a finger on a button is not one on the ground");
                 for (var i = 0; i < 4; i++)
                 {
                     var (seen, felt) = (at[i], one.Finger("Stage/All/" + i));
@@ -308,11 +310,74 @@ namespace Game.SummonScreens.Tests
                     Assert.IsTrue(one.Tap("Stage/All/" + i), name);
                     Assert.AreEqual(("physical", State.Selected), (one.Part("Stage/All/" + i).Tint!, one.Part("Stage/All/" + i).State), name);
                 }
-                one.Tap("Previous");
+                one.Swipe("Stage/All/2", -1);
                 one.Pass(1000);
+                Assert.AreEqual("stage_poster", one.Part("Stage/Ground").Art, name + ": a finger that goes aside on a button turns the page, as beside it");
                 for (var i = 0; i < 4; i++) Assert.AreEqual("clear", one.Part("Stage/All/" + i).Art, "on the poster there are none");
                 Assert.That(at[3].Bottom, Is.LessThanOrEqualTo(one.Place("Stage/Ground").Bottom), name);
             }
+        }
+
+        /// <summary>The stage is lost in the very picture in which his page goes, or was before: his painting goes along, and no empty ground.</summary>
+        [Test]
+        public void WhoBreaksWhileHisPageGoesLeavesAsHisPainting([Values(true, false)] bool before)
+        {
+            var (menu, _) = Open(_folder);
+            using var _1 = menu;
+            var he = new Player(null) { IsReady = true };
+            using var _2 = new Lent(he, null);
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Tap("Next");
+            menu.Pass(800);
+            Assert.AreEqual("clear", menu.Part("Stage/Figure").Art);
+            var drawn = he.Drawn;
+            if (before) StageFigures.Has = _ => false;
+            else he.BreaksAt = drawn + 1;
+            menu.Tap("Next");
+            Assert.AreEqual(before ? drawn : drawn + 1, he.Drawn, "who is lost is not drawn");
+            Assert.AreEqual("figure_u01", menu.Part("Before/Figure").Art);
+            Assert.IsTrue(he.IsHidden);
+            menu.Pass(600);
+            CollectionAssert.IsEmpty(menu.Faults);
+        }
+
+        /// <summary>The names of the abilities of every hero stand inside their buttons, and not only those of Kaeda: six of them ran over the edge. On each glass, also with the largest letters.</summary>
+        [Test]
+        public void TheNamesOfEveryHeroFit()
+        {
+            var (looked, two) = (0, 0);
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var unit in HeroArt.Painted.Append("u06"))
+                {
+                    var (menu, summon) = Open(Path.Combine(_folder, name + unit), glass);
+                    using var _1 = menu;
+                    About(summon, unit);
+                    menu.Start();
+                    ToBanner(menu, "ba_lim");
+                    menu.Tap("Next");
+                    menu.Pass(1000);
+                    foreach (var piece in menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Id.StartsWith("Stage/All/", StringComparison.Ordinal)))
+                    {
+                        var role = menu.Look.Role(piece.Role);
+                        var lines = piece.Lines ? Wrap.Lines(piece.Text, piece.Box.Width, s => UiKit.Tests.Letters.Width(s, role)) : new[] { piece.Text };
+                        foreach (var line in lines) Assert.That(UiKit.Tests.Letters.Width(line, role), Is.LessThanOrEqualTo(piece.Box.Width), $"{name} {unit}: {line}");
+                        Assert.That(lines.Count, Is.LessThanOrEqualTo(2), piece.Text);
+                        Assert.That(lines.Count * role.Size * Wrap.Lead, Is.LessThanOrEqualTo(piece.Box.Height + 1), $"{name} {unit}: {piece.Text}");
+                        looked++;
+                        if (lines.Count == 2) two++;
+                    }
+                }
+            Assert.AreEqual(PaperMenu.Glasses.Count() * (HeroArt.Painted.Count * 8 + 4), looked, "the kind and the name of each. Those of Tamsin have no names yet");
+            Assert.Greater(two, 5, "the long ones were there");
+        }
+
+        /// <summary>The first banner, about another hero.</summary>
+        internal static void About(FakeSummon summon, string unit)
+        {
+            var info = summon.Banners[0].Info;
+            info.Featured = unit;
+            foreach (var item in info.Next.Tiers.Concat(info.Next.LastOfMulti).SelectMany(t => t.Items).Where(i => i.Featured)) item.Id = unit;
         }
 
         /// <summary>A phone without room for the picture of the stage: he is dropped in the middle of a move, at its last picture too, and his painting stands there.</summary>
@@ -394,6 +459,7 @@ namespace Game.SummonScreens.Tests
             /// <summary>The picture at which it goes wrong. 0: never.</summary>
             public int BreaksAt { get; set; }
             private int _drawn;
+            public int Drawn => _drawn;
 
             public bool Play(string action, bool atOnce)
             {

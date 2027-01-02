@@ -93,9 +93,9 @@ namespace Game.SummonScreens
                 (_colors[(int)element * 3], _colors[((int)element * 3) + 1], _colors[((int)element * 3) + 2]) = (color.r, color.g, color.b);
             }
             var burns = Burning(book, atlas);
-            _under = new Sheet("Effects under", _field, burns, fight.Effects.Under, null, EffectFloor);
-            _between = new Sheet("Effects between", _field, burns, fight.Effects.Over, true, EffectFloor);
-            _over = new Sheet("Effects over", _field, burns, fight.Effects.Over, false, EffectAir);
+            _under = new Sheet("Effects under", _field, burns, () => fight.Effects.Under, null, EffectFloor);
+            _between = new Sheet("Effects between", _field, burns, () => fight.Effects.Over, true, EffectFloor);
+            _over = new Sheet("Effects over", _field, burns, () => fight.Effects.Over, false, EffectAir);
         }
 
         private FieldLayout _layout => _fight.Layout;
@@ -341,22 +341,22 @@ namespace Game.SummonScreens
         {
             private const MeshUpdateFlags Quick = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontResetBoneBounds | MeshUpdateFlags.DontNotifyMeshUsers;
 
-            private readonly EffectSheet _sheet;
+            private readonly Func<EffectSheet> _sheet; // another one on each new stage
             private readonly bool? _isBetween;
             private readonly EffectCorner[] _corners;
             private readonly Mesh _mesh;
             private readonly MeshRenderer _drawn;
 
-            public Sheet(string name, Transform field, Material material, EffectSheet sheet, bool? isBetween, int order)
+            public Sheet(string name, Transform field, Material material, Func<EffectSheet> sheet, bool? isBetween, int order)
             {
                 (_sheet, _isBetween) = (sheet, isBetween);
-                _corners = new EffectCorner[sheet.Most * 4];
+                _corners = new EffectCorner[sheet().Most * 4];
                 _mesh = new Mesh { name = name };
                 _mesh.MarkDynamic();
                 _mesh.SetVertexBufferParams(_corners.Length,
                     new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
                     new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4), new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2));
-                var indices = Enumerable.Range(0, sheet.Most).SelectMany(i => new[] { 0, 1, 2, 0, 2, 3 }.Select(c => (ushort)((i * 4) + c))).ToArray();
+                var indices = Enumerable.Range(0, sheet().Most).SelectMany(i => new[] { 0, 1, 2, 0, 2, 3 }.Select(c => (ushort)((i * 4) + c))).ToArray();
                 _mesh.SetIndexBufferParams(indices.Length, IndexFormat.UInt16);
                 _mesh.SetIndexBufferData(indices, 0, 0, indices.Length);
                 _mesh.subMeshCount = 1;
@@ -373,7 +373,8 @@ namespace Game.SummonScreens
 
             public void Paint(float[] colors, FieldLayout layout)
             {
-                var count = _sheet.Count == 0 ? 0 : _sheet.Write(_corners, colors, layout, _isBetween);
+                var sheet = _sheet();
+                var count = sheet.Count == 0 ? 0 : sheet.Write(_corners, colors, layout, _isBetween);
                 _drawn.enabled = count > 0;
                 if (count == 0) return;
                 _mesh.SetVertexBufferData(_corners, 0, 0, count * 4, 0, Quick);

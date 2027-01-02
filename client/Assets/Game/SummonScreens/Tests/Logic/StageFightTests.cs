@@ -64,25 +64,25 @@ namespace Game.SummonScreens.Tests
 #endif
 
         /// <summary>
-        /// A finger asks for one in the middle of another: that one ends unseen, and the new one begins at once, without the half second in which he only stands there (T-276).
+        /// A finger asks for one in the middle of another: he stands there anew, and begins as soon as the last light is a second old (R85). When nothing shone he begins at once (T-276).
         /// </summary>
         [TestCaseSource(nameof(WithSheets))]
         public void AFingerNeedNotWait(string unit)
         {
-            var stage = Of(unit);
             foreach (var first in Moves)
                 foreach (var second in Moves)
                 {
+                    var stage = Of(unit);
                     Assert.IsTrue(stage.Play(first));
-                    for (var t = 0f; t < 1.2f; t += Picture) stage.Advance(Picture);
+                    for (var t = 0f; t < (first == second ? .6f : 1.2f); t += Picture) stage.Advance(Picture); // before its light, and in it
                     Assert.IsTrue(stage.Play(second, atOnce: true));
                     var (began, seconds) = (-1f, 0f);
                     for (; !stage.Advance(Picture); seconds += Picture)
                         if (began < 0 && stage.Motion.Of(0)?.Action.ToString().ToLowerInvariant() == second.Replace("_", "")) began = seconds;
-                    Assert.That(began, Is.InRange(0, .2f), first + ", then " + second);
+                    Assert.That(began, Is.InRange(0, first == second ? .25f : StageFight.Dark + .25f), first + ", then " + second);
                     Assert.That(seconds, Is.LessThan(StageFight.Longest - 1), first + ", then " + second);
+                    stage.Stop();
                 }
-            stage.Stop();
         }
 
         /// <summary>Both stand on the stage whole, he at the right and the giant at the left.</summary>
@@ -133,8 +133,8 @@ namespace Game.SummonScreens.Tests
             }
             Assert.That(top, Is.LessThanOrEqualTo(0), "the fire goes on to the upper edge");
             Assert.That(left, Is.LessThanOrEqualTo(0), "and to the side to which he strikes");
-            // The camera goes along: his feet stay over the buttons, which begin 132 above the lower edge.
-            Assert.That(lowest, Is.LessThanOrEqualTo(high + StageFight.BehindTheButtons - 128));
+            // The camera goes along: his feet stay over the buttons, which begin 150 above the lower edge.
+            Assert.That(lowest, Is.LessThanOrEqualTo(high + StageFight.BehindTheButtons - 146));
             stage.Stop();
         }
     }

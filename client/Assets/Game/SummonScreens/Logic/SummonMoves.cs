@@ -108,7 +108,11 @@ namespace Game.SummonScreens
         {
             _cutIn?.Hide();
             _cutIn = null;
-            if (_seen) _figure!.Draw(ground);
+            if (_seen && StageFigures.Has(_unit!)) _figure!.Draw(ground);
+            // His stage was lost, just now or before: the painting goes along instead.
+            if (_figure == null || StageFigures.Has(_unit!)) return;
+            _figure.Hide();
+            (_figure, _seen) = (null, false);
         }
 
         /// <summary>Another page is there: what was drawn goes.</summary>

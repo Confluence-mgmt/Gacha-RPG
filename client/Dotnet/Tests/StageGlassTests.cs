@@ -26,6 +26,18 @@ namespace Game.Client.Tests
             Assert.AreEqual(new[] { "return _glass.IsCreated() || _glass.Create();" }, fit.DescendantNodes().OfType<ReturnStatementSyntax>().Select(r => r.ToString()), "every way out asks");
         }
 
+        /// <summary>He is seen when the camera has drawn him, and not a step before: the page takes his painting away then, and bare ground would be left.</summary>
+        [Test]
+        public void HeIsSeenOnlyAfterHeWasDrawn()
+        {
+            var all = CSharpSyntaxTree.ParseText(ClientFolder.Read("Assets/Game/SummonScreens/StageGlass.cs")).GetRoot();
+            var says = all.DescendantNodes().OfType<AssignmentExpressionSyntax>().Where(a => a.Left.ToString().Contains("IsSeen")).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "false", "_fight!.Bodies.Of(0)?.Picture != null" }, says.Select(a => a.Right.ToString()));
+            var steps = all.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.ToString().Contains(".Render()")).Body!.Statements.Select(s => s.ToString()).ToArray();
+            Assert.AreEqual("_eye!.Render();", steps[steps.Length - 2]);
+            StringAssert.StartsWith("IsSeen = ", steps[steps.Length - 1]);
+        }
+
         /// <summary>The fight gets the size of the glass before its picture is made, and the painter the new field: what comes of it is held by StageFightTests.TheFieldIsAsLargeAsTheGlass.</summary>
         [Test]
         public void TheFightFitsTheGlass()
