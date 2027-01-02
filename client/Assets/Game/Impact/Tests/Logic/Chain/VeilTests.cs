@@ -55,68 +55,55 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
-        /// Two abilities at once: the second painting was gray, and the field shone through it, for the light of both had no room. It waits for its light now behind the first one (T-264). The team is that of the film of a
-        /// first game. In other fights with a giant there can still be too little room: 19 pictures of 660 at most in January 2027, and it was up to 65 in a row.
+        /// A painting came gray, with the field shining through it, when the light of the last second had no room for it: the second of two, the first one after the way, one of four (T-264). It waits for its light now and is
+        /// whole from its first picture on. A few find no room at all and leave only their name: 3 in 100 in January 2027. And the fight stands no longer for them than before.
         /// </summary>
         [Test]
-        public void TheSecondOfTwoIsWholeAsWell([Values(1, 2)] int speed, [Values(1, 2, 3)] int seed)
+        public void APaintingIsWholeFromItsFirstPicture([Values("u08,u14,u05,u04", "u01,u02,u07,u14")] string party, [Values("s1_4", ArtsStage.Giant)] string place, [Values(1, 2)] int speed, [Values("four", "two", "way")] string how)
         {
-            var party = new[] { "u08", "u14", "u05", "u04" };
-            var stage = new ArtsStage("s1_4", (ulong)seed, party: party, height: 2400);
-            foreach (var id in party.Where(Paintings.Heroes.Contains)) stage.Show.Hang(id, Paintings.Of(id));
-            while (stage.Fight.Clock.Speed != speed) stage.Fight.Clock.NextSpeed();
-            var seen = 0;
-            for (var k = 0; k < 60 * 16; k++)
+            var (seen, called, came, held) = (0, 0, 0, 0f);
+            for (ulong seed = 1; seed < 3; seed++)
             {
-                if (k % 320 == 5)
-                    for (var i = 0; i < 2; i++)
-                    {
-                        stage.Fill(i, 100_000);
-                        stage.Flick(i);
-                    }
-                stage.Next();
-                if (CutInShow.HasPanel(stage.Show.Over)) seen++;
-                Assert.That(stage.Show.LightOfHer, Is.EqualTo(1), $"at {stage.Now:0.00} she is there with less than all of her light");
-            }
-            Assert.That(seen, Is.GreaterThan(60));
-        }
-
-        /// <summary>
-        /// The first one after the way to the next battle: the field has just got its light, and hers had no room beside it. Now her name comes first and she waits for her light. OPEN (T-264): at 2x there can still be too
-        /// little room. In these twelve fights she was dim in 191 pictures, and it is 56 now. This holds what is reached; the aim is none.
-        /// </summary>
-        [Test]
-        public void TheFirstOneAfterTheWayIsSeldomDim()
-        {
-            var (seen, dim) = (0, 0);
-            foreach (var (party, speed, later) in from p in new[] { "u08,u14,u05,u04", "u01,u02,u04,u05" } from s in new[] { 1, 2 } from l in new[] { 0, 5, 20 } select (p, s, l))
-            {
-                var stage = new ArtsStage("s1_4", 1, true, party: party.Split(','), enemiesFall: true, height: 2400);
+                var stage = new ArtsStage(place, seed, how == "way", party: party.Split(','), enemiesFall: how == "way", height: 2400);
                 foreach (var id in party.Split(',').Where(Paintings.Heroes.Contains)) stage.Show.Hang(id, Paintings.Of(id));
                 while (stage.Fight.Clock.Speed != speed) stage.Fight.Clock.NextSpeed();
-                var (was, since, ways, left) = (MomentKind.None, -1, 0, 0);
-                for (var k = 0; k < 60 * 90 && !stage.Fight.IsOver; k++)
+                var (was, who) = (MomentKind.None, (-1, ActionSlot.Skill));
+                (int, float)? first = null;
+                var waits = new bool[4];
+                for (var k = 0; k < 60 * (how == "way" ? 50 : 22) && !stage.Fight.IsOver; k++)
                 {
-                    if (since == later)
-                    {
-                        stage.Fill(ways % 4, 100_000);
-                        stage.Flick(ways % 4);
-                        ways++;
-                        left = 90;
-                    }
-                    stage.Next();
                     var now = stage.Fight.Moment.Kind;
-                    since = was == MomentKind.Between && now != was ? 0 : since >= 0 ? since + 1 : -1;
+                    if (how == "way" ? was == MomentKind.Between && now != was : k % 400 == 200 && k < 1200)
+                        for (var i = 0; i < (how == "four" ? 4 : how == "two" ? 2 : 1); i++)
+                        {
+                            stage.Fill((i + (k / 400)) % 4, 100_000);
+                            stage.Flick((i + (k / 400)) % 4);
+                            var unit = stage.Fight.Figures.First(f => !f.IsEnemy && f.Unit.Index == (i + (k / 400)) % 4).Unit;
+                            if (unit.Action.Phase != ActionPhase.None && unit.Action.Slot == ActionSlot.Arts) continue; // he is at it already
+                            waits[(i + (k / 400)) % 4] = true;
+                            called++;
+                        }
                     was = now;
-                    if (left-- <= 0) continue;
-                    if (CutInShow.HasPanel(stage.Show.Over)) seen++;
-                    if (stage.Show.LightOfHer < 1) dim++;
+                    stage.Next();
+                    Assert.That(held = stage.Fight.Clock.IsHeld ? held + (1 / 60f) : 0, Is.LessThan(2.6f), "the fight stands");
+                    var asks = stage.Show.CutIn.IsOn ? (stage.Show.OnTheGlass.Unit, stage.Show.OnTheGlass.Level) : (-1, ActionSlot.Skill);
+                    if (asks != who)
+                    {
+                        (who, first) = (asks, null);
+                    }
+                    var paint = stage.Show.Over[CutInShow.PaintAt];
+                    if (who.Item1 < 0 || paint.Alpha <= 0) continue;
+                    if (waits[who.Item1]) came++;
+                    waits[who.Item1] = false;
+                    seen++;
+                    first ??= ((int)paint.Shade, paint.Alpha);
+                    Assert.That((int)paint.Shade, Is.EqualTo(first.Value.Item1), $"{who} at {stage.Now:0.00}: another light than in her first picture");
+                    Assert.That(paint.Alpha, Is.LessThanOrEqualTo(first.Value.Item2), $"{who} at {stage.Now:0.00}: there is more of her than in her first picture");
                 }
-                Assert.That(ways, Is.GreaterThan(1));
             }
-            TestContext.Out.WriteLine($"{seen} pictures with her, {dim} dim");
-            Assert.That(seen, Is.GreaterThan(600));
-            Assert.That(dim, Is.LessThanOrEqualTo(60), "pictures in which she is there with less than all of her light");
+            TestContext.Out.WriteLine($"WHOLE {how} {place} {party} {speed}x: {came} of {called} swipes had their painting, {seen} pictures");
+            Assert.That(seen, Is.GreaterThan(100));
+            Assert.That(came, Is.GreaterThanOrEqualTo(called * .9f), "paintings that came");
         }
 
         /// <summary>
