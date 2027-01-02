@@ -47,6 +47,7 @@ head, and with it the bar gets full once for each level and every number counts 
 the same books or stones lie ready again, and a copy never does. A limit break and a step of the rank are a size larger, with rays behind him. A tap ends it. Less movement or fewer flashes: nothing flies, flashes or jumps, the
 word stands and the values count, 1.5 s.
 
-JUDGE
+Two rounds of blind judges, before (main `22ecbbc0`) and after in changed order. The second: enhancing "clearly" (6 against 3.5), the limit break "very clearly" (6.5 against 2.5). From it came smaller stars, a lower end of the
+flight and the equipment limit that changes with the word; not judged again. It does not reach our best pages (about 8): the figure is small and of pixels beside their paintings, and the flames are flat.
 
 The banner of the forge (`Art/Banners`, `banner_tools`): the key had taken a piece out of the fire, and its left half was black. A blind judge: 7 against 3, "very clear".

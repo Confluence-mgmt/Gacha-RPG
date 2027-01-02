@@ -1190,6 +1190,8 @@ namespace Game.Units.Tests
                     var order = menu.Moved().Select(p => p.Id).ToList(); // from the back to the front; while the page changes, the old one lies under the new one
                     foreach (var id in new[] { "Glow", "Flash", "Rays" })
                         if (menu.Has(id)) Assert.Less(order.LastIndexOf(id), order.LastIndexOf("Picture"), id + " stands behind " + unit);
+                    foreach (var id in menu.Ids.Where(id => id.StartsWith("Used/", StringComparison.Ordinal) || id.StartsWith("Light/", StringComparison.Ordinal)).ToArray())
+                        Assert.Greater(menu.Place(id).Y, menu.Place("Picture").Bottom - 300, id + " flies over the face of " + unit);
                     if (menu.Has("Flash")) Assert.LessOrEqual(menu.Place("Flash").Right - (menu.Width - 1080) / 2, 1080, "the edge cuts no ring");
                     if (menu.Has("Word/Band")) Assert.LessOrEqual(menu.Place("Word/Band").Bottom, menu.Place("Picture").Bottom - 128 * 3, unit + " at " + now);
                 }

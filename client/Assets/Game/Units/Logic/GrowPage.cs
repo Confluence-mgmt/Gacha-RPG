@@ -325,7 +325,8 @@ namespace Game.Units
             if (s.PlatesTitle != null) yield return Make.Text("PlatesTitle", "top", 40, PlatesAt(s), 520, 42, s.PlatesTitle, "rule");
             for (var i = 0; i < s.Plates.Length; i++)
             {
-                var (text, then, tint, later) = s.Plates[i];
+                // What it opens is told with the word, and not while the material still flies.
+                var (text, then, tint, later) = _before != null && _phase == 0 && i < _before.Plates.Length ? (_before.Plates[i].Item1, null, _before.Plates[i].Item3, false) : s.Plates[i];
                 var y = PlateAt(s, i);
                 yield return Make.Part("Plate/" + i, "name-plate", "top", 28, y, 220, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
                 if (then == null) continue;
@@ -434,7 +435,7 @@ namespace Game.Units
         /// </summary>
         private IEnumerable<Element> Lights()
         {
-            var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet - 160);
+            var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet - 96); // into his middle, and never over his face
             for (var i = 0; i < _from.Length; i++)
             {
                 var burns = (_since - FireEvery * i) / FireFor;
@@ -443,7 +444,7 @@ namespace Game.Units
                 yield return Make.Part("Fire/" + i, "art", "bottom", x - fire / 2, y + 90 - fire * 1.2f, fire, fire * 1.2f, e => e.Art = "grow_fire");
                 // And it bursts: a star of its color comes out behind the fire, once (R85), each at another place.
                 var bursts = (_since - FireEvery * i - RibbonAfter) / BurstFor;
-                var star = bursts <= 0 || bursts >= 1 ? 2 : Math.Max(2, (IsGreat ? 400 : 320) * (float)Math.Sin(Math.PI * bursts));
+                var star = bursts <= 0 || bursts >= 1 ? 2 : Math.Max(2, (IsGreat ? 310 : 260) * (float)Math.Sin(Math.PI * bursts));
                 yield return Make.Part("Burst/" + i, "art", "bottom", x - star / 2, y - star / 2, star, star, e => (e.Art, e.Tint) = ("burst", Colors[i % Colors.Length]));
                 // In a bow, each to another side, and the ribbon lies along it.
                 var side = i % 2 == 0 ? -160 : 120;
