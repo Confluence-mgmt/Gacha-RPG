@@ -55,16 +55,20 @@ namespace Game.Client.Tests
             CollectionAssert.IsEmpty(Known.Where(k => pages.Any(p => Regex.IsMatch(p.Name.Split(' ')[0], k.Screens)) && !faults.Any(f => Fits(k, f))).Select(k => k.Screens), "not needed any more, take it out");
         }
 
-        /// <summary>The pages after a fight bring their ground themselves, so QuietGroundTests cannot ask them for it. They are to be read: the dark and soft one, over all of the glass.</summary>
+        /// <summary>The pages after a fight bring their ground themselves, so QuietGroundTests cannot ask them for it. It was the quiet one until T-274: 70 and 84 % of these pages were flat and dark, and nobody saw
+        /// where he had won. Now it is the place of the stage, dimmed, over all of the glass; that it is dark enough to read on is held by PaintedTests, and that it is not flat by FilledPagesTests.</summary>
         [Test]
-        public async Task ResultsLieOnTheQuietGround()
+        public async Task ResultsLieOnTheGroundThatWasWon()
         {
             var seen = 0;
             foreach (var test in EveryPage.Tests().Select(t => (MethodInfo)t.Arguments[0]!).Where(t => EveryPage.FeatureOf(t) == "Results"))
                 foreach (var page in (await EveryPage.Of(test, false)).Values.Where(p => p.Name.StartsWith("Results-", StringComparison.Ordinal) && !p.Name.StartsWith("Results-stop ", StringComparison.Ordinal)))
                 {
                     var grounds = page.Pieces.Where(p => p.Kind == PieceKind.Picture && p.Cover && p.Box.Width >= page.Glass.Width && p.Box.Height >= page.Glass.Height).Select(p => p.Picture).Distinct().ToArray();
-                    CollectionAssert.AreEqual(new[] { MenuPage.QuietGround }, grounds, page.Name);
+                    Assert.AreEqual(1, grounds.Length, page.Name);
+                    // While nothing is decided yet, and for the sum of many fights, there is no one place: these stay on the quiet ground.
+                    if (Regex.IsMatch(page.Name, "^Results-(waiting|between|sum|sum-early) ")) Assert.AreEqual(MenuPage.QuietGround, grounds[0], page.Name);
+                    else Assert.That(grounds[0], Does.StartWith("ground_"), page.Name);
                     seen++;
                 }
             Assert.GreaterOrEqual(seen, 30);
