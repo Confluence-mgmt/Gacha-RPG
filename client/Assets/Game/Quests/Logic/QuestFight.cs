@@ -72,9 +72,14 @@ namespace Game.Quests
         internal static void TellOfTheOld(MenuDesk desk, MenuPage page)
         {
             if (!News.TryGetValue(desk.Way, out var news) || news.Closed.Count == 0 || desk.PopUp != null || desk.Busy || !desk.Stands(page)) return;
-            var old = news.Closed[0];
+            Tell(desk, news.Closed, news.Closed[0]);
+        }
+
+        // Apart, so that a picture in which nothing is told makes nothing: whatever a lambda needs is made where its method begins.
+        private static void Tell(MenuDesk desk, List<ClosedBattle> closed, ClosedBattle old)
+        {
             var (title, text) = AboutTheOld(desk, old);
-            desk.Open(new MessagePopUp(title, text, desk.Words.Text(TextIds.Ok), back: () => news.Closed.Remove(old)));
+            desk.Open(new MessagePopUp(title, text, desk.Words.Text(TextIds.Ok), back: () => closed.Remove(old)));
         }
 
         private static (string Title, string Text) AboutTheOld(MenuDesk desk, ClosedBattle old) => (desk.Words.Text(TextIds.ClosedTitle),

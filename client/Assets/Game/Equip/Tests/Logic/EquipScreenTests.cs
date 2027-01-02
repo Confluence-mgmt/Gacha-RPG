@@ -28,6 +28,18 @@ namespace Game.Equip.Tests
             return menu;
         }
 
+        /// <summary>T-245: the tab and the columns.</summary>
+        [Test]
+        public void NobodyStandsStill([Values(EquipPlaces.Tab, UnitPlaces.Columns)] string place) => TeamStripTests.Breathes(glass =>
+        {
+            var menu = new PaperMenu(glass, UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            menu.Start();
+            menu.Desk.Go(place);
+            menu.Pass(1000);
+            return menu;
+        }, "Member/", place);
+
         private static string Says(PaperMenu menu) => ((MessagePopUp)menu.Desk.PopUp!).Says;
         private static int Count(PaperMenu menu, string call) => menu.Server.Calls.Count(c => c == call);
         private static string Worn(PaperMenu menu) => string.Join(" ", menu.Player.Items.Where(i => i.WornBy != 0).OrderBy(i => (i.WornBy, i.Slot)).Select(i => i.WornBy + "." + i.Slot + "=" + i.Id));

@@ -164,7 +164,7 @@ public static class Hand
     {
         for (var at = 0f; at < 40_000; at += 300)
         {
-            if (phone.Own.FirstOrDefault(e => e.Id.StartsWith("Card/") && Parts.Answers(e) && e.Text == "Lv " + unit.Level.ToString(CultureInfo.InvariantCulture) && e.Art == Game.Menu.Things.Face(unit.Unit)) is { } card)
+            if (phone.Own.FirstOrDefault(e => e.Id.StartsWith("Card/") && Parts.Answers(e) && e.Text == "Lv " + unit.Level.ToString(CultureInfo.InvariantCulture) && e.Art == Game.Units.UnitCards.Face(unit.Unit)) is { } card)
             {
                 phone.Tap(card.Id);
                 return true;

@@ -35,14 +35,18 @@ namespace Game.Units.Tests
         [TearDown]
         public void NoKeys() => Typing.Start = _ => null;
 
-        /// <summary>T-215: each card shows the hero whose level it says.</summary>
+        /// <summary>T-215: each card shows the hero whose level it says. T-245: his head alone, so that the face fills the cell; who is not painted keeps his own shadow.</summary>
         [Test]
         public void EveryHeroIsItself()
         {
             using var menu = Open("Units_list", p => p.Units.Add(FakePlayer.Unit(111, "u05", 2, 41)));
             var of = menu.Player.Units.ToDictionary(u => "Lv " + u.Level, u => u.Unit);
             Assert.Greater(Shown(menu), 3);
-            for (var i = 0; i < Shown(menu); i++) Assert.AreEqual("face_" + of[menu.Part("Card/" + i).Text!], menu.Part("Card/" + i).Art);
+            for (var i = 0; i < Shown(menu); i++)
+            {
+                var unit = of[menu.Part("Card/" + i).Text!];
+                Assert.AreEqual((HeroArt.Painted.Contains(unit) ? "head_" : "face_") + unit, menu.Part("Card/" + i).Art);
+            }
             Assert.Greater(of.Values.Distinct().Count(), 3);
         }
 

@@ -225,7 +225,7 @@ class Dress:
         for s in "LR":
             along = self._along(s)
             mine = (self.share["lowerarm01"] + self.share["lowerarm02"] > .5) & (np.sign(self.mesh.points[:BODY_END, 0]) == (1 if s == "L" else -1))
-            arms[mine] = np.clip(along[mine] - .35, 0, 1) * .36
+            arms[mine] = np.clip(along[mine] - .35, 0, 1) * .12  # a narrow cuff: a wide one hides the forearm that the painter has to read (T-263)
         out = [self.shell("coat", self._to_the_edge("coat", .056, .10), posed, .62, flare=arms, thick=.05, rough=.8)]
         out.append(self._skirt(pose, told))
         out.append(self._collar(pose))

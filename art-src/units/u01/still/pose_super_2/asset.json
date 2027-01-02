@@ -1,0 +1,28 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "tools/art/mannequin"
+  },
+  "model": "none",
+  "prompt": "Drawn by tools/art/mannequin/run.sh draw from poses/u01_super.json at 1024 pixels: the grey pose of her step, sword drawn back over her head as the person chose it on 27 December 2026 (T-171), both arms readable (T-263, R122)",
+  "date": "2027-01-01T23:35:35Z",
+  "terms": {
+    "page": "none needed, our own rendering. The body under it is CC0: docs/BORROWED.md",
+    "read_on": "2027-01-01"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "pose_super_2.png",
+    "sha256": "5da6fa09bd4975dc3446d0436f6e078feb35e8015f9f8d7a9da71569430ff511",
+    "bytes": 315964
+  }
+}
