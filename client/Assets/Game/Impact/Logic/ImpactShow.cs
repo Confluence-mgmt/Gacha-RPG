@@ -1062,16 +1062,24 @@ namespace Game.Impact
         private float _filmed;
         private FieldView _nearBefore;
 
+        /// <summary>One of ours plays a score sheet, also one that moves no camera.</summary>
+        private bool HasSheet()
+        {
+            for (var i = 0; _motion != null && i < _fight.Figures.Count; i++)
+                if (!_fight.Figures[i].IsEnemy && _motion.Of(i) is { IsFinished: false, Action: >= MotionAction.Skill and <= MotionAction.SuperArts }) return true;
+            return false;
+        }
+
         private void MakeRoomForHerFilm(float seconds)
         {
-            var isFilm = _camera is { Leader: >= 0 and var leads } && _motion!.Of(leads) is { IsFinished: false, Sheet: { Ability: { } } };
+            var isFilm = _camera is { Leader: >= 0 and var leads } && _motion!.Of(leads) is { IsFinished: false };
             if (!_fight.Clock.IsHeld) _filmed = Part(_filmed + ((isFilm ? seconds : -seconds) / GoesBack));
         }
 
         internal const float NearAtMost = .145f, LowGlass = 1200, HighGlass = 1600;
 
-        /// <summary>It comes in one picture. Around a place near the edge at which the party stands, so that nobody's coat is pushed past it; in her film around whom she strikes, as it was filmed.</summary>
-        private FieldView ByAHit => FieldView.Around(Mix(_hits.FocusX, _layout?.Width ?? _hits.FocusX, .8f * (1 - SheetCamera.Smooth(_filmed))), _hits.FocusY, _hits.Zoom - 1);
+        /// <summary>It comes in one picture. Around a place near the edge at which the party stands, so that nobody's coat is pushed past it. In her film around whom she strikes, as it was filmed (R98).</summary>
+        private FieldView ByAHit => FieldView.Around(Mix(_hits.FocusX, _layout?.Width ?? _hits.FocusX, HasSheet() ? 0 : .8f), _hits.FocusY, _hits.Zoom - 1);
 
         private void See(FieldView view) => _fight.Gate.View = _view = view;
 
@@ -1372,6 +1380,9 @@ namespace Game.Impact
         /// <summary>The one before stays so long for the next one, before that one comes with less light. It was .12 s, and then every second one of two at once was dim for up to a second.</summary>
         private const float StaysForMs = 700;
 
+        /// <summary>And so long her name stands there alone, under the feet of them all, when nobody was before her: right after the way to the next battle the whole field has just got its light.</summary>
+        private const float WaitsForMs = 400;
+
         private void AskForAllOfHer()
         {
             var was = _isStill;
@@ -1384,7 +1395,7 @@ namespace Game.Impact
             {
                 was = true;
                 Paint(LightSheet.CutIn);
-                fits = _fight.Gate.Shows() || ((!_staysFor || _ms > _rules.CutIns.Of(_now.Level).StrikeMs + StaysForMs) && ComesCalmer());
+                fits = _fight.Gate.Shows() || (_ms > _rules.CutIns.Of(_now.Level).StrikeMs + (_staysFor ? StaysForMs : WaitsForMs) && ComesCalmer());
             }
             _isStill = was;
             if (!fits || _calm < 1) HeldBack[(int)LightSheet.CutIn]++;

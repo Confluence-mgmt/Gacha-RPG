@@ -29,4 +29,4 @@
 
 **Notes:** Three blind judges preferred T-258 to the state before, in 5 of 6 pairs, and gave it 4.5 to 5.5 of 10. All three named the same seven things, and they are what the person calls blocky and rough.
 
-**Open, January 2027:** In the film of a first game (build 6d4a0fe5, stage 1-4, Auto) the place was flat black-brown for 2.3 s while all fighters were drawn. Not found again, so not solved. Measured since: the dark layer over the place, which covers .76 of it at most outside Kaeda's film (`BlackTests`). Not measured: whether the picture of the place itself can be missing.
+**Open, January 2027:** A painting can still come dim, when the limit of light has no room for it: at 2x right after the way to the next battle, and with four at once. The black place of build 6d4a0fe5 is explained (an Arts that had struck was carried over the way to the next battle) and held by `VeilTests`.

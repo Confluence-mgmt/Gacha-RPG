@@ -82,6 +82,44 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
+        /// The first one after the way to the next battle: the field has just got its light, and hers had no room beside it. Now her name comes first and she waits for her light. OPEN (T-264): at 2x there can still be too
+        /// little room. In these twelve fights she was dim in 191 pictures, and it is 56 now. This holds what is reached; the aim is none.
+        /// </summary>
+        [Test]
+        public void TheFirstOneAfterTheWayIsSeldomDim()
+        {
+            var (seen, dim) = (0, 0);
+            foreach (var (party, speed, later) in from p in new[] { "u08,u14,u05,u04", "u01,u02,u04,u05" } from s in new[] { 1, 2 } from l in new[] { 0, 5, 20 } select (p, s, l))
+            {
+                var stage = new ArtsStage("s1_4", 1, true, party: party.Split(','), enemiesFall: true, height: 2400);
+                foreach (var id in party.Split(',').Where(Paintings.Heroes.Contains)) stage.Show.Hang(id, Paintings.Of(id));
+                while (stage.Fight.Clock.Speed != speed) stage.Fight.Clock.NextSpeed();
+                var (was, since, ways, left) = (MomentKind.None, -1, 0, 0);
+                for (var k = 0; k < 60 * 90 && !stage.Fight.IsOver; k++)
+                {
+                    if (since == later)
+                    {
+                        stage.Fill(ways % 4, 100_000);
+                        stage.Flick(ways % 4);
+                        ways++;
+                        left = 90;
+                    }
+                    stage.Next();
+                    var now = stage.Fight.Moment.Kind;
+                    since = was == MomentKind.Between && now != was ? 0 : since >= 0 ? since + 1 : -1;
+                    was = now;
+                    if (left-- <= 0) continue;
+                    if (CutInShow.HasPanel(stage.Show.Over)) seen++;
+                    if (stage.Show.LightOfHer < 1) dim++;
+                }
+                Assert.That(ways, Is.GreaterThan(1));
+            }
+            TestContext.Out.WriteLine($"{seen} pictures with her, {dim} dim");
+            Assert.That(seen, Is.GreaterThan(600));
+            Assert.That(dim, Is.LessThanOrEqualTo(60), "pictures in which she is there with less than all of her light");
+        }
+
+        /// <summary>
         /// An Arts ends a battle and is not over itself. The fight does not tick on the way to the next one, so there it still ran, had struck, and its color was gone: sky and ground were black for up to 2.3 s, as long as the
         /// cut-in of the next one stood. The team, its numbers and the fights are those of the film (90 times in 60 fights then).
         /// </summary>
