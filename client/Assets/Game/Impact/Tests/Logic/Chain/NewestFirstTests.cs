@@ -43,6 +43,14 @@ namespace Game.Impact.Tests
         public void WhatWasThereStepsBack()
         {
             var shares = new List<float[]>();
+            // The hands let one wait for the other now. Orders that come past them, as from Auto and from friends, still lie over each other.
+            var together = SwipeTests.Ready(ArtsStage.Story, 2, 100_000);
+            for (var k = 0; k < 240; k++)
+            {
+                if (k % 8 == 0 && k < 24 && together.Fight.Figures[1 + (k / 8)].Unit.Setup is var setup) together.Fight.Press(new BattleInput(0, setup.PlayerSlot, setup.UnitSlot, InputAction.Arts));
+                together.Next();
+                shares.Add(together.Effects.Shares(EffectLayer.Charge).ToArray());
+            }
             CastingTests.Play(ArtsStage.Story, 4, 2, stage => shares.Add(stage.Effects.Shares(EffectLayer.Charge).ToArray()));
             CastingTests.Play(ArtsStage.Giant, 4, 2, stage => shares.Add(stage.Effects.Shares(EffectLayer.Impact).ToArray()));
             Assert.That(shares.SelectMany(s => s).Max(), Is.EqualTo(1f).Within(.001f));
@@ -99,7 +107,7 @@ namespace Game.Impact.Tests
             var then = colors.First(c => c.Ms >= 115);
             Assert.That(Math.Max(then.Red, Math.Max(then.Green, then.Blue)) / 255f, Is.InRange(.2f, .33f)); // .33 to .55 in T-258: that bright it was one flat color, and the place was lost in it (T-264)
             Assert.That(then.Blue, Is.GreaterThan(then.Red), "water");
-            Assert.That(then.Alpha, Is.GreaterThan(.75f)); // .8 is all of it: the place shows through
+            Assert.That(then.Alpha, Is.InRange(.5f, ImpactShow.FloodIsDrawn + .001f)); // .66 is all of it, .8 in the first part of T-264: over two thirds of a fight the place was a sheet of one colour
             Assert.That(stage.Show.Field[0].Alpha, Is.Zero, "and it goes");
         }
 

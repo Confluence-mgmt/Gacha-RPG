@@ -85,7 +85,7 @@ public sealed class AppleDoorTests(PostgresFixture postgres)
         };
         foreach (var (what, body) in forgeries) Assert.True(await shop.KnockAsync(body) == HttpStatusCode.BadRequest, what);
         await shop.Notices.RunOnceAsync(default);
-        Assert.Equal(before, await shop.Shop.TablesAsync());
+        await shop.Shop.NothingMovedAsync(before);
         Assert.Empty(shop.Apple.Calls); // and Apple is not asked for any of them
         Assert.DoesNotContain(shop.Shop.Log.Lines, line => line.Contains(StandInApple.IdOf(paid), StringComparison.Ordinal));
         await NoticeShop.HasAsync(buyer, 0, 499);

@@ -55,7 +55,7 @@ namespace Game.FramePlayer.Tests
 
         private sealed class Seen
         {
-            public int Hits, Plays, Ghosts, Bolts, Waits, Turned, Held, Runs, FromHisPlace;
+            public int Hits, Plays, Ghosts, Bolts, Waits, Turned, Held, Runs, Alone, FromHisPlace;
             public float Most, MostTurn;
             public List<string> Wrong { get; } = new List<string>();
             public HashSet<string> Poses { get; } = new HashSet<string>();
@@ -167,6 +167,12 @@ namespace Game.FramePlayer.Tests
                     // Four skills fall in one tick here. One of them leads and goes to the enemy, and the others strike from where one sees them (T-264: Casting, Figure.Goes): his way is looked at, theirs is counted.
                     // He too stands so far beside an enemy (KeepsOff) that the head and the chest of both are seen, and who would strike from behind him does not turn round before him.
                     if (Runners.Contains(party[i]) && !isCalm) seen.Runs++;
+                    // While nobody else has anything to do, it is he who leads, and then he is there: counted alone, a fight in which nobody ever goes to the enemy stayed green.
+                    if (Runners.Contains(party[i]) && !isCalm && Enumerable.Range(0, party.Length).All(o => o == i || fight.Figures[o].Unit.Action.Phase == ActionPhase.None))
+                    {
+                        seen.Alone++;
+                        Is(figure.Goes > .9f, $"hit {struck[i]}: he strikes alone, and has gone {figure.Goes:0.00} of his way");
+                    }
                     if (Runners.Contains(party[i]) && !isCalm && (figure.Goes < 1 || (wanted.LooksBack && body.Wide > 0))) seen.FromHisPlace++;
                     else if (Runners.Contains(party[i]) && !isCalm)
                     {
@@ -305,7 +311,7 @@ namespace Game.FramePlayer.Tests
         private static void Say(List<Seen> all)
         {
             var wrong = all.SelectMany(s => s.Wrong).ToArray();
-            TestContext.WriteLine($"{all.Sum(s => s.Hits)} hits, {all.Sum(s => s.Held)} held back, {all.Sum(s => s.Plays)} pictures of plays, {all.Sum(s => s.Ghosts)} after-images, {all.Sum(s => s.Waits)} waits, {all.Sum(s => s.Turned)} leaned; {all.SelectMany(s => s.Poses).Distinct().Count()} abilities; {all.Sum(s => s.FromHisPlace)} of {all.Sum(s => s.Runs)} blows of runners fall from his place");
+            TestContext.WriteLine($"{all.Sum(s => s.Hits)} hits, {all.Sum(s => s.Runs)} at close quarters, {all.Sum(s => s.Alone)} of them alone, {all.Sum(s => s.FromHisPlace)} from his place, {all.Sum(s => s.Held)} held back, {all.Sum(s => s.Plays)} pictures of plays, {all.Sum(s => s.Ghosts)} after-images, {all.Sum(s => s.Waits)} waits, {all.Sum(s => s.Turned)} leaned; {all.SelectMany(s => s.Poses).Distinct().Count()} abilities; {all.Sum(s => s.FromHisPlace)} of {all.Sum(s => s.Runs)} blows of runners fall from his place");
             // The first two of each kind, and how many there are.
             var kinds = wrong.GroupBy(w => w.Substring(0, 4) + string.Concat(w.Substring(w.IndexOf(" of it: ", StringComparison.Ordinal) + 8).Where(c => !char.IsDigit(c) && c != '-')));
             if (wrong.Length > 0) Assert.Fail($"{wrong.Length} wrong:\n" + string.Join("\n", kinds.SelectMany(g => g.Take(2).Append($"    {g.Count()} of these"))));
