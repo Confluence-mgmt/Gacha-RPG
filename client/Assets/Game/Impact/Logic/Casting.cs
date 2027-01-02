@@ -37,7 +37,7 @@ namespace Game.Impact
 
         /// <summary>
         /// The places of the party, from the right edge of what is seen and up from the lower edge of the band: two behind and two before them, each on a depth of his own, and they are the same while they wait, while an Arts strikes
-        /// and afterwards (T-264). Until then all of them walked to other places for each Arts, and on the way one hid the other for up to half a second and more: of 128 chains with every team 16 s together, and now 2.5 s. Who
+        /// and afterwards (T-264). Until then all of them walked to other places for each Arts, and on the way one hid the other for up to half a second and more: in 128 chains with teams by the dice 16.1 s together, and now 1.3 s. Who
         /// strikes near goes from there to the enemy and comes back; who strikes from afar stays. When the camera is near there is less room, and they move together.
         /// </summary>
         private static readonly (float X, float Up)[] Places = { (110, 80), (160, 340), (500, 250), (330, 560) };

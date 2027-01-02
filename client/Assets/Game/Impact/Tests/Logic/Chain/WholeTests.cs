@@ -92,7 +92,7 @@ namespace Game.Impact.Tests
 
         /// <summary>
         /// The three teams above said .134 s, and others had heaps of .4 to .65 s, for all of them walked to other places with each Arts: of these 128 chains, with teams, orders and pauses by the dice, 73 stretches with 16 s
-        /// together. Since each hero has one place for the whole fight it is 13 with 2.5 s, and no stretch is longer than .27 s: there somebody strikes who passes before another one.
+        /// together. Since each hero has one place for the whole fight it is 7 with 1.3 s, and no stretch is longer than .23 s: there somebody strikes who passes before another one.
         /// </summary>
         [Test]
         public void NoTeamIsAHeap([Range(0, 15)] int part, [Values(1, 2)] int speed)
@@ -126,7 +126,7 @@ namespace Game.Impact.Tests
                 }
             }
             TestContext.Out.WriteLine(text);
-            Assert.That(longest, Is.LessThanOrEqualTo(.28f), text);
+            Assert.That(longest, Is.LessThanOrEqualTo(.25f), text);
             Assert.That(sum, Is.LessThanOrEqualTo(.6f), text);
         }
 
