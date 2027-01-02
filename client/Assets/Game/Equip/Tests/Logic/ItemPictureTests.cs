@@ -17,8 +17,6 @@ namespace Game.Equip.Tests
     /// <summary>T-244: a thing looks the same wherever it is shown, and as in the fight.</summary>
     public sealed class ItemPictureTests
     {
-        private static string Plainly(string item) => item.Replace("eq_", "").Replace("worn_", "").Replace("polished_", "");
-
         [Test]
         public void EveryItemHasItsOwn()
         {
@@ -29,9 +27,8 @@ namespace Game.Equip.Tests
                 Assert.AreEqual(FightWords.PictureOf(item.Id), art, item.Id + ": the same as in the fight");
                 Assert.IsNull(tint, "it has its own colors");
                 Assert.IsTrue(File.Exists(Path.Combine(KitFiles.Assets, "Game/BattleOverlay/Resources/Looks/Plain/Pictures", art + ".png")), item.Id + " needs " + art);
-                // A worn or polished one is the same thing. Nothing else shares.
-                if (pictures.TryGetValue(art, out var other)) Assert.AreEqual(other, Plainly(item.Id), art);
-                pictures[art] = Plainly(item.Id);
+                Assert.IsFalse(pictures.TryGetValue(art, out var other), $"{item.Id} and {other} look alike");
+                pictures[art] = item.Id;
             }
             CollectionAssert.AreEquivalent(Things.Painted.Select(p => "item_" + p), pictures.Keys, "so many are held at once at most, and no picture without a thing");
         }

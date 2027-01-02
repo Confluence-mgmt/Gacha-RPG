@@ -30,6 +30,9 @@ namespace Game.RoomScreens
 
         public override string? Title => Desk.Words.Text(TextIds.Join);
 
+        /// <summary>Nobody waits: what else one does with others, and before that is open, what else there is. On a lower glass it would lie below the end, where nobody sees it.</summary>
+        public override string? LeadsTo => !_loaded || Rows > 0 || Desk.GlassHigh < Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow ? null : MenuFrame.LeadPlace(Desk, "Raid") != null ? "Raid" : "Missions";
+
         private int Rows => _rooms.Length + _friends.Length;
 
         public override IEnumerable<Element> Parts()
@@ -45,7 +48,7 @@ namespace Game.RoomScreens
                 else if (RoomPlaces.CodeIn(_code) == null) e.Tint = "off";
             });
             if (_loaded && Rows == 0)
-                yield return Make.Part("None", "empty-state", "top", 57, 850, 966, 500, e => (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.NoOpen), words.Text(TextIds.NoOpenAbout)));
+                yield return Make.Part("None", "empty-state", "list", 57, 850, 966, 500, e => (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.NoOpen), words.Text(TextIds.NoOpenAbout)));
             foreach (var e in _list.Parts(Rows, Row, Pushed)) yield return e;
         }
 

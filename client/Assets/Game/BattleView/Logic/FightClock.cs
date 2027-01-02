@@ -27,6 +27,9 @@ namespace Game.BattleView
         /// <summary>After a hiccup the fight is late, instead of jumping ahead.</summary>
         public const float LongestFrame = 0.1f;
 
+        /// <summary>No tick comes while the way to the next battle is shown, so there nothing can jump ahead: it goes by real time. Else its dark of half a second took two at three pictures a second (T-264).</summary>
+        private const float LongestOnTheWay = 1;
+
         private readonly IReadOnlyList<int> _speeds;
         private double _waiting;
         private bool _over, _ticksWait;
@@ -78,7 +81,7 @@ namespace Game.BattleView
         {
             // Also for a time that is no number: nothing passes.
             if (IsHeld || !(seconds > 0)) return;
-            var passed = (double)Math.Min(seconds, LongestFrame) * ticksPerSecond * Speed;
+            var passed = (double)Math.Min(seconds, TicksWait ? LongestOnTheWay : LongestFrame) * ticksPerSecond * Speed;
             if (!TicksWait && !RunsOut) _waiting += passed;
             Time += passed;
         }

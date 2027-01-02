@@ -38,7 +38,7 @@ namespace Game.Menu.Tests
         private static bool IsThere(PaperMenu menu, string id) => BoxOf(menu, id).Bottom > 0;
 
         [Test]
-        public void TheEndIsSoft([Values(0, 1, 2)] int glass)
+        public void TheEndIsSoft([Values(0, 1, 2, 3)] int glass)
         {
             using var menu = Open(20, glass);
             Box foot = BoxOf(menu, "List/Foot edge"), row = BoxOf(menu, "Row/0");
@@ -105,11 +105,12 @@ namespace Game.Menu.Tests
 
         /// <summary>No banner leads to a place that is still closed or switched off, whichever it is: it is not there, and comes when the place opens.</summary>
         [Test]
-        public void NoBannerLeadsToAClosedPlace([Values("Raid", "Missions", "Alchemist", "Join")] string to, [Values("", "locked", "off")] string why)
+        public void NoBannerLeadsToAClosedPlace([Values("Raid", "Missions", "Alchemist", "Join", "World")] string to, [Values("", "locked", "off")] string why)
         {
-            CollectionAssert.AreEquivalent(new[] { "Raid", "Missions", "Alchemist", "Join" }, MenuFrame.Leads.Keys);
+            CollectionAssert.AreEquivalent(new[] { "Raid", "Missions", "Alchemist", "Join", "World" }, MenuFrame.Leads.Keys);
             using var menu = new PaperMenu(new MenuPlace("Units", () => new Short(2, to)), new MenuPlace(to, () => new Short(1)) { Feature = "Somewhere" }); // without a Needs, as the raid has it
-            menu.Player.Progress.Unlocks.Single(u => u.What == MenuFrame.Leads[to].Needs).Open = why != "locked";
+            if (MenuFrame.Leads[to].Needs == null && why == "locked") return; // the story is never locked
+            if (MenuFrame.Leads[to].Needs != null) menu.Player.Progress.Unlocks.Single(u => u.What == MenuFrame.Leads[to].Needs).Open = why != "locked";
             if (why == "off") menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Somewhere", Text = "Later." });
             menu.Start();
             menu.Tap("Tabs/Units");
@@ -129,7 +130,7 @@ namespace Game.Menu.Tests
 
         /// <summary>T-273: few rows get higher until the page is full, by a third at most. A long list stays as drawn, and so does a button on a row.</summary>
         [Test]
-        public void AFewRowsFillThePage([Values(0, 1, 2)] int glass, [Values(2, 5, 20)] int rows)
+        public void AFewRowsFillThePage([Values(0, 1, 2, 3)] int glass, [Values(2, 5, 20)] int rows)
         {
             using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Few", () => new Few(rows)));
             menu.Start();
@@ -156,7 +157,7 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public void AtRestItEndsWithAWholeRowAndAnArrow([Values(0, 1, 2)] int glass)
+        public void AtRestItEndsWithAWholeRowAndAnArrow([Values(0, 1, 2, 3)] int glass)
         {
             using var menu = Open(20, glass);
             bool Seen(string id) => menu.Moved().Any(p => p.Id == id);
@@ -186,10 +187,10 @@ namespace Game.Menu.Tests
 
         /// <summary>A long list draws only the rows in sight. Its window is as high as before when the page is drawn anew at its end, where others are in sight (review of 55118eaa: it grew by 33).</summary>
         [Test]
-        public void TheWindowStaysWhenThePageIsDrawnAnew([Values(4, 20, 61, 100, 333)] int count, [Values(0, 1, 2)] int glass)
+        public void TheWindowStaysWhenThePageIsDrawnAnew([Values(4, 20, 61, 100, 333)] int count, [Values(0, 1, 2, 3)] int glass)
         {
             Cards.Count = count;
-            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
             menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(1000);
@@ -209,10 +210,10 @@ namespace Game.Menu.Tests
 
         /// <summary>The arrow says that something follows. Empty space is nothing.</summary>
         [Test]
-        public void NoArrowOverEmptySpace([Values(20, 61, 100)] int count, [Values(0, 1, 2)] int glass)
+        public void NoArrowOverEmptySpace([Values(20, 61, 100)] int count, [Values(0, 1, 2, 3)] int glass)
         {
             Cards.Count = count;
-            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
             menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(1000);

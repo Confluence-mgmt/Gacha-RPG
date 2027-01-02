@@ -47,7 +47,7 @@ namespace Game.Units
             var element = leader == null ? "neutral" : Things.ElementOf(desk.Config, leader.Unit);
             var kind = element == "neutral" ? "empty" : leader!.Tier >= Ascended ? "ascended" : element;
             var (x, line, grows) = ((1080 - Whole) / 2, _feet - Before, _hangs == "bottom");
-            yield return Make.Part("Strip", "art", grows ? "tall" : "top", x, _top, Whole, line - _top, e => e.Art = "strip_wall_" + kind);
+            yield return Make.Part("Strip", "art", grows ? "tall" : "top", x, _top, Whole, line - _top, e => (e.Art, e.Form) = ("strip_wall_" + kind, grows ? "cover" : "")); // a taller phone sees more of it, and nothing is pulled
             // As large as the wall is high.
             var sign = line - _top - 30;
             if (element != "neutral") yield return Make.Part("StripSign", "art", grows ? "between" : "top", (1080 - sign) / 2, _top + 22, sign, sign, e => e.Art = "strip_sign_" + element);

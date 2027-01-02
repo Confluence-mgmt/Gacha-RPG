@@ -73,11 +73,25 @@ public sealed class PurchaseServer(PostgresFixture postgres) : IAsyncLifetime, I
         return names.Zip(rows.Split(' ')).ToDictionary(table => table.First, table => table.Second);
     }
 
+    /// <summary>Nothing was written since, in no table. When something was, it says where: the whole list is too long for any log.</summary>
+    public async Task NothingMovedAsync(Dictionary<string, string> before)
+    {
+        var now = await TablesAsync();
+        var moved = before.Keys.Union(now.Keys).Where(table => before.GetValueOrDefault(table) != now.GetValueOrDefault(table)).Order(StringComparer.Ordinal);
+        Assert.Equal("", string.Join(", ", moved));
+    }
+
     public Task<long> CountAsync(string table) => ScalarAsync<long>(Server.Database, $"SELECT count(*) FROM {table}");
 
     internal ClosingJob Closings => Server.Services.GetRequiredService<ClosingJob>();
 
     internal StartsJob Starts => Server.Services.GetRequiredService<StartsJob>();
+
+    /// <summary>
+    /// For a test that compares all tables: the job that tells the stores counts its tries in purchase_closings, a moment after each booking and beside the test.
+    /// A store that says no does not stop it, and to wait for the first try is not enough: what is due again is tried again.
+    /// </summary>
+    public Task TellNobodyAsync() => Closings.StopAsync(CancellationToken.None);
 
     /// <summary>The server does it by itself, a moment after the booking.</summary>
     public Task AllToldAsync() => Waits.UntilAsync(async () => await CountAsync("purchase_closings") == 0, "the stores were not told");
