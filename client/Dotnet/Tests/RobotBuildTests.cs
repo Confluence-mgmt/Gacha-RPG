@@ -92,7 +92,7 @@ namespace Game.Client.Tests
             "Read().GetRawTextureData<byte>", "RobotEyes.Look", "RobotEyes.Moves", "RobotEyes.Page", "RobotEyes.Ways", "RuntimePanelUtils.ScreenToPanel", "Say", "SceneManager.GetActiveScene",
             "Screens", "Shoot", "System.Diagnostics.Stopwatch.StartNew", "Thread.Sleep", "Where", "Word", "Write", "_alarm.Pass", "_beep.Play", "_beep.clip.SetData", "_heard.Add", "_heard.Take",
             "_line.Write", "_shot.ReadPixels", "client.Connect", "client.GetStream", "gameObject.AddComponent<AudioSource>", "hit.GetComponent<PanelEventHandler>", "holder.AddComponent<RobotRunner>",
-            "int.Parse", "newThread(Hear){IsBackground=true,Name=\"robot hears\"}.Start", "order.Finger", "order.Lasts", "overlay.Under", "panel.Pick", "parts.Add", "parts.AddRange", "robot.Open",
+            "int.Parse", "newThread(Hear){IsBackground=true,Name=\"robot hears\"}.Start", "order.Fingers", "order.Lasts", "overlay.Under", "panel.Pick", "parts.Add", "parts.AddRange", "robot.Open",
             "s.Describe", "s.Part", "s.Ways", "s.transform.GetSiblingIndex", "set GameTime.Step=", "set InputSystem.settings.backgroundBehavior=", "set Time.captureDeltaTime=",
             "set _beep.bypassEffects=", "set _beep.clip=", "set _beep.ignoreListenerPause=", "set _beep.ignoreListenerVolume=", "set robot._step=", "sound.Reinterpret<byte>", "string.Join", "to.Write",
             "wanted",

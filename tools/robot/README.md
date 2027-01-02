@@ -27,8 +27,19 @@ Each run is a fresh install with a new and empty server. It leaves a folder, and
 | `pictures/` | The glass before each tap, and at each moment of a fight |
 | `taps.txt` | Each tap: when, where, on what, on which page, and where it led |
 | `app.log`, `server.log` | What the app and the server said |
+| `run.json`, `finds.txt` | What a rescue needs, written as the run goes |
 
 Exit: 0 green, 1 red, 2 the machine was not ready, which says nothing about the app.
+
+### When the machine goes out in the middle
+
+A run that was cut off has no `film.mp4` and no `report.txt`. Both can still be made, because pictures, sound, taps and finds are written as the run goes. Only the last few seconds are lost:
+
+```bash
+bash tools/robot/play.sh --rescue /tmp/gacha-rpg-robot/runs/<time>/1080x1920
+```
+
+It is always red and says CUT OFF. What stands below that is true all the same: the faults in the log, whether sound and picture fit at the first clap, and whether the game is heard.
 
 ### Step by step, seeing only what a player sees
 
@@ -39,6 +50,7 @@ bash tools/robot/hand.sh tap 540 1290                     # in points of that pi
 bash tools/robot/hand.sh swipe 130 1600 130 1400 150      # from, to, in so many milliseconds
 bash tools/robot/hand.sh drag 130 1600 130 1400 600 900   # as with a mouse: rests for 600 ms, then goes for 900
 bash tools/robot/hand.sh hold 130 1600 800
+bash tools/robot/hand.sh two 130 1700 400 1700 66         # two fingers: the second comes 66 ms later, and they go together. Apps built before 2 January 2027 refuse it
 bash tools/robot/hand.sh wait 2000                        # of the game's time
 bash tools/robot/hand.sh end                              # now the film is made
 ```
