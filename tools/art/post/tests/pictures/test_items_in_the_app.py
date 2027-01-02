@@ -1,6 +1,7 @@
 """What the app shows of the painted items (T-261), looked at in the real files. So it needs Git LFS and runs in the part "pictures" of the full check: without the pictures it is skipped, and there that is red."""
-import json, sys, unittest
+import json, os, sys, unittest
 import unittest.mock
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -67,14 +68,17 @@ class InTheApp(unittest.TestCase):
         """Of a sign only the twenty are asked: vial and horn lie on two whetstones, and really are in the picture."""
         return max((t for t in self.things if not sign or t not in ("vial", "horn")), key=lambda thing: likeness(pic, self.things[thing]))
 
+    def bests(self, asked):
+        """best() of many pictures side by side: each is compared with every painted thing in every size, which took two minutes one after the other. OpenCV lets the others work meanwhile."""
+        with ThreadPoolExecutor(os.cpu_count()) as many: return list(many.map(lambda one: self.best(*one), asked))
+
     def test_each_file_shows_the_thing_that_the_list_names(self):
         """shown.json is made by hand. Every picture that the script writes is in it, and every painted thing."""
         self.assertEqual({f.stem.removesuffix("_cut") for f in self.made}, set(self.shown)); self.assertEqual(set(self.things), set(self.shown.values())); self.assertEqual(22, len(self.things), "the twenty of T-261, and vial and horn")
-        for name, thing in self.shown.items():
-            with self.subTest(name): self.assertEqual(thing, self.best(opened(self.place(name)), name.startswith("icon_")))
-        for file in self.made:
-            if file.stem.endswith("_cut"):
-                with self.subTest(file.stem): self.assertEqual(self.shown[file.stem.removesuffix("_cut")], self.best(opened(file)[:, 173:], False))
+        cuts = [f for f in self.made if f.stem.endswith("_cut")]
+        asked = [*((n, t, opened(self.place(n)), n.startswith("icon_")) for n, t in self.shown.items()), *((f.stem, self.shown[f.stem.removesuffix("_cut")], opened(f)[:, 173:], False) for f in cuts)]
+        for (name, thing, *_), found in zip(asked, self.bests([one[2:] for one in asked]), strict=True):
+            with self.subTest(name): self.assertEqual(thing, found)
 
     def test_each_has_the_color_and_the_badge_of_its_element(self):
         """Fire and water swapped in the script: the stone by its hue (0 to 180, by hand), and the badge at its foot."""
