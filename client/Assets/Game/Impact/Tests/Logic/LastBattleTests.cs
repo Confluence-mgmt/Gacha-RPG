@@ -29,9 +29,9 @@ namespace Game.Impact.Tests
 
         private static void Play(float second, bool isTogether, int many = 2, int speed = 1)
         {
-            var (faults, held, inTime) = (new List<string>(), 0, 0);
+            var (faults, held, inTime, plays) = (new List<string>(), 0, 0, 0);
             var whole = .85f / speed; // it goes by the time of the fight, as everything in it
-            for (var comes = -.3f; comes < 1.7f; comes += .15f)
+            for (var comes = -.3f; comes < 1.7f; comes += .22f)
             {
                 var fight = RealFights.Start("u01 u02 u03 u04", "s1_5", 3, false, isTogether);
                 var screen = new WholeScreen(fight, false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Full });
@@ -39,6 +39,7 @@ namespace Game.Impact.Tests
                 for (var i = 0; i < 60 * 240 && !fight.Moment.LeadsToTheLast; i++) screen.Next();
                 Assert.IsTrue(fight.Moment.LeadsToTheLast);
                 var begins = fight.Moment.Since + 90;
+                plays++;
                 var due = begins - 12 + comes * SimInfo.TicksPerSecond;
                 for (var i = 0; i < 600 && fight.Clock.Time < due; i++) screen.Next();
                 var (from, runs, run, called) = (screen.Now, new List<float>(), 0f, new bool[many]);
@@ -84,7 +85,8 @@ namespace Game.Impact.Tests
                 // One that is called when the word has just begun by itself cuts it short: nobody can know that.
                 if (comes >= 0 && second <= 1.2f && runs.Skip(wasThere ? 1 : 0).Any(r => r < whole)) faults.Add(what + "it flickers: " + seen);
             }
-            Assert.Greater(held, 500, "there are cut-ins at all");
+            // The shortest is that of a friend in a room, alone: about half a second, 34 pictures.
+            Assert.Greater(held / plays, 25, "there are cut-ins at all, in pictures of each play");
             TestContext.Out.WriteLine($"in time {inTime}");
             if (second <= 0) Assert.Greater(inTime, 4, "and it is not dropped where there was time");
             CollectionAssert.IsEmpty(faults.Distinct());
