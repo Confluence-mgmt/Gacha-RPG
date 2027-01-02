@@ -13,7 +13,7 @@ def steps(part):
 # dotnet ends in one of two ways, by how much it is asked to say.
 PASSED = "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3'; echo '     Passed: 3'"
 # What the other commands of the steps say when all is well.
-FINE = PASSED + "; echo 'Ran 3 tests in 0.1s'; echo 'prepare: ok'; echo 'config: ok, version 1'; echo 'balance: ok, 1000 fights'; echo 'tokens_only: ok'; echo 'pictures: ok'"
+FINE = PASSED + "; echo 'Ran 3 tests in 0.1s'; echo 'prepare: ok'; echo 'config: ok, version 1'; echo 'balance: ok, 1000 fights'; echo 'tokens_only: ok'; echo 'pictures: ok'; echo 'Build succeeded.'"
 # How a pretend command ends. What the real dotnet says when no test fits the filter is green for it: it ends with 0. So is a Python file without tests.
 RED = {
     "fails": "echo 'Failed!  - Failed:     1, Passed:     2, Skipped:     0, Total:     3'; exit 1",
@@ -297,10 +297,21 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         self.assertGreater(int(re.search(r"<AssemblySelectLimit>(\d+)<", (project / "nunit.runsettings").read_text()).group(1)), 100_000)
 
     folders = {**{part: ["server/Game.Server.Tests"] for part in cut["40-server"]}, **{part: ["client/Dotnet/Tests"] for part in cut["50-client"]},
-               "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer"],
-               "client-6": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"], "config": ["shared/Game.Config.Tests"]}
+               "config": ["shared/Game.Config.Tests"],
+               "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer", "client/Dotnet/RealServer"],
+               "client-6": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"]}
     # These run whole, and what is said to them besides.
-    whole = {"shared/Game.Config.Tests": [], "client/Dotnet/ServerTests": [], "client/Dotnet/RealServer": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
+    whole = {"shared/Game.Config.Tests": [], "client/Dotnet/ServerTests": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
+
+    # Cut inside one part, into programs side by side: the last takes what the others leave.
+    beside = {"client/Dotnet/RealServer": ["~Game.Client.RealServer.StretchTests.", "!~Game.Client.RealServer.StretchTests."]}
+    of_step = {"server/Game.Server.Tests": "40-server", "client/Dotnet/Tests": "50-client"}
+
+    def test_what_is_cut_inside_a_part_is_whole(self):
+        for folder, ways in self.beside.items():
+            self.assertEqual(sorted(way.replace("!", "") for way in ways[:-1]), sorted(one.replace("!", "") for one in ways[-1].split("&")))
+            self.assertTrue(all(way[0] == "~" for way in ways[:-1]) and all(one.startswith("!~") for one in ways[-1].split("&")))
+            for way in ways[:-1]: self.assertIn(way[1:], tests_in(folder + "/**/*.cs"), "no such class any more")
 
     def test_a_red_run_makes_the_part_red(self):
         for part in self.parts:
@@ -321,8 +332,11 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         for part, folders in self.folders.items():
             asked = [one[1:] for one in pretend(part)[2] if one[:2] == ["dotnet", "test"]]
             self.assertEqual([["test", folder] for folder in folders], [one[:2] for one in asked])
-            for one in asked:
-                step = next((step for step, own in self.cut.items() if part in own and one[1] not in self.whole), None)
+            for folder, ways in self.beside.items():  # side by side, so either may be first
+                mine = [one[2:] for one in asked if one[1] == folder]
+                if mine: self.assertEqual(sorted(["--no-build", "--filter", "FullyQualifiedName" + way] for way in ways), sorted(mine))
+            for one in (one for one in asked if one[1] not in self.beside):
+                step = self.of_step.get(one[1])
                 own = ["--filter", self.filters(step, part)] if step else self.whole[one[1]]
                 self.assertEqual(own, one[2:2 + len(own)])
                 rest = one[2 + len(own):]

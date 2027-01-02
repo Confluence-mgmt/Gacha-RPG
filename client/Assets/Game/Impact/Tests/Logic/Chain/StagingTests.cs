@@ -22,37 +22,51 @@ namespace Game.Impact.Tests
         private const double ToPass = .35, ToLeap = .76;
 
         [Test]
-        public void OneLeadsAndAllAreSeen([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(0, 1, 2, 3, 4)] int swipes)
+        public void OneLeadsAndAllAreSeen([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(0, 1, 2, 3, 4)] int swipes) => CastingTests.OfFour(place, swipes).Staged.Judge();
+
+        /// <summary>What is counted in all pictures of four fights. They are played once for this class and for <see cref="CastingTests"/>.</summary>
+        internal sealed class Glance
         {
-            Count byLead = new Count("the enemy's head and chest behind the one who strikes him"), byOthers = new Count("the enemy behind one who does not lead"), lead = new Count("who leads"), pairs = new Count("two heroes"), whole = new Count("whole on the glass");
-            for (ulong seed = 1; seed <= 4; seed++)
+            private readonly string where;
+            private ulong seed;
+            private readonly Count byLead = new Count("the enemy's head and chest behind the one who strikes him"), byOthers = new Count("the enemy behind one who does not lead"), lead = new Count("who leads"), pairs = new Count("two heroes"), whole = new Count("whole on the glass");
+
+            public Glance(string where) => this.where = where;
+
+            public void Begin(ulong one)
             {
+                seed = one;
                 foreach (var count in new[] { byLead, byOthers, lead, pairs, whole }) count.Begin();
-                CastingTests.Play(place, swipes, seed, stage =>
-                {
-                    if (CastingTests.IsCovered(stage)) return;
-                    var figures = stage.Fight.Figures;
-                    var heroes = Enumerable.Range(0, 4).Where(stage.IsThere).ToArray();
-                    for (var i = 4; i < figures.Count; i++)
-                        if (stage.IsThere(i) && figures[i].Unit.Alive) byLead.Add(i, stage.HiddenShare(i, o => o == stage.Show.Casting.Lead, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} {string.Join(" ", heroes.Select(o => $"{o}:{stage.HiddenShare(i, k => k == o, true):0.0} {figures[o].Pose}"))} lead {stage.Show.Casting.Lead}");
-                    for (var i = 4; i < figures.Count; i++)
-                        if (stage.IsThere(i) && figures[i].Unit.Alive) byOthers.Add(i, stage.HiddenShare(i, o => o < 4 && o != stage.Show.Casting.Lead, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} lead {stage.Show.Casting.Lead}");
-                    foreach (var i in heroes)
-                    {
-                        if (i == stage.Show.Casting.Lead) lead.Add(i, stage.HiddenShare(i) <= OfTheLead, $"{seed} {stage.Now:0.00} {i}");
-                        foreach (var o in heroes.Where(o => o > i)) pairs.Add((i * 4) + o, Math.Max(stage.HiddenShare(i, k => k == o), stage.HiddenShare(o, k => k == i)) <= OfTwo, $"{seed} {stage.Now:0.00} {i}{o} lead {stage.Show.Casting.Lead} at {stage.Seen(i).Box.Left:0},{stage.Seen(i).Box.Bottom:0} {stage.Seen(o).Box.Left:0},{stage.Seen(o).Box.Bottom:0}");
-                        var (box, view) = (stage.Seen(i).Box, stage.Fight.Gate.View);
-                        float left = view.OnGlass(box.Left, 0).X, right = view.OnGlass(box.Right, 0).X, low = view.OnGlass(0, box.Bottom).Y;
-                        whole.Add(i, left > -OnTheGlass && right < stage.Layout.Width + OnTheGlass && low < stage.Layout.FieldHeight + OnTheGlass, $"{seed} {stage.Now:0.00} {i} {left:0} {right:0} {low:0}");
-                    }
-                });
             }
-            foreach (var count in new[] { byLead, byOthers, lead, pairs, whole }) TestContext.Out.WriteLine($"{place} {swipes} {count}");
-            foreach (var count in new[] { byOthers, lead, whole }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToPass), count.ToString());
-            foreach (var count in new[] { byLead, pairs }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToLeap), count.ToString());
-            foreach (var count in new[] { byOthers, lead, whole }) Assert.That(count.Share, Is.GreaterThanOrEqualTo(Nearly), count.ToString());
-            Assert.That(byLead.Share, Is.GreaterThanOrEqualTo(BesideTheStriker), byLead.ToString());
-            Assert.That(pairs.Share, Is.GreaterThanOrEqualTo(OfTwoMostly), pairs.ToString());
+
+            public void Look(ArtsStage stage)
+            {
+                if (CastingTests.IsCovered(stage)) return;
+                var figures = stage.Fight.Figures;
+                var heroes = Enumerable.Range(0, 4).Where(stage.IsThere).ToArray();
+                for (var i = 4; i < figures.Count; i++)
+                    if (stage.IsThere(i) && figures[i].Unit.Alive) byLead.Add(i, stage.HiddenShare(i, o => o == stage.Show.Casting.Lead, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} {string.Join(" ", heroes.Select(o => $"{o}:{stage.HiddenShare(i, k => k == o, true):0.0} {figures[o].Pose}"))} lead {stage.Show.Casting.Lead}");
+                for (var i = 4; i < figures.Count; i++)
+                    if (stage.IsThere(i) && figures[i].Unit.Alive) byOthers.Add(i, stage.HiddenShare(i, o => o < 4 && o != stage.Show.Casting.Lead, true) <= OfTheEnemy, $"{seed} {stage.Now:0.00} lead {stage.Show.Casting.Lead}");
+                foreach (var i in heroes)
+                {
+                    if (i == stage.Show.Casting.Lead) lead.Add(i, stage.HiddenShare(i) <= OfTheLead, $"{seed} {stage.Now:0.00} {i}");
+                    foreach (var o in heroes.Where(o => o > i)) pairs.Add((i * 4) + o, Math.Max(stage.HiddenShare(i, k => k == o), stage.HiddenShare(o, k => k == i)) <= OfTwo, $"{seed} {stage.Now:0.00} {i}{o} lead {stage.Show.Casting.Lead} at {stage.Seen(i).Box.Left:0},{stage.Seen(i).Box.Bottom:0} {stage.Seen(o).Box.Left:0},{stage.Seen(o).Box.Bottom:0}");
+                    var (box, view) = (stage.Seen(i).Box, stage.Fight.Gate.View);
+                    float left = view.OnGlass(box.Left, 0).X, right = view.OnGlass(box.Right, 0).X, low = view.OnGlass(0, box.Bottom).Y;
+                    whole.Add(i, left > -OnTheGlass && right < stage.Layout.Width + OnTheGlass && low < stage.Layout.FieldHeight + OnTheGlass, $"{seed} {stage.Now:0.00} {i} {left:0} {right:0} {low:0}");
+                }
+            }
+
+            public void Judge()
+            {
+                foreach (var count in new[] { byLead, byOthers, lead, pairs, whole }) TestContext.Out.WriteLine($"{where} {count}");
+                foreach (var count in new[] { byOthers, lead, whole }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToPass), count.ToString());
+                foreach (var count in new[] { byLead, pairs }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToLeap), count.ToString());
+                foreach (var count in new[] { byOthers, lead, whole }) Assert.That(count.Share, Is.GreaterThanOrEqualTo(Nearly), count.ToString());
+                Assert.That(byLead.Share, Is.GreaterThanOrEqualTo(BesideTheStriker), byLead.ToString());
+                Assert.That(pairs.Share, Is.GreaterThanOrEqualTo(OfTwoMostly), pairs.ToString());
+            }
         }
 
         private sealed class Count

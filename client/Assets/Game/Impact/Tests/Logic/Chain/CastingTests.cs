@@ -1,5 +1,6 @@
 #if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using Game.BattleView;
@@ -23,47 +24,81 @@ namespace Game.Impact.Tests
         private const float Mostly = .8f;
 
         [Test]
-        public void NobodyIsHidden([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(0, 1, 2, 3, 4)] int swipes)
+        public void NobodyIsHidden([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(0, 1, 2, 3, 4)] int swipes) => OfFour(place, swipes).Working.Judge();
+
+        private static readonly ConcurrentDictionary<(string, int), Lazy<(Workers, StagingTests.Glance)>> Four = new ConcurrentDictionary<(string, int), Lazy<(Workers, StagingTests.Glance)>>();
+
+        /// <summary>Four fights, looked at by this class and by <see cref="StagingTests"/>: each played them for itself, and they are the same to the last picture.</summary>
+        internal static (Workers Working, StagingTests.Glance Staged) OfFour(string place, int swipes) => Four.GetOrAdd((place, swipes), _ => new Lazy<(Workers, StagingTests.Glance)>(() =>
         {
-            int casts = 0, clear = 0, seen = 0, all = 0, free = 0, pairs = 0, apart = 0;
-            var longest = (Seconds: 0.0, Who: "");
+            var (working, staged) = (new Workers(), new StagingTests.Glance($"{place} {swipes}"));
             for (ulong seed = 1; seed <= 4; seed++)
+            {
+                working.Begin(seed);
+                staged.Begin(seed);
                 Play(place, swipes, seed, stage =>
                 {
-                    var working = Enumerable.Range(0, 4).Where(stage.Show.Casting.Casts).ToArray();
-                    for (var i = 0; i < 4; i++)
-                    {
-                        if (!stage.IsThere(i)) continue;
-                        all++;
-                        if (stage.HiddenShare(i, other => stage.Fight.Figures[other].IsGiant) <= Most) free++;
-                    }
-                    if (IsCovered(stage)) return;
-                    foreach (var i in working)
-                    {
-                        casts++;
-                        var hidden = stage.HiddenShare(i);
-                        if (hidden <= Most) clear++;
-                        var isSeen = hidden <= InPassing;
-                        if (isSeen) seen++;
-                        _since[i] = isSeen ? 0 : _since[i] + ArtsStage.Picture;
-                        if (_since[i] > longest.Seconds) longest = (_since[i], $"{stage.Fight.Figures[i].Id} at {stage.Now:0.0}, seed {seed}, lead {stage.Show.Casting.Lead}, behind {string.Join(" ", Enumerable.Range(0, 4).Where(o => o != i && stage.IsThere(o) && stage.HiddenShare(i, k => k == o) > .2f).Select(o => $"{o} {stage.Fight.Figures[o].Pose}"))}");
-                    }
-                    for (var a = 0; a < working.Length; a++)
-                        for (var b = a + 1; b < working.Length; b++)
-                        {
-                            // On his way to the enemy or home he passes the places of the others (T-264): that is asked above, and here it is about where they stand. Her film carries Kaeda over the field all the time (R98).
-                            if (working.Any(w => (w == working[a] || w == working[b]) && (stage.Fight.Figures[w].Goes is > .01f and < .99f || (stage.Bodies.Of(w) != null && stage.Motion.Of(w) != null)))) continue;
-                            pairs++;
-                            if (Between(stage, working[a], working[b]) >= Casting.Apart) apart++;
-                        }
+                    working.Look(stage);
+                    staged.Look(stage);
                 });
-            TestContext.Out.WriteLine($"{casts} who work, free {clear / (float)casts:0.000}, seen {seen / (float)casts:0.000}, apart {apart / (float)Math.Max(1, pairs):0.000}, longest {longest.Seconds:0.00}");
-            Assert.That(casts, Is.GreaterThan(100));
-            Assert.That(clear / (float)casts, Is.GreaterThanOrEqualTo(Mostly), "who works on an Arts, free but for an edge");
-            Assert.That(seen / (float)casts, Is.GreaterThanOrEqualTo(WithWays), "who works on an Arts");
-            Assert.That(free / (float)all, Is.GreaterThanOrEqualTo(NearlyAll), "behind a boss");
-            Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(NearlyAll), "on one spot");
-            Assert.That(longest.Seconds, Is.LessThanOrEqualTo(ToPass), longest.Who);
+            }
+            return (working, staged);
+        })).Value;
+
+        /// <summary>Whoever works on an Arts, in all pictures of all four fights.</summary>
+        internal sealed class Workers
+        {
+            private readonly double[] _since = new double[4];
+            private ulong seed;
+            private int casts = 0, clear = 0, seen = 0, all = 0, free = 0, pairs = 0, apart = 0;
+            private (double Seconds, string Who) longest = (0, "");
+
+            public void Begin(ulong one)
+            {
+                seed = one;
+                Array.Clear(_since, 0, 4);
+            }
+
+            public void Look(ArtsStage stage)
+            {
+                var working = Enumerable.Range(0, 4).Where(stage.Show.Casting.Casts).ToArray();
+                for (var i = 0; i < 4; i++)
+                {
+                    if (!stage.IsThere(i)) continue;
+                    all++;
+                    if (stage.HiddenShare(i, other => stage.Fight.Figures[other].IsGiant) <= Most) free++;
+                }
+                if (IsCovered(stage)) return;
+                foreach (var i in working)
+                {
+                    casts++;
+                    var hidden = stage.HiddenShare(i);
+                    if (hidden <= Most) clear++;
+                    var isSeen = hidden <= InPassing;
+                    if (isSeen) seen++;
+                    _since[i] = isSeen ? 0 : _since[i] + ArtsStage.Picture;
+                    if (_since[i] > longest.Seconds) longest = (_since[i], $"{stage.Fight.Figures[i].Id} at {stage.Now:0.0}, seed {seed}, lead {stage.Show.Casting.Lead}, behind {string.Join(" ", Enumerable.Range(0, 4).Where(o => o != i && stage.IsThere(o) && stage.HiddenShare(i, k => k == o) > .2f).Select(o => $"{o} {stage.Fight.Figures[o].Pose}"))}");
+                }
+                for (var a = 0; a < working.Length; a++)
+                    for (var b = a + 1; b < working.Length; b++)
+                    {
+                        // On his way to the enemy or home he passes the places of the others (T-264): that is asked above, and here it is about where they stand. Her film carries Kaeda over the field all the time (R98).
+                        if (working.Any(w => (w == working[a] || w == working[b]) && (stage.Fight.Figures[w].Goes is > .01f and < .99f || (stage.Bodies.Of(w) != null && stage.Motion.Of(w) != null)))) continue;
+                        pairs++;
+                        if (Between(stage, working[a], working[b]) >= Casting.Apart) apart++;
+                    }
+            }
+
+            public void Judge()
+            {
+                TestContext.Out.WriteLine($"{casts} who work, free {clear / (float)casts:0.000}, seen {seen / (float)casts:0.000}, apart {apart / (float)Math.Max(1, pairs):0.000}, longest {longest.Seconds:0.00}");
+                Assert.That(casts, Is.GreaterThan(100));
+                Assert.That(clear / (float)casts, Is.GreaterThanOrEqualTo(Mostly), "who works on an Arts, free but for an edge");
+                Assert.That(seen / (float)casts, Is.GreaterThanOrEqualTo(WithWays), "who works on an Arts");
+                Assert.That(free / (float)all, Is.GreaterThanOrEqualTo(NearlyAll), "behind a boss");
+                Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(NearlyAll), "on one spot");
+                Assert.That(longest.Seconds, Is.LessThanOrEqualTo(ToPass), longest.Who);
+            }
         }
 
         /// <summary>Who waits stands apart from the others who wait, and wholly on the glass with his weapon, also while the camera is near (T-264).</summary>
@@ -194,13 +229,9 @@ namespace Game.Impact.Tests
             Assert.That(times, Is.GreaterThan(100));
         }
 
-        [ThreadStatic] private static double[]? Passing;
-        private static double[] _since => Passing ??= new double[4];
-
         /// <summary>None: twenty seconds on Auto. Else so many flicks within three quarters of a second, and all that comes of them.</summary>
         internal static void Play(string place, int swipes, ulong seed, Action<ArtsStage> look, int gauge = 100_000)
         {
-            Array.Clear(_since, 0, 4);
             var stage = swipes == 0 ? new ArtsStage(place, seed, true) : SwipeTests.Ready(place, seed, gauge);
             for (var k = 0; k < 60 * (swipes == 0 ? 24 : 9); k++)
             {

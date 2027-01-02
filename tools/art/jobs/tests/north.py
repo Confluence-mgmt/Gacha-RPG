@@ -116,6 +116,8 @@ class World(unittest.TestCase):
         git(cls.start, "init", "-q", "--bare", "-b", "main", str(main))
         git(root, "init", "-q", "-b", "main")
 
+    made = {}  # the start as the lines below make it, in a folder of its own to copy from: 200 tests begin with the very same one, and painting it took each of them half a second
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -129,12 +131,31 @@ class World(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
         if hasattr(reviewed, "github"): self.enterContext(mock.patch.object(reviewed, "github", lambda: git(self.home / "main.git", "rev-parse", "main")))
-        git(self.root, "remote", "add", "origin", str(self.home / "main.git"))
         self.fal = Painter()
+        kept = World.made.get(self.maker())
+        if kept is None:
+            git(self.root, "remote", "add", "origin", str(self.home / "main.git"))
+            self.begin()
+            kept = World.made[self.maker()] = tempfile.mkdtemp()
+            unittest.addModuleCleanup(World.forget, self.maker())
+            shutil.copytree(self.home, kept, dirs_exist_ok=True, symlinks=True)
+        else:
+            shutil.rmtree(self.root); shutil.rmtree(self.home / "main.git")
+            shutil.copytree(kept, self.home, dirs_exist_ok=True, symlinks=True)
+            git(self.root, "remote", "set-url", "origin", str(self.home / "main.git"))
+
+    def begin(self):
         self.picture("card_a", 1)
         self.brief(); self.body(); self.yes()
         self.publish()
         git(self.root, "switch", "-q", "-c", "work")
+
+    def maker(self):
+        """Whoever makes one of these in a way of its own begins with a start of its own."""
+        return tuple(getattr(type(self), name) for name in ("begin", "picture", "judge", "look", "ask", "brief", "body", "yes", "put", "save", "publish"))
+
+    @staticmethod
+    def forget(maker): shutil.rmtree(World.made.pop(maker))
 
     # ---- what stands in for the work of others
 
