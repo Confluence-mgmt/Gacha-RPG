@@ -33,7 +33,7 @@ done
 for folder in ArenaScreens Audio Equip FirstSession FramePlayer MoneyShop Motion PlayerNameScreen RaidScreens Results Resume RoomScreens SummonScreens; do
   ninth+="|FullyQualifiedName~Game.$folder.Tests." rest+="&FullyQualifiedName!~Game.$folder.Tests."
 done
-for class in Client.Tests.StageFlashTests Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.SwipeTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
+for class in Client.Tests.StageFlashTests Impact.Tests.ChainBeatTests Impact.Tests.HoldsTests Impact.Tests.LastBattleTests Impact.Tests.SkyTests Impact.Tests.SwipeTests; do # a good half of what client-4 took when it came near the end of its 15 minutes, 2 January 2027
   tenth+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
 done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)
