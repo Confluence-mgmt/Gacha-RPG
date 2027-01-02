@@ -74,13 +74,14 @@ namespace Game.Robot
             return new Order(kind, numbers, "");
         }
 
-        /// <summary>Each finger with its way, and after how many pictures it comes. Empty: no finger.</summary>
+        /// <summary>Each finger with its way, after how many pictures it comes, and its number, by which the game tells one from another. Empty: no finger.</summary>
         /// <param name="step">Seconds for each picture.</param>
-        public IReadOnlyList<(int From, IReadOnlyList<(FingerStep Step, float X, float Y)> Way)> Fingers(float step)
+        /// <param name="before">How many fingers there were until now: no number comes twice.</param>
+        public IReadOnlyList<(int Number, int From, IReadOnlyList<(FingerStep Step, float X, float Y)> Way)> Fingers(float step, int before)
         {
-            if (Kind != OrderKind.Two) return Finger(step) is { Count: > 0 } one ? new[] { (0, one) } : Array.Empty<(int, IReadOnlyList<(FingerStep, float, float)>)>();
+            if (Kind != OrderKind.Two) return Finger(step) is { Count: > 0 } one ? new[] { (before + 1, 0, one) } : Array.Empty<(int, int, IReadOnlyList<(FingerStep, float, float)>)>();
             var later = Pictures(Numbers[4], step);
-            return new[] { (0, Finger(step)), (later, Stays(Numbers[2], Numbers[3], Math.Max(2, Pictures(TapMs, step)))) };
+            return new[] { (before + 1, 0, Finger(step)), (before + 2, later, Stays(Numbers[2], Numbers[3], Math.Max(2, Pictures(TapMs, step)))) };
         }
 
         private static IReadOnlyList<(FingerStep Step, float X, float Y)> Stays(float x, float y, int pictures) =>
