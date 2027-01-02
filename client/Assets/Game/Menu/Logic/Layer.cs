@@ -28,6 +28,11 @@ namespace Game.Menu
         private readonly HashSet<string> _below = new HashSet<string>(StringComparer.Ordinal), _leaves = new HashSet<string>(StringComparer.Ordinal);
 
         private IMenuScreen? _screen, _old, _behind;
+
+        /// <summary>The one before, as long as the next one is not there yet: a finger that is down on it is still its own, and counts.</summary>
+        private IMenuScreen? _from;
+        private readonly Dictionary<string, Element> _fromParts = new Dictionary<string, Element>(StringComparer.Ordinal);
+        private string _name = "";
         private float _time, _behindUntil;
         private bool _toTop;
 
@@ -64,6 +69,7 @@ namespace Game.Menu
         public void Show(ScreenLayout layout, Way way, float listAt = 0, Turn turn = default)
         {
             if (Leaving) return; // it is shown again when it comes back
+            HandOver();
             if (_screen != null && SameParts(layout))
             {
                 foreach (var e in layout.Elements)
@@ -80,13 +86,29 @@ namespace Game.Menu
                 listAt = ListAt;
                 _toTop = false;
                 Follow(layout, turn);
-                Quiet(_screen);
-                if (_screen != _behind)
+                _screen.Closed -= Close;
+                if (_screen != _behind && !_screen.Ready && _old != null)
                 {
-                    _old?.Drop();
-                    _old = _screen;
+                    // Shown twice before there was a picture: nobody has seen this one, and the one before stays until the next is there.
+                    Quiet(_screen);
+                    _screen.Drop();
+                }
+                else
+                {
+                    _from = _screen;
+                    _from.Tapped -= Tap;
+                    _from.Tapped += TapBefore;
+                    _fromParts.Clear();
+                    foreach (var p in _parts) _fromParts.Add(p.Key, p.Value);
+                    if (_screen != _behind)
+                    {
+                        _old?.Drop();
+                        _old = _screen;
+                    }
                 }
             }
+            if (_from != null && layout.Name != _name) Quiet(_from); // what was pressed on another page is no tap here
+            _name = layout.Name;
             _born.Clear();
             foreach (var e in layout.Elements) _born.Add(e.Id, _time);
             _screen = _glass.Open(layout, way, _number);
@@ -112,7 +134,9 @@ namespace Game.Menu
 
         public void Change(Element part)
         {
-            if (!Leaving && _parts.TryGetValue(part.Id, out var now) && !Same(part, now)) Alter(part);
+            if (Leaving || !_parts.TryGetValue(part.Id, out var now)) return;
+            part.Target = now.Target;
+            if (!Same(part, now)) Alter(part);
         }
 
         public void Roll(string id, long from, long to)
@@ -126,9 +150,19 @@ namespace Game.Menu
             _time += milliseconds;
             Top();
             if (_screen?.Ready != true) return;
+            HandOver();
             _old?.Drop();
             _old = null;
             if (_time >= _behindUntil) Finish();
+        }
+
+        /// <summary>The next screen stands there: every finger goes along to it, and the one before says nothing any more.</summary>
+        private void HandOver()
+        {
+            if (_from == null || _screen?.Ready != true) return;
+            _from.HandTo(_screen);
+            Quiet(_from);
+            _from = null;
         }
 
         private void Top()
@@ -249,6 +283,9 @@ namespace Game.Menu
         {
             if (_screen == null || Leaving) return;
             Finish();
+            // It may have been shown anew in this very picture: what leaves does nothing any more, neither the one before.
+            if (_from != null) Quiet(_from);
+            _from = null;
             _toTop = false;
             Leaving = true;
             _screen.Close();
@@ -257,6 +294,7 @@ namespace Game.Menu
         /// <summary>At once.</summary>
         public void Drop()
         {
+            if (_from != null) Quiet(_from);
             _old?.Drop();
             _behind?.Drop();
             if (_screen != null) Quiet(_screen);
@@ -266,7 +304,7 @@ namespace Game.Menu
 
         private void Forget()
         {
-            _old = _screen = _behind = null;
+            _old = _screen = _behind = _from = null;
             Leaving = _toTop = false;
             _parts.Clear();
             _born.Clear();
@@ -294,8 +332,11 @@ namespace Game.Menu
             _parts.TryGetValue(e.Id, out var p) && e.Part == p.Part && e.At == p.At && e.Wide == p.Wide && e.Swipe == p.Swipe
             && Parts.CanBeTouched(e) == Parts.CanBeTouched(p)
             // A picture may walk, and the rows of a list that stays as long as it is.
-            && (e.Numbers.SequenceEqual(p.Numbers) || (e.At == Placing.List ? e.Numbers[2].Equals(p.Numbers[2]) && e.Numbers[3].Equals(p.Numbers[3]) : e.Part == "art")))
+            && (e.Numbers.SequenceEqual(p.Numbers) || (e.At == Placing.List ? e.Numbers[2].Equals(p.Numbers[2]) && e.Numbers[3].Equals(p.Numbers[3]) : e.Part == "art" || Walks(e, p))))
             && End(layout.Elements).Equals(End(_parts.Values));
+
+        /// <summary>A banner that slides, as large as before: the finger that is on it stays on it, and nothing is opened anew.</summary>
+        private static bool Walks(Element e, Element before) => e.Part == "banner-card" && before.Numbers.Length == e.Numbers.Length && e.Numbers[2].Equals(before.Numbers[2]) && e.Numbers[3].Equals(before.Numbers[3]);
 
         private static float End(IEnumerable<Element> parts) => parts.Where(e => e.At == Placing.List).Select(e => e.Rect.Bottom).DefaultIfEmpty(0).Max();
 
@@ -306,18 +347,31 @@ namespace Game.Menu
         private void Quiet(IMenuScreen screen)
         {
             screen.Tapped -= Tap;
+            screen.Tapped -= TapBefore;
             screen.Slid -= Slide;
             screen.Swiped -= Swipe;
             screen.Closed -= Close;
         }
 
-        private void Tap(string id) => Tapped?.Invoke(id);
+        /// <summary>
+        /// On the screen before, as long as the next one is not there yet. What the page does not have any more, what does not go now and what says something else by now was not tapped.
+        /// </summary>
+        private void TapBefore(string id)
+        {
+            if (_fromParts.TryGetValue(id, out var was) && _parts.TryGetValue(id, out var part) && was.SaysTheSame(part)) Tap(id);
+        }
+
+        private void Tap(string id)
+        {
+            if (_parts.TryGetValue(id, out var part) && Parts.Answers(part)) Tapped?.Invoke(id);
+        }
         private void Slide(string id, float value) => Slid?.Invoke(id, value);
         private void Swipe(string name, int way) => Swiped?.Invoke(name, way);
 
         private void Close()
         {
             Quiet(_screen!);
+            if (_from != null) Quiet(_from);
             _old?.Drop();
             _behind?.Drop();
             Forget(); // the screen ends by itself after one more picture

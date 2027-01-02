@@ -28,7 +28,7 @@ namespace Game.MenuPages
                 if (_selling == null) continue;
                 yield return Make.Part("Stars/" + stars, "star-row", "list", 92, y + 24, stars * 46, 46, e => e.Count = e.Max = stars);
                 yield return Make.Text("Gold/" + stars, "list", 92, y + 82, 640, 54, gold == null ? null : words.Text(TextIds.AutoSellGold, ("gold", Written.Number(gold.Value))), "quiet");
-                yield return Make.Part("Sell/" + stars, "switch", "list", 800, y + 40, 180, 80, e => e.On = IsOn(_selling.Auto, stars));
+                yield return Make.Part("Sell/" + stars, "switch", "list", 800, y + 40, 180, 80, e => (e.Means, e.On) = (stars.ToString(), IsOn(_selling.Auto, stars)));
             }
         }
 

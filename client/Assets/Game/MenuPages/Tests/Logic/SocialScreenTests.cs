@@ -286,6 +286,18 @@ namespace Game.MenuPages.Tests
             StringAssert.Contains("in 23 h", menu.Part("Box").Text2);
         }
 
+        /// <summary>T-280: a guild without a free place is seen before one taps it: its row is dull and says so. It still opens, for its words and to report it.</summary>
+        [Test]
+        public void AFullGuildIsSeen()
+        {
+            using var menu = Open("Guild", out _);
+            Element Row(string name) => menu.Ids.Select(i => menu.Part(i)).Single(e => e.Part == "list-row" && e.Text == name);
+            Assert.AreEqual(((string?)null, "12/30"), (Row("Night Lanterns").Tint, Row("Night Lanterns").Text3));
+            Assert.AreEqual(("off", "Full"), (Row("Quiet Harbor").Tint, Row("Quiet Harbor").Text3));
+            TapRow(menu, "Quiet Harbor");
+            Assert.IsNotNull(menu.Desk.PopUp);
+        }
+
         /// <summary>T-234: before anybody has typed there is no "like that". What was typed counts only once the server was asked about it.</summary>
         [Test]
         public void NoGuildYet()

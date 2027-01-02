@@ -81,9 +81,10 @@ namespace Game.Menu
             if (page.Main != null) parts.Add(Make.Part(Main, "main-button", "over", 300, 1892, 480, 132, e =>
             {
                 e.Text = page.AsksAgain ? desk.Words.Text(TextIds.Retry) : page.Main;
+                e.Means = page.MainMeans;
                 if (!page.MainReady && !page.AsksAgain) e.Tint = "off";
             }));
-            return new ScreenLayout(page.GetType().Name, parts) { MostStretch = page.MostStretch };
+            return Of(page, parts);
         }
 
         /// <summary>
@@ -222,7 +223,15 @@ namespace Game.Menu
             popUp.FrameCloses = popUp.HasClose && parts.All(e => e.Id != Close);
             Soften(desk, popUp, parts);
             if (popUp.FrameCloses) parts.Add(Make.Part(Close, "second-button", "bottom", 330, 1893, 420, 112, e => e.Text = desk.Words.Text(TextIds.Close)));
-            return new ScreenLayout(popUp.GetType().Name, parts) { MostStretch = popUp.MostStretch };
+            return Of(popUp, parts);
+        }
+
+        /// <summary>Each part knows what its page is about: a finger that is down on it is not handed to the next hero.</summary>
+        private static ScreenLayout Of(MenuPage page, List<Element> parts)
+        {
+            var target = page.Target;
+            foreach (var e in parts) e.Target = target;
+            return new ScreenLayout(page.GetType().Name, parts) { MostStretch = page.MostStretch };
         }
 
         private static IEnumerable<Element> QuestBar(MenuDesk desk)

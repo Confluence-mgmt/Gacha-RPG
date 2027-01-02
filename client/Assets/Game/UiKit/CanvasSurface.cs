@@ -144,6 +144,9 @@ namespace Game.UiKit
             }
         }
 
+        /// <summary>No screen of the battle takes the place of another while a finger may be down: only the menus do that (Menu, Layer).</summary>
+        public void Hold(string part, IKitSurface before) { }
+
         public void LetThrough()
         {
             foreach (var hand in _hands)

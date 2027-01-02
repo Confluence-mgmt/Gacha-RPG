@@ -107,13 +107,14 @@ namespace Game.Home.Tests
                 using var menu = new PaperMenu(glass, HomePlaces.All());
                 MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "One"), new MenuBanner("Missions", "Two"), new MenuBanner("Gifts", "Three") });
                 menu.Start();
-                Assert.IsFalse(menu.Has("Banner/Next"), "no words under words while it stands");
+                Assert.Less(menu.Place("Banner/Next").Right, 0, "no words under words while it stands: the next one waits beside the glass, and nothing is opened anew for it (T-278)");
                 var stands = menu.Place("Banner").X;
                 menu.Swipe("Banner", 1);
                 menu.Pass(HomePage.BannerTurns / 2);
                 Assert.AreEqual(("One", "Two"), (menu.Part("Banner").Text, menu.Part("Banner/Next").Text));
                 Assert.That(menu.Place("Banner").X, Is.LessThan(stands - 100), name + ": the old one is on its way out");
                 Assert.AreEqual(stands, menu.Place("Banner/Next").X, 1, name);
+                foreach (var id in new[] { "Banner", "Banner/Next" }) Assert.AreEqual(menu.Place(id), menu.Finger(id), name + ": a finger finds " + id + " where one sees it");
                 Assert.That(menu.Ids.ToList().IndexOf("Banner/Next"), Is.LessThan(menu.Ids.ToList().IndexOf("Banner")), "it lies below");
                 // Back again half way: from where it is.
                 var at = menu.Place("Banner").X;
@@ -122,12 +123,22 @@ namespace Game.Home.Tests
                 Assert.AreEqual(at, menu.Place("Banner").X, 40, name);
                 menu.Pass(HomePage.BannerTurns);
                 Assert.AreEqual("One", menu.Part("Banner").Text);
-                // By itself, and a tap on the way leads to the one that comes.
+                // By itself, and a tap on the way leads where the one that is tapped says: the upper one to its own place, the one below it to its own (T-278).
                 menu.Pass(HomePage.BannerStays - HomePage.BannerTurns / 2);
+                Assert.IsTrue(menu.Tap("Banner/Next"));
+                menu.Pass(1000);
+                Assert.AreEqual("Missions", menu.Part("Title").Text);
+                Assert.IsTrue(menu.Tap("Back"));
+                menu.Pass(1000);
+                for (var waits = 0; menu.Place("Banner/Next").X < 0 || menu.Part("Banner").Text != "One"; waits++)
+                {
+                    Assert.Less(waits, 2000);
+                    menu.Pass(20);
+                }
                 Assert.AreEqual(2, menu.Part("Banner/Dots").Count);
                 Assert.IsTrue(menu.Tap("Banner"));
                 menu.Pass(1000);
-                Assert.AreEqual("Missions", menu.Part("Title").Text);
+                Assert.AreEqual("Items", menu.Part("Title").Text);
             }
         }
 

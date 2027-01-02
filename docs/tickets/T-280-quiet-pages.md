@@ -19,7 +19,8 @@
 2. Nothing is open yet, no event runs and the lists are short: on four glasses, also with the largest words, at most a quarter of a page is free at its foot -> `QuietPagesTests.ANewPlayerSeesNoEmptyPage`
 3. Between the cards of the material and the foot of their page lies no hole -> `QuietPagesTests.NoHoleWhereOneChoosesMaterial`
 4. A hero too large for a banner that has grown, and the banner of a place pulled long, each turn a test red -> `BannerArtTests.TheHeroOfAGrownBannerIsNotTooLarge`, `BannerArtTests.TheBannerOfAPlaceIsNotPulled`
-5. Before and after on a small phone, a tall one and a tablet, seen by a blind judge: `docs/pictures/T-280/`
+5. A guild without a free place is dull and says "Full" -> `SocialScreenTests.AFullGuildIsSeen`
+6. Before and after on a small phone, a tall one and a tablet, seen by a blind judge: `docs/pictures/T-280/`
 
 **Must-hold:** 1
 

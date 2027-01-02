@@ -51,6 +51,7 @@ namespace Game.Town
             var e = new Element
             {
                 Part = "list-row",
+                Means = recipe.Makes,
                 Form = "words",
                 Art = Things.OwnPicture(recipe.Makes),
                 Icon = Things.Icon(recipe.Makes),
@@ -95,6 +96,8 @@ namespace Game.Town
 
         /// <summary>The price that the player could read last for this count, and what came for it. Null: nothing yet for it.</summary>
         private (string Makes, NeedInfo[] Price)? _read;
+
+        public override string? Target => _count.ToString();
 
         public CraftPopUp(RecipeLook recipe) => (_recipe, _read) = (recipe, (recipe.Makes, recipe.Price));
 

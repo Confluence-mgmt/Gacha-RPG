@@ -81,7 +81,12 @@ namespace Game.Units
         /// <summary>Loads how the thing is now, and then the preview of what is chosen.</summary>
         protected abstract Task AskAsync(Func<bool> still);
 
+        /// <summary>What it costs now, and what is chosen for it.</summary>
+        private string? _pays;
+
         public sealed override string? Main => Missing ?? Does;
+        public sealed override string? MainMeans => _pays;
+
         /// <summary>Dull too while it does not hear (T-280): what is gold pays at the first tap, and what is dull never does.</summary>
         public sealed override bool MainReady => Missing == null && !Running && !Rests;
         public sealed override bool MainWaits => Waiting;
@@ -126,6 +131,7 @@ namespace Game.Units
                 yield break;
             }
             _dull = Rests;
+            _pays = sheet.Cost + " " + string.Join(" ", sheet.Places.Select(p => p.Card?.Means ?? p.Icon + p.Text)); // the frame asks for it after the parts
             // Anew for each thing that he chooses.
             var brings = _before != null || _won != null || Missing != null || Still?.Invoke() == true ? "" : string.Join(" ", sheet.Values.Select(v => Grows(v) ? v.Then : null));
             if (brings != _brings) (_brings, _beat, _beating) = (brings, 0, brings == "" ? Array.Empty<int>() : Enumerable.Range(0, sheet.Values.Length).Where(i => Grows(sheet.Values[i])).ToArray());
@@ -396,15 +402,15 @@ namespace Game.Units
             {
                 if (card != null)
                 {
-                    (e.Form, e.Art, e.Icon, e.Icons, e.Tint, e.Text, e.Count, e.Max) = (card.Form, card.Art, card.Icon, card.Icons, card.Tint, card.Text, card.Count, card.Max);
+                    (e.Means, e.Form, e.Art, e.Icon, e.Icons, e.Tint, e.Text, e.Count, e.Max) = (card.Means, card.Form, card.Art, card.Icon, card.Icons, card.Tint, card.Text, card.Count, card.Max);
                     return;
                 }
                 if (place.Icon != null)
                 {
-                    (e.Icon, e.Text, e.Tint) = (place.Icon, place.Text, place.Short ? "danger" : place.Tint ?? "edge");
+                    (e.Means, e.Icon, e.Text, e.Tint) = (place.Icon, place.Icon, place.Text, place.Short ? "danger" : place.Tint ?? "edge");
                     return;
                 }
-                (e.Icon, e.Text) = ("plus", Desk.Words.Text(TextIds.Select));
+                (e.Means, e.Icon, e.Text) = ("free", "plus", Desk.Words.Text(TextIds.Select));
             });
         }
 

@@ -19,6 +19,7 @@ namespace Game.Equip
         public override string? Title => Desk.Words.Text(TextIds.Sell);
         public override string? Main => Desk.Words.Text(_chosen.Count == 0 ? TextIds.ChooseItem : TextIds.Sell);
         public override bool MainReady => _chosen.Count > 0 && !_asks;
+        public override string? MainMeans => string.Join(" ", _chosen);
         protected override bool Ready => base.Ready && _prices != null;
 
         public override async Task LoadAsync()

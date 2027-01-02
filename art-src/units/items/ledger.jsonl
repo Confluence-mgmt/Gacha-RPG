@@ -3,3 +3,8 @@
 {"event": "note", "id": "32d4b621d399415fb5715a7e5d37e407", "at": "2027-01-02T03:55:45Z", "seed": null, "seedNote": "fal.ai returned no seed"}
 {"event": "note", "id": "32d4b621d399415fb5715a7e5d37e407", "at": "2027-01-02T03:55:45Z", "arrived": "4edfe87f12d09b2852a6f7cf4b9fbdcee48025db7bfe8cde8f4ab1724b485252"}
 {"event": "commit", "id": "32d4b621d399415fb5715a7e5d37e407", "at": "2027-01-02T03:55:45Z", "status": "done", "sha256": "4edfe87f12d09b2852a6f7cf4b9fbdcee48025db7bfe8cde8f4ab1724b485252"}
+{"event": "reserve", "id": "ffe8cb6abeca47739fc076268cfeeae5", "at": "2027-01-02T04:37:51Z", "jobDir": "still/items_2/level-0-1", "provider": "fal", "model": "blackforestlabs/flux-3.1/edit-image", "kind": "still", "reservedUsd": 0.06, "trial": "items"}
+{"event": "note", "id": "ffe8cb6abeca47739fc076268cfeeae5", "at": "2027-01-02T04:37:53Z", "requestId": "01a2d4b0-9986-7342-a7c0-974ae1c5e8e0", "statusUrl": "https://queue.fal.run/blackforestlabs/flux-3.1/requests/01a2d4b0-9986-7342-a7c0-974ae1c5e8e0/status", "resultUrl": "https://queue.fal.run/blackforestlabs/flux-3.1/requests/01a2d4b0-9986-7342-a7c0-974ae1c5e8e0", "cancelUrl": "https://queue.fal.run/blackforestlabs/flux-3.1/requests/01a2d4b0-9986-7342-a7c0-974ae1c5e8e0/cancel"}
+{"event": "note", "id": "ffe8cb6abeca47739fc076268cfeeae5", "at": "2027-01-02T04:38:13Z", "seed": null, "seedNote": "fal.ai returned no seed"}
+{"event": "note", "id": "ffe8cb6abeca47739fc076268cfeeae5", "at": "2027-01-02T04:38:13Z", "arrived": "e5ae31b6c0518ea62bfb11397cf13e31a3335c10a6a01a8875f21635961c648f"}
+{"event": "commit", "id": "ffe8cb6abeca47739fc076268cfeeae5", "at": "2027-01-02T04:38:13Z", "status": "done", "sha256": "e5ae31b6c0518ea62bfb11397cf13e31a3335c10a6a01a8875f21635961c648f"}

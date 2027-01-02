@@ -42,7 +42,7 @@ namespace Game.MenuPages
                 var month = i + 1;
                 yield return Make.Part(Month + month, "tab", "middle", 104 + 292 * (i % 3), 734 + 144 * (i / 3), 284, 126, e =>
                 {
-                    e.Text = words.Text(TextIds.Months + month);
+                    (e.Means, e.Text) = (month.ToString(), words.Text(TextIds.Months + month));
                     if (month == _month) e.State = State.Selected;
                 });
             }

@@ -1,4 +1,4 @@
-"""R120 for the painted items (T-261): art-src/items/cut.py takes them off a green ground as bought.py takes Kaeda off a blue one. Every fault is planted here, in a sheet that this file draws itself."""
+"""R120 for the painted items (T-261): art-src/items/cut.py takes them off a green ground as bought.py takes Kaeda off a blue one. Every fault is planted here, in a sheet that this file draws itself. What looks at the real pictures: pictures/test_items_in_the_app.py."""
 import sys, tempfile, unittest
 from pathlib import Path
 
@@ -45,12 +45,10 @@ class Painted(unittest.TestCase):
         filled = self.whole.copy(); filled[280:320, 730:770] = (200, 200, 200, 255)
         with self.subTest("the hole of the ring is filled"): self.assertIn("left over", self.said(filled))
 
-    def test_the_sheet_that_is_the_measure(self):
-        """Horn and vial came off this one. Without Git LFS only its note lies here."""
-        file = ROOT / "art-src/units/menu/still/signs_3/level-0-1/generated.png"
-        if file.read_bytes()[:4] != b"\x89PNG": self.skipTest("not fetched: git lfs pull")
-        pic = np.asarray(Image.open(file).convert("RGB")).astype("f8"); whole, each = cut.sheet(pic, "blade staff bow shield potion tome lantern horn ring boots heart armour".split())
-        self.assertEqual([], cut.faults(cut.measured(whole, pic))); self.assertEqual([], cut.too_alike(each)); self.assertEqual(12, len(each))
+    def test_a_hole_in_shadow_is_a_hole(self):
+        """The holes of the tinker button show dark ground (sheet 2): no cloth that faded. Dark green cloth, which has some red and blue in it, would still be seen."""
+        pic = self.pic.copy(); pic[260:340, 710:790] = (10, 53, 2); self.assertEqual([], cut.faults(cut.measured(cut.sheet(pic, THINGS)[0], pic)))
+        pic[860:940, 710:790] = (40, 90, 42); self.assertIn("faded", {k for k, v in cut.measured(cut.sheet(pic, THINGS)[0], pic).items() if v > cut.MOST[k]})
 
     def test_gold_dust_over_the_ground(self):
         """Grains smaller than the brush: each is gold with green in it. Cut like all else they were olive, and the smallest were dirt (sheet 1, 2 January 2027)."""
@@ -58,7 +56,7 @@ class Painted(unittest.TestCase):
         for _ in range(500): x, y = dice.normal((1700, 1100), (90, 25)); cv2.circle(m, (int(x), int(y)), int(dice.randint(1, 4)), 255, -1, cv2.LINE_AA)
         m = (cv2.GaussianBlur(m, (0, 0), 1.2) / 255.)[..., None]; pic = self.pic * (1 - m) + np.array((225, 170, 50.)) * m; whole, each = cut.sheet(pic, THINGS); self.assertNotIn("olive", self.said(whole))
         olive = whole.copy(); edge = (olive[..., 3] > 24) & (olive[..., 3] < 240) & (olive[..., 0] > olive[..., 2].astype(int) + 20); olive[edge, 1] = olive[edge, 0]
-        self.assertIn("olive", self.said(olive)); n, _, stats, _ = cv2.connectedComponentsWithStats((each["gold"][..., 3] > 60).astype("u1"), connectivity=8); self.assertGreaterEqual(stats[1:, 4].min(), cut.CRUMB)
+        self.assertIn("olive", self.said(olive)); n, _, stats, _ = cv2.connectedComponentsWithStats((each["gold"][..., 3] > 60).astype("u1"), connectivity=8); self.assertGreaterEqual(stats[1:, 4].min(), 60)
 
     def test_one_that_the_border_cuts(self):
         pic = self.pic.copy(); pic[200:400, :60] = (110, 60, 210); self.assertGreater(cut.measured(cut.sheet(pic, THINGS)[0], pic)["edge"], 100)
@@ -90,6 +88,7 @@ class Painted(unittest.TestCase):
         for p in (self.pic, pic):
             whole, each = cut.sheet(p, [*THINGS[:-1], "button"]); look = cut.enlarged(p, whole, each)[150:550, 1550:1950]; red.append(int((look == (255, 0, 0)).all(-1).sum()))
         self.assertLess(red[0], 300); self.assertGreater(red[1], 5000)
+
 
 
 if __name__ == "__main__": unittest.main()

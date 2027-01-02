@@ -101,7 +101,7 @@ namespace Game.ArenaScreens
                 var unit = units[i];
                 var said = level?.Invoke(i);
                 yield return Make.Part(id + "/" + i, "unit-card", "top", 5 + 271 * i + aside, y, 257, 362, e =>
-                    (e.Form, e.Art, e.Icon, e.Text, e.Text2) = (still ? "still" : "team", Menu.Things.Figure(unit), Menu.Things.ElementOf(desk.Config, unit), Menu.Things.Name(desk.Words, unit), said));
+                    (e.Means, e.Form, e.Art, e.Icon, e.Text, e.Text2) = (unit, still ? "still" : "team", Menu.Things.Figure(unit), Menu.Things.ElementOf(desk.Config, unit), Menu.Things.Name(desk.Words, unit), said));
             }
         }
     }

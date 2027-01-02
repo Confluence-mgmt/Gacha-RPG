@@ -24,6 +24,8 @@ namespace Game.FirstSession
         private float _since = 10_000;
         private float? _joined;
 
+        public override string Target => base.Target + " " + Shown;
+
         private string Shown => _shown ?? Session.Starters.FirstOrDefault() ?? "";
         public override bool Holds => _joined != null;
         protected override bool HasGo => _joined == null;
@@ -54,7 +56,7 @@ namespace Game.FirstSession
                 var id = Session.Starters[i];
                 yield return Make.Part("Hero/" + id, "unit-card", "bottom", 540 - 135 * many + 270 * i + 12, 1562, 246, 246, e =>
                 {
-                    (e.Art, e.Icon, e.Text) = (Things.Face(id), Things.ElementOf(Desk.Config, id), Name(id).Split(' ')[0]);
+                    (e.Means, e.Art, e.Icon, e.Text) = (id, Things.Face(id), Things.ElementOf(Desk.Config, id), Name(id).Split(' ')[0]);
                     if (id == unit) e.State = State.Selected;
                 });
             }
@@ -140,7 +142,7 @@ namespace Game.FirstSession
         public override IEnumerable<Element> Parts()
         {
             yield return Make.Part("Box", "pop-up", "middle", 60, 560, 960, 1000, e => (e.Text, e.Text2) = (Desk.Words.Text(TextIds.StarterAsk, ("hero", Things.Name(Desk.Words, _unit))), Desk.Words.Text(TextIds.StarterAskLine)));
-            yield return Make.Part("Asked", "unit-card", "middle", 350, 880, 380, 380, e => (e.Art, e.Icon) = (Things.Face(_unit), Things.ElementOf(Desk.Config, _unit)));
+            yield return Make.Part("Asked", "unit-card", "middle", 350, 880, 380, 380, e => (e.Means, e.Art, e.Icon) = (_unit, Things.Face(_unit), Things.ElementOf(Desk.Config, _unit)));
             yield return Make.Part("Close", "second-button", "middle", 110, 1376, 410, 130, e => e.Text = Desk.Words.Text(TextIds.StarterNo));
             yield return Make.Part("Yes", "main-button", "middle", 560, 1376, 410, 130, e => e.Text = Desk.Words.Text(TextIds.StarterYes));
         }

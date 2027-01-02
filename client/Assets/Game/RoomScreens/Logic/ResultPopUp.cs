@@ -105,14 +105,14 @@ namespace Game.RoomScreens
                 if (heroes)
                 {
                     var hero = _heroes[praise.Seat];
-                    yield return Make.Part("Praise/" + i, "unit-card", "middle", x + 10, at, 212, 280, e => (e.Form, e.Art, e.Icon, e.Text) = ("team", Game.Menu.Things.Figure(hero), Game.Menu.Things.ElementOf(Desk.Config, hero), amount));
+                    yield return Make.Part("Praise/" + i, "unit-card", "middle", x + 10, at, 212, 280, e => (e.Means, e.Form, e.Art, e.Icon, e.Text) = (hero, "team", Game.Menu.Things.Figure(hero), Game.Menu.Things.ElementOf(Desk.Config, hero), amount));
                     if (amount != null) yield return Make.Text("Praise/" + i + "/Unit", "middle", x + 20, at + 220, 192, 44, words.Text(TextIds.PraiseUnit + praise.Kind), "small", "center");
                     yield return Make.Part("Praise/" + i + "/Sign", "art", "middle", x + 146, at + 12, 66, 66, e => e.Art = "icon_" + icon);
                     at += 284;
                 }
                 else
                 {
-                    yield return Make.Part("Praise/" + i, "item-card", "middle", x + 41, at, 150, 150, e => (e.Icon, e.Tint, e.Text) = (icon, tint, amount));
+                    yield return Make.Part("Praise/" + i, "item-card", "middle", x + 41, at, 150, 150, e => (e.Means, e.Icon, e.Tint, e.Text) = (praise.Kind.ToString(), icon, tint, amount));
                     at += 154;
                 }
                 yield return Make.Text("Praise/" + i + "/Is", "middle", x + 4, at, 224, 76, words.Text(TextIds.Praise + praise.Kind), "label", "center", true);
@@ -125,7 +125,7 @@ namespace Game.RoomScreens
                 {
                     var (id, count) = things[i];
                     yield return Make.Part("Drop/" + i, "item-card", "middle", 540 - 93 * Math.Min(Row, things.Length - i / Row * Row) + 9 + 186 * (i % Row), y + 180 * (i / Row), 168, 168, e =>
-                        (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(id), Game.Menu.Things.Card(id), words.Text(TextIds.Count, ("count", Written.Number(count, 100_000)))));
+                        (e.Means, e.Icon, e.Tint, e.Text) = (id, Game.Menu.Things.Icon(id), Game.Menu.Things.Card(id), words.Text(TextIds.Count, ("count", Written.Number(count, 100_000)))));
                 }
                 y += 180 * ((things.Length + Row - 1) / Row) + 6 + gap * .75f;
                 if (reward.Rank is { } rank)
@@ -138,14 +138,14 @@ namespace Game.RoomScreens
             for (var i = 0; i < people.Length; i++)
             {
                 var (met, top) = (people[i], peopleAt + PeopleStep * i);
-                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Form, e.Icon, e.Text) = (met.Name == "" ? "button" : "", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null));
+                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Means, e.Form, e.Icon, e.Text) = (met.Id.ToString(), met.Name == "" ? "button" : "", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null));
                 if (met.Name != "") // two lines of a row need more height than there is
                 {
                     yield return Make.Text("Met/" + i + "/Name", "middle", 186, top + 13, 386, 42, PlayerNames.Plain(met.Name), "label");
                     yield return Make.Text("Met/" + i + "/Digits", "middle", 186, top + 55, 386, 36, "#" + PlayerNames.Digits(met.Tag), "small");
                 }
                 if (met.IsFriend || _asked.Contains(met.Id)) yield return Make.Text("Met/" + i + "/Is", "middle", 600, top + 22, 326, 58, words.Text(met.IsFriend ? TextIds.IsFriend : TextIds.Asked), "label", "right");
-                else yield return Make.Part("Met/" + i + Ask, "second-button", "middle", 580, top + 7, 352, 88, e => e.Text = words.Text(TextIds.Ask));
+                else yield return Make.Part("Met/" + i + Ask, "second-button", "middle", 580, top + 7, 352, 88, e => (e.Means, e.Text) = (met.Id.ToString(), words.Text(TextIds.Ask)));
             }
             var both = _again != null;
             yield return Make.Part("Close", "second-button", "middle", both ? 110 : 330, 1876, both ? 410 : 420, 130, e => e.Text = words.Text(TextIds.Done));

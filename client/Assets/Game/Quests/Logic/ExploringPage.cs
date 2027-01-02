@@ -94,6 +94,7 @@ namespace Game.Quests
                 {
                     (e.Form, e.Text, e.Tag, e.Art) = ("place", b.Name, words.Text(b.Kind), art);
                     (e.Role, e.Icon, e.Text3) = (BannerArt.NameIn(b.Element), b.Hero, b.Line);
+                    e.Runs = b.UntilMs > 0;
                     if (b.UntilMs > 0) e.Text2 = words.Text(TextIds.Left, ("time", Desk.Left(b.UntilMs)));
                     if (b.IsShut) (e.Tint, e.Tag) = ("off", words.Text(TextIds.Closed)); // a tap says why
                 });

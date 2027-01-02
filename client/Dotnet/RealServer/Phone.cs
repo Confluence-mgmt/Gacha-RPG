@@ -594,6 +594,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         public void Slide(string id, float value) => Slid?.Invoke(id, value);
         public void Change(string id, Action<Element> change) => change(layout.Elements.Single(e => e.Id == id));
         public void Roll(string id, long from, long to) { }
+        public void HandTo(IMenuScreen next) { }
         public void Close() => Leaves = true;
         public void Drop() => Gone = true;
 
