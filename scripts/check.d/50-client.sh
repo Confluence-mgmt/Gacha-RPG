@@ -15,7 +15,7 @@ done
 for class in CastingTests StagingTests; do # they look at the same fights: keep them in one part
   first+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
-for class in ImpactTests ScreenshotTests; do # they play whole fights
+for class in ImpactTests RowTests ScreenshotTests; do # they play whole fights
   second+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
 for class in AssemblyWallsTests HandOverListTests LargeTextTests PicturesTests PlacesTests ShapeTests UnityCodeTests UnityJobTests; do # every page once more, and the project's rules

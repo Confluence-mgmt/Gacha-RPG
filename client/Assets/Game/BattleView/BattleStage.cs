@@ -50,6 +50,7 @@ namespace Game.BattleView
             _far.color = Far;
             _ground.color = Ground;
             _below.color = Below;
+            _dark.enabled = false; // as it is made, it is a white sheet over the whole field: Draw says when it is there, and how dark
             // Lies in Resources, so every build has it.
             _pixels = new Material(Resources.Load<Shader>("Figures"));
             _shown = new Shown[fight.Figures.Count];

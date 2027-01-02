@@ -92,11 +92,20 @@ namespace Game.Impact
         private const float GoesOnMs = 250;
 
         private float _stood, _stoodAtFirst;
+        private float _waited; // for light, in this row of cut-ins
 
-        private bool IsHeld => _holds && (_fight.Clock.Holds & Hold.CutIn) != 0;
+        /// <summary>The breath after the last one. While somebody waited for his light all of them were seen poised already, so it is shorter by that.</summary>
+        private float Breath => Math.Max(0, _still - _waited);
+
+        private bool IsHeld => _holds && (_isWaitedFor || (_fight.Clock.Holds & Hold.CutIn) != 0);
 
         private void Stands(float ms)
         {
+            if (_isWaitedFor)
+            {
+                _waited += ms;
+                return; // it hardly goes on, but it does not stand: whoever waits for his light takes nothing from those after him
+            }
             _stood = IsHeld ? _stood + ms : Math.Max(0, _stood - (ms * MostStandsMs / GoesOnMs));
         }
 
@@ -104,7 +113,7 @@ namespace Game.Impact
         private const float EachNeedsMs = 500;
 
         /// <summary>Whom one has seen for so long one knows: nobody who has come goes sooner for the next one. In ms.</summary>
-        private const float KnownAfterMs = 220;
+        private const float KnownAfterMs = 280;
 
         /// <summary>A latecomer is seen for so long, and the fight stands for it. In ms.</summary>
         private const float LateMs = 420;

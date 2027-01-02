@@ -56,7 +56,7 @@ namespace Game.Impact.Tests
 
         /// <summary>
         /// A painting came gray, with the field shining through it, when the light of the last second had no room for it: the second of two, the first one after the way, one of four (T-264). It waits for its light now and is
-        /// whole from its first picture on. A few find no room at all and leave only their name: 3 in 100 in January 2027. And the fight stands no longer for them than before.
+        /// whole from its first picture on. A few find no room at all, and then their name does not come either: 3 in 100 in January 2027. And the fight stands no longer for them than before.
         /// </summary>
         [Test]
         public void APaintingIsWholeFromItsFirstPicture([Values("u08,u14,u05,u04", "u01,u02,u07,u14")] string party, [Values("s1_4", ArtsStage.Giant)] string place, [Values(1, 2)] int speed, [Values("four", "two", "way")] string how)

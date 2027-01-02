@@ -65,9 +65,10 @@ namespace Game.Impact.Tests
 
         /// <summary>
         /// Once the second and the third one were only a name over lines that stood still: the painting before went, and for the next one the last gate of light had no room any more.
+        /// With four seeds it was green and with sixteen red in nine of 32 fights: a name stood alone for up to a second (T-264).
         /// </summary>
         [Test]
-        public void EachOfFourInARowIsSeenInHisPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(1, 2, 3, 4)] int seed)
+        public void EachOfFourInARowIsSeenInHisPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)] int seed)
         {
             var stage = new ArtsStage(place, (ulong)seed);
             foreach (var id in stage.Fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id)) stage.Show.Hang(id, Paintings.Of(id));
@@ -81,12 +82,13 @@ namespace Game.Impact.Tests
                 stage.Next();
                 var isPainted = stage.Show.Over.Any(p => p.Alpha > 0 && p.Layer != null);
                 if (isPainted) seen[stage.Show.OnTheGlass.Unit] += ArtsStage.Picture * 1000;
-                bare = stage.Show.CutIn.IsOn && !isPainted && stage.Show.Name.Alpha > 0 ? bare + (ArtsStage.Picture * 1000) : 0;
+                bare = stage.Show.CutIn.IsOn && !isPainted && !CutInShow.HasPanel(stage.Show.Over) && stage.Show.Name.Alpha > 0 ? // while her band closes, her name is still in it
+                    bare + (ArtsStage.Picture * 1000) : 0;
                 mostBare = Math.Max(mostBare, bare);
             }
             TestContext.Out.WriteLine(string.Join(", ", seen.Select((ms, i) => $"{stage.Fight.Figures[i].Id} {ms:0} ms")) + $"; a name alone {mostBare:0} ms");
             for (var i = 0; i < 4; i++) Assert.GreaterOrEqual(seen[i], 280, stage.Fight.Figures[i].Id);
-            Assert.LessOrEqual(mostBare, 150, "a name and no picture");
+            Assert.Zero(mostBare, "a name and no picture");
         }
 
         /// <summary>Who had no time left for his cut-in gets it as he begins his Arts. Then the fight stands for it, as for every other one: else his picture lies over blows that nobody sees.</summary>
