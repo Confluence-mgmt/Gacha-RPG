@@ -26,3 +26,19 @@ Painted by `client/Assets/Art/UiKit/Paint~/shine.py` (`SHINE=bold`, or without i
 `round-2-*.jpg`: before, the bolder one as it was chosen, and what became of it: rows with a head in the strong color (the relief of our own stone in it) over a darker field that lets a little through; new red, done blue, shut gray, the own place blue; larger shields over the end of the row; the boxes of a hero in the color of his element; orange for special buttons; a violet head and foot of every page; larger tags.
 
 The band of light: one blind judge saw a hard line and a short soft step, sides mixed. Close by he gave the soft one 7 and the hard one 6, on whole pages he saw no difference. So it is the soft one, and `KitTests.ThePicturesKeepTheTiers` stays as it was. `BAND=hard` paints the other.
+
+## All pages
+
+`all-1` to `all-5`: above before, below after. In this part the disc buttons are blue and no longer orange: beside them the one gold button was not found first.
+
+**What four blind judges said** (pictures only, sides mixed, eight pages each; two before the last mending and two after it): all four like the old version better.
+
+| | Old is better on | New is better on | Marks for "a finished game", last two judges, old and new |
+|---|---|---|---|
+| Before the mending | 7 and 6 of 8 | 1 and 2 | |
+| After it | 7 and 6 of 8 | 1 and 2 | about 7 and 6 |
+
+- Clearly worse: the arena ranking (red, blue and violet shout at once) and the columns of the equipment (a green field in a violet frame)
+- Clearly better: the units page, where each button has its color. The result page is even
+- What they miss in the old one is what the ticket is about: dull navy buttons that all look alike, black boxes that do not belong to the page, gray where something is won, small gray words
+- They did not know the game that the order is measured by. So point 6 of the ticket is not reached, and whoever compares with that game decides
