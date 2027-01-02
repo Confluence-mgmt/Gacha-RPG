@@ -1,7 +1,7 @@
 # Art jobs: one painted picture, by the north star
 
 **Bought are three things only:** a painted picture, as a job of the kind `paint`, by `docs/ART_NORTH_STAR.md`; and a sheet of pixel drawings or a shape of an element, as a job of the
-kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
+kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121), and the twenty items of T-261 ("Twenty painted items", ruling R123). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
 alone, until a ruling opens it in `north_star.json` (`own_way`).
 
 A job file describes one picture or one action of one unit. The tool checks it, asks a seller (fal.ai or PixelLab) for one file,
@@ -222,6 +222,20 @@ R116 keeps `still` closed for a step of the north star, and lets a reviewed chan
 
 **What this door does not ask, and `paint` would:** a file with the person's yes, the numbers of the mannequin, drafts, the sheets of the observers, and the person's numbered answers. **The tool does not ask for these answers, we do:** when the person is shown a painting, they are asked about each eye and each hand, one by one (R121). All of R95 stays. In their place: the poses the person chose on 27 December
 (`docs/tickets/T-171-the-mannequin.md`), R115 for the money, somebody who did not paint it and looks enlarged at both eyes, each hand and each joint, a blind judge, and the person sees the finished pictures. Whether a picture was looked at enlarged before the next is seen in the review, not by the tool.
+
+## Twenty painted items (T-261)
+
+R123, the one opening for items: the twenty things in `art-src/items/words.json` and their sheets, unit `items`. `art-src/items/job.py <name> <job.json>` writes each job; a job has nothing to choose.
+
+| Held by the tool (`artjobs/items.py`, numbers in `north_star.json`, "items") | |
+|---|---|
+| **Sum** | 1 dollar for all. Everything that was ever sent for `items` counts, whatever it is called |
+| **Words, pictures** | Put together from `words.json`, fixed by its fingerprint. Along go the plan (`art-src/items/guide.py`: our own signs on green) and the sheet horn and vial come from, by fingerprint |
+| `items_1`, `items_2` | Flux 3.1 edit, 2K, three tries each. `items_2` and its things are refused until `items_1` has its fingerprint under `passed`, on main. A sheet that has passed is not bought again |
+| `items_1_second`, `items_2_second` | Sunburst, 2K: one for both, only when all tries of its sheet are used |
+| `one_<thing>` | Flux 3.1 edit, 1K, when its sheet was bought: three tries each, nine for all |
+
+**The tool cannot tell** whether a judge really looked before a fingerprint went under `passed`, or whether a thing that is bought alone had failed: both are seen in the review. After it came: `art-src/items/cut.py` cuts it apart and measures it.
 
 ## Older kinds: a real action
 

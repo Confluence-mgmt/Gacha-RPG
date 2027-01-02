@@ -67,14 +67,14 @@ def check(studio, job):
     root, why = studio.root, RULES.get("closed")
     if why: raise Refused(f"closed: {why}. Nothing more is bought on {RULES['ruling']}")
     file = RULES["words"]["file"]
-    if guard.sha256(root / file) != RULES["words"]["sha256"]: raise Refused(f"words: {file} is not the file that was reviewed. New words need a new fingerprint in north_star.json, on main, after a review ({RULES['ruling']})")
+    if not (root / file).is_file() or guard.sha256(root / file) != RULES["words"]["sha256"]: raise Refused(f"words: {file} is not the file that was reviewed. New words need a new fingerprint in north_star.json, on main, after a review ({RULES['ruling']})")
     said = words(root); all_ = ways(said)
     if job["name"] not in all_: raise Refused(f"\"{job['name']}\" is none of the twenty items of T-261 and none of their sheets. Nothing else is bought on {RULES['ruling']}: {', '.join(n for n, w in all_.items() if w[0] == 'sheet')}, or {SINGLE}<thing>")
     right = made(root, job["name"])
     for field in sorted({*right, *job} - {"level"}):
         if job.get(field) != right.get(field): raise Refused(f"{field}: a job for items has nothing to choose ({RULES['ruling']}). art-src/items/job.py {job['name']} writes it anew")
     for path in job["references"]:
-        if guard.sha256(guard.inside(root, path, "reference")) != RULES["along"].get(path): raise Refused(f"reference: {path} is not the picture that was reviewed. Its fingerprint is another one")
+        if not (picture := guard.inside(root, path, "reference")).is_file() or guard.sha256(picture) != RULES["along"].get(path): raise Refused(f"reference: {path} is not the picture that was reviewed. Its fingerprint is another one")
     reviewed.committed(root, [file])
     way, sheet, _ = all_[job["name"]]; before = list(_bought(studio).values())
     for line in before:

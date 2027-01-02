@@ -8,7 +8,7 @@
 
 **Borrows:** The painted sheets of the kit and the code that cuts them (`Paint~/look.py`), our own signs as guide. Nothing is fetched
 
-**Owns:** `art-src/items/`, `art-src/units/items/`, a part "items" of `tools/art/jobs/north_star.json` with its code and test, the pictures of the things listed below in `client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/` and `client/Assets/Game/BattleOverlay/Resources/Looks/Plain/Pictures/`, `Paint~/things.py`, `client/Assets/Game/Menu/Tests/Logic/ThingsTests.cs`, `docs/pictures/T-261/`
+**Owns:** `art-src/items/`, `art-src/units/items/`, the part "items" of `tools/art/jobs/north_star.json`, `tools/art/jobs/artjobs/items.py`, `tools/art/jobs/tests/test_items.py`, `tools/art/post/tests/test_painted_items.py`, the pictures of the things listed below in `client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/` and `client/Assets/Game/BattleOverlay/Resources/Looks/Plain/Pictures/`, `Paint~/things.py`, `client/Assets/Game/Menu/Tests/Logic/ThingsTests.cs`, `docs/pictures/T-261/`
 
 **Stays out of:** gold, crystals, books, lantern, heart, star, chest (painted already), the signs of states and buttons, the pages that show things
 
@@ -59,14 +59,16 @@ The smallest place of all is 52 (what a hero wears).
 | Sheet, Sunburst, 2K | .35 | .70 | 2.10 |
 | Each alone, Sunburst, 1K | 3.50 | 5.80 | 17.50 |
 
-**Proposed limit: 1 dollar for everything.** Three tries for each of two sheets with Flux (.36), one sheet with Sunburst if Flux does not hit the hand (.35), nine single things at .03 for what fails alone (.27): .98.
+**Limit: 1 dollar for everything (R123).** Three tries for each of two sheets with Flux (.36), one sheet with Sunburst if Flux does not hit the hand (.35), nine single things at .03 for what fails alone (.27): .98.
 
 **First try:** sheet 1 and nothing else, with the guide and `signs_3` going along. Then cut, laid beside horn and vial, and judged blind. Only then sheet 2.
 
-**Words of sheet 1** (draft; fixed by fingerprint when the tool opens):
+**Words, plans, tool (R123, before any purchase):** the words stand in `art-src/items/words.json`, the plans come from `art-src/items/guide.py`, the door is `tools/art/jobs/artjobs/items.py` (README there, "Twenty painted items"). A passed sheet 1 is written down as its fingerprint under `passed`, in a reviewed change; until then sheet 2 is refused.
 
-> A sheet of twelve separate painted things for a fantasy role playing game, in three rows of four. The first picture is the plan: keep each thing, its place, its size and its direction, and paint it anew. The second picture is the measure for the hand: the same brush, the same dark contour, the same deep shadows and glossy light from above left, real material that one could touch. First row: a spear with a broad steel head, leather and two red feathers at a worn wooden shaft; a ball of thick glass on a brass foot with a violet storm and one bolt inside; a leather pouch tied with a gold cord, gold dust spilling from its seam; a broken piece of gray rock from a giant, with sharp edges and fine cracks. Second row: a square gold seal standing on its corner, a steel shield in its middle, two red silk bands below; a gold hand mirror with a red stone, its silver glass cracked; a heavy steel hammer with two gold bands and a wrapped wooden grip; three stacked bars of dark steel. Third row: a plump gray seed with one small leaf; a plain gray whetstone; a thick coil of light hemp rope; one cut gray crystal. None touches another. No letters, no numbers, no text, no boxes, no people. The background and every opening are one perfectly flat pure bright green, without shadow, gradient or reflection.
+**Cut-out:** `art-src/items/cut.py` takes things off green, apart, and measures ground, holes, faded places, leftovers, border and loose pieces, each planted in `test_painted_items.py`. On the real sheet that horn and vial come from all are 0, but 54 half clear pixels in the glass of the vial.
 
-**Tests to come:** ground left and holes as in `test_bought_showcases.py`; each pair at 48; each thing one file; the tool with its refusals as for R121.
+**Old, plain and polished** get pictures of their own in a pull request of its own, after the paintings: it is made out of them, and it changes the names the fight, the menus and some ten tests share.
+
+**Tests to come with the pictures:** each pair in the app at 48, each thing one file.
 
 Pictures: `docs/pictures/T-261/1-now.jpg` (at 140, 96 and 48, horn and vial first), `2-guides.jpg` (by `art-src/items/guide.py`, free).
