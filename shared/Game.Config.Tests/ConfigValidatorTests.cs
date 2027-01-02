@@ -40,57 +40,6 @@ public class ConfigValidatorTests
         }
     }
 
-    /// <summary>Ruling R92: how long an ability lasts and how often it strikes. The first hero has the times of the recordings, tick by tick.</summary>
-    [Fact]
-    public void TimesOfAbilities()
-    {
-        var actions = ConfigLoader.Load(Sample.Shipped).Combat.Actions;
-        var spans = new[] { actions.Basic!, actions.Skill, actions.Arts, actions.TrueArts, actions.SuperArts }
-            .Select(a => (a.DurationTicks!.Min, a.DurationTicks.Max, a.Hits!.Min, a.Hits.Max, a.EffectsAtTick));
-        Assert.Equal([(15, 15, 1, 1, null), (45, 45, 1, 3, 12), (80, 80, 3, 8, 19), (80, 80, 2, 6, null), (150, 150, 6, 12, null)], spans);
-
-        // One tick or one hit too many or too few, for each kind.
-        foreach (var (id, least, most) in new[] { ("u01_basic", 1, 1), ("u01_skill", 1, 3), ("u01_arts", 3, 8), ("u01_true", 2, 6), ("u01_super", 6, 12) })
-        {
-            string[] Says(Action<JObject> change) => [.. Check(Sample.Change(Sample.Shipped, "skills", r => change((JObject)r["skills"]!.Single(s => (string?)s["id"] == id)))).Select(p => $"{p.Id}: {p.Reason}")];
-            foreach (var by in new[] { -1, 1 }) Assert.Contains("durationTicks", Assert.Single(Says(r => r["durationTicks"] = (int)r["durationTicks"]! + by)));
-            Action<JObject> Hits(int count) => r => r["hits"] = new JArray(Enumerable.Range(0, count).Select(i => new JObject { ["atTick"] = i, ["shareBp"] = i == 0 ? 10_000 - count + 1 : 1 }));
-            Assert.Empty(Says(Hits(least)).Concat(Says(Hits(most))));
-            Assert.Contains($"the number of hits {most + 1} is outside {least} to {most}", Assert.Single(Says(Hits(most + 1))));
-            if (least > 1) Assert.Contains($"the number of hits {least - 1} is outside", Assert.Single(Says(Hits(least - 1))));
-            // In the order of their ticks, and never two in one.
-            if (most > 1) Assert.Contains("in the order of their ticks", Assert.Single(Says(r => { Hits(most)(r); r["hits"]![1]!["atTick"] = 0; })));
-        }
-
-        // Without hits only a skill and Arts, and the effects come before the end.
-        string[] Without(string id, Action<JObject> change) => [.. Check(Sample.Change(Sample.Shipped, "skills", r => change((JObject)r["skills"]!.Single(s => (string?)s["id"] == id)))).Select(p => p.Reason)];
-        foreach (var id in new[] { "u05_basic", "u05_true", "u05_super" })
-            Assert.Contains("always has", Assert.Single(Without(id, r => { r.Remove("hits"); r.Remove("powerBp"); })));
-        var late = Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]!["arts"]!["effectsAtTick"] = 80));
-        Assert.Equal(["u05_arts"], late.Where(p => p.Reason.Contains("ends before tick 80")).Select(p => p.Id));
-        foreach (var kind in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
-            foreach (var key in new[] { "durationTicks", "hits" })
-                Assert.Contains(Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]![kind]![key]!["min"] = 1_000)), p => p.File == "combat");
-
-        // The table of docs/MOTION.md: | skill | today | ... | 45 (1.5 s) | 9 (2090), 33 (7910) |
-        var lines = File.ReadAllLines(Path.Combine(Sample.Root, "docs", "MOTION.md"));
-        var skills = ConfigLoader.Load(Sample.Shipped).Tables.SkillTable;
-        foreach (var (name, id) in new[] { ("basic", "u01_basic"), ("skill", "u01_skill"), ("arts", "u01_arts"), ("true_arts", "u01_true"), ("super_arts", "u01_super") })
-        {
-            var cells = lines.Single(l => l.StartsWith($"| {name} |", StringComparison.Ordinal) && l.Contains(" s)")).Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            var skill = skills.FindById(id);
-            Assert.Equal(skill.DurationTicks.ToString(), cells[^2].Split(' ')[0]);
-            Assert.Equal(cells[^1], string.Join(", ", skill.Hits.Select(h => $"{h.AtTick} ({h.ShareBp})")));
-        }
-
-        // Every hero has a rhythm of its own, the heavy one the fewest hits and the fire supporter with light hands the most.
-        var units = ConfigLoader.Load(Sample.Shipped).Tables.UnitTable.All;
-        string Rhythm(string? id) => string.Join(" ", skills.FindById(id!).Hits.Select(h => $"{h.AtTick}:{h.ShareBp}"));
-        int Count(string unit) => units.Where(u => u.Id == unit).Sum(u => new[] { u.TrueArts, u.SuperArts }.Sum(id => skills.FindById(id!).Hits.Count));
-        foreach (Func<Unit, string?> of in new Func<Unit, string?>[] { u => u.TrueArts, u => u.SuperArts }) Assert.Equal(units.Count, units.Select(u => Rhythm(of(u))).Distinct().Count());
-        Assert.All(units, u => Assert.InRange(Count(u.Id), Count("u04"), Count("u06")));
-    }
-
     /// <summary>Section 7.4 of the spec: health, attack and defense at level 90.</summary>
     private static readonly Dictionary<Role, (int, int, int)> Budgets = new()
     {
@@ -1466,32 +1415,6 @@ public class ConfigValidatorTests
         Assert.Equal(NotInThoseSections.Order(), found.Keys.Except(SpecNumbers.Keys).Order());
     }
 
-    /// <summary>The numbers must also arrive in the typed records, not only stand in the file.</summary>
-    [Fact]
-    public void CombatNumbersArriveInTheTables()
-    {
-        var before = ConfigLoader.Load(Sample.Shipped);
-        Assert.Equal(700, before.Combat.Damage.AttackScale);
-        Assert.Equal(DamageBucket.DamageDealt, before.Combat.Damage.KillerBucket);
-        Assert.Equal([1, 2], before.Combat.Auto.SoloSpeeds);
-        Assert.Equal([300, 600, 900], before.Tables.StatusEffectTable.FindById(StatusKind.Bleed).DamageTakenByLevelBp!);
-        Assert.Equal(CastCanceller.Broken, before.Bosses.CastCancelledBy[0]);
-
-        // Each number, raised by one, must change what is loaded.
-        foreach (var file in new[] { "combat", "bosses", "status" })
-        {
-            var root = ConfigLoader.Parse(Sample.Shipped, file);
-            foreach (var number in root.DescendantsAndSelf().OfType<JValue>().Where(v => v.Type == JTokenType.Integer).ToList())
-            {
-                var old = (long)number;
-                number.Value = old + 1;
-                var after = ConfigLoader.Load(Sample.Shipped.With(file, root.ToString()));
-                Assert.False(Print(before) == Print(after), $"{file}: {number.Path} is never loaded");
-                number.Value = old;
-            }
-        }
-    }
-
     private static string Print(GameConfig c) =>
         Newtonsoft.Json.JsonConvert.SerializeObject(new object[] { c.Combat, c.Bosses, c.Status, c.Tables.StatusEffectTable.All, c.Tables.BossTable.All });
 
@@ -1508,6 +1431,87 @@ public class ConfigValidatorTests
             default:
                 into.Add(path, ((JValue)token).Value);
                 break;
+        }
+    }
+
+    /// <summary>A class of its own, because xUnit plays the tests of one class one after the other (PowerTests.OnTheClock).</summary>
+    public sealed class InTheTables
+    {
+        /// <summary>Ruling R92: how long an ability lasts and how often it strikes. The first hero has the times of the recordings, tick by tick.</summary>
+        [Fact]
+        public void TimesOfAbilities()
+        {
+            var actions = ConfigLoader.Load(Sample.Shipped).Combat.Actions;
+            var spans = new[] { actions.Basic!, actions.Skill, actions.Arts, actions.TrueArts, actions.SuperArts }
+                .Select(a => (a.DurationTicks!.Min, a.DurationTicks.Max, a.Hits!.Min, a.Hits.Max, a.EffectsAtTick));
+            Assert.Equal([(15, 15, 1, 1, null), (45, 45, 1, 3, 12), (80, 80, 3, 8, 19), (80, 80, 2, 6, null), (150, 150, 6, 12, null)], spans);
+
+            // One tick or one hit too many or too few, for each kind.
+            foreach (var (id, least, most) in new[] { ("u01_basic", 1, 1), ("u01_skill", 1, 3), ("u01_arts", 3, 8), ("u01_true", 2, 6), ("u01_super", 6, 12) })
+            {
+                string[] Says(Action<JObject> change) => [.. Check(Sample.Change(Sample.Shipped, "skills", r => change((JObject)r["skills"]!.Single(s => (string?)s["id"] == id)))).Select(p => $"{p.Id}: {p.Reason}")];
+                foreach (var by in new[] { -1, 1 }) Assert.Contains("durationTicks", Assert.Single(Says(r => r["durationTicks"] = (int)r["durationTicks"]! + by)));
+                Action<JObject> Hits(int count) => r => r["hits"] = new JArray(Enumerable.Range(0, count).Select(i => new JObject { ["atTick"] = i, ["shareBp"] = i == 0 ? 10_000 - count + 1 : 1 }));
+                Assert.Empty(Says(Hits(least)).Concat(Says(Hits(most))));
+                Assert.Contains($"the number of hits {most + 1} is outside {least} to {most}", Assert.Single(Says(Hits(most + 1))));
+                if (least > 1) Assert.Contains($"the number of hits {least - 1} is outside", Assert.Single(Says(Hits(least - 1))));
+                // In the order of their ticks, and never two in one.
+                if (most > 1) Assert.Contains("in the order of their ticks", Assert.Single(Says(r => { Hits(most)(r); r["hits"]![1]!["atTick"] = 0; })));
+            }
+
+            // Without hits only a skill and Arts, and the effects come before the end.
+            string[] Without(string id, Action<JObject> change) => [.. Check(Sample.Change(Sample.Shipped, "skills", r => change((JObject)r["skills"]!.Single(s => (string?)s["id"] == id)))).Select(p => p.Reason)];
+            foreach (var id in new[] { "u05_basic", "u05_true", "u05_super" })
+                Assert.Contains("always has", Assert.Single(Without(id, r => { r.Remove("hits"); r.Remove("powerBp"); })));
+            var late = Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]!["arts"]!["effectsAtTick"] = 80));
+            Assert.Equal(["u05_arts"], late.Where(p => p.Reason.Contains("ends before tick 80")).Select(p => p.Id));
+            foreach (var kind in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
+                foreach (var key in new[] { "durationTicks", "hits" })
+                    Assert.Contains(Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]![kind]![key]!["min"] = 1_000)), p => p.File == "combat");
+
+            // The table of docs/MOTION.md: | skill | today | ... | 45 (1.5 s) | 9 (2090), 33 (7910) |
+            var lines = File.ReadAllLines(Path.Combine(Sample.Root, "docs", "MOTION.md"));
+            var skills = ConfigLoader.Load(Sample.Shipped).Tables.SkillTable;
+            foreach (var (name, id) in new[] { ("basic", "u01_basic"), ("skill", "u01_skill"), ("arts", "u01_arts"), ("true_arts", "u01_true"), ("super_arts", "u01_super") })
+            {
+                var cells = lines.Single(l => l.StartsWith($"| {name} |", StringComparison.Ordinal) && l.Contains(" s)")).Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                var skill = skills.FindById(id);
+                Assert.Equal(skill.DurationTicks.ToString(), cells[^2].Split(' ')[0]);
+                Assert.Equal(cells[^1], string.Join(", ", skill.Hits.Select(h => $"{h.AtTick} ({h.ShareBp})")));
+            }
+
+            // Every hero has a rhythm of its own, the heavy one the fewest hits and the fire supporter with light hands the most.
+            var units = ConfigLoader.Load(Sample.Shipped).Tables.UnitTable.All;
+            string Rhythm(string? id) => string.Join(" ", skills.FindById(id!).Hits.Select(h => $"{h.AtTick}:{h.ShareBp}"));
+            int Count(string unit) => units.Where(u => u.Id == unit).Sum(u => new[] { u.TrueArts, u.SuperArts }.Sum(id => skills.FindById(id!).Hits.Count));
+            foreach (Func<Unit, string?> of in new Func<Unit, string?>[] { u => u.TrueArts, u => u.SuperArts }) Assert.Equal(units.Count, units.Select(u => Rhythm(of(u))).Distinct().Count());
+            Assert.All(units, u => Assert.InRange(Count(u.Id), Count("u04"), Count("u06")));
+        }
+
+        /// <summary>The numbers must also arrive in the typed records, not only stand in the file.</summary>
+        [Fact]
+        public void CombatNumbersArriveInTheTables()
+        {
+            var before = ConfigLoader.Load(Sample.Shipped);
+            Assert.Equal(700, before.Combat.Damage.AttackScale);
+            Assert.Equal(DamageBucket.DamageDealt, before.Combat.Damage.KillerBucket);
+            Assert.Equal([1, 2], before.Combat.Auto.SoloSpeeds);
+            Assert.Equal([300, 600, 900], before.Tables.StatusEffectTable.FindById(StatusKind.Bleed).DamageTakenByLevelBp!);
+            Assert.Equal(CastCanceller.Broken, before.Bosses.CastCancelledBy[0]);
+
+            // Each number, raised by one, must change what is loaded.
+            foreach (var file in new[] { "combat", "bosses", "status" })
+            {
+                var root = ConfigLoader.Parse(Sample.Shipped, file);
+                foreach (var number in root.DescendantsAndSelf().OfType<JValue>().Where(v => v.Type == JTokenType.Integer).ToList())
+                {
+                    var old = (long)number;
+                    number.Value = old + 1;
+                    var after = ConfigLoader.Load(Sample.Shipped.With(file, root.ToString()));
+                    Assert.False(Print(before) == Print(after), $"{file}: {number.Path} is never loaded");
+                    number.Value = old;
+                }
+            }
         }
     }
 }
