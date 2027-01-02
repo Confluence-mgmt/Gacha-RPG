@@ -1,0 +1,59 @@
+diff --git a/client/Assets/Game/Menu/Tests/Logic/PaperMenu.cs b/client/Assets/Game/Menu/Tests/Logic/PaperMenu.cs
+index e9b7bec75..9075d4da5 100644
+--- a/client/Assets/Game/Menu/Tests/Logic/PaperMenu.cs
++++ b/client/Assets/Game/Menu/Tests/Logic/PaperMenu.cs
+@@ -136,7 +136,15 @@ namespace Game.Menu.Tests
+         }
+ 
+         /// <summary>Time passes, picture by picture. The clock of the server goes on too.</summary>
++        private bool _passes, _idle;
++        private float _acted;
+         public void Pass(float milliseconds)
++        {
++            _passes = true;
++            try { PassOn(milliseconds); } finally { _passes = false; }
++        }
++
++        private void PassOn(float milliseconds)
+         {
+             for (var left = milliseconds; left > .01f; left -= Picture)
+             {
+@@ -154,6 +162,7 @@ namespace Game.Menu.Tests
+         /// <summary>A finger goes down and up. False when nothing there takes it: it is dull, still loading, or something lies over it.</summary>
+         public bool Tap(string id)
+         {
++            _acted = Time;
+             var screen = Over(id);
+             if (screen == null || !screen.Live.Press(id)) return false;
+             screen.Live.LetGo(id, true);
+@@ -162,6 +171,7 @@ namespace Game.Menu.Tests
+ 
+         public void Swipe(string id, int way)
+         {
++            _acted = Time;
+             var hand = Over(id)!.Paint.Hands[id];
+             hand.Down(500, 800);
+             hand.Move(500 - 200 * way, 800);
+@@ -260,6 +270,13 @@ namespace Game.Menu.Tests
+         IMenuScreen IMenuGlass.Open(ScreenLayout layout, Way way, int layer)
+         {
+             Opened.Add(layout);
++            var old = _screens.LastOrDefault(s => s.Layer == layer && !s.Gone && s.Layout.Name == layout.Name);
++            if (_passes && old != null && Time - _acted > 900)
++            {
++                var (a, b) = (layout.Elements.Select(e => e.Id).ToHashSet(), old.Layout.Elements.Select(e => e.Id).ToHashSet());
++                var line = string.Join("|", "ANEW", layer, Desk.PopUp != null && layer > 2 ? Desk.PopUp.GetType().Name : Desk.Page?.GetType().Name, "+" + string.Join(",", a.Except(b).Take(4)), "-" + string.Join(",", b.Except(a).Take(4)), _idle ? "idle" : "test", TestContext.CurrentContext.Test.ClassName!.Split('.').Last() + "." + TestContext.CurrentContext.Test.MethodName, (int)(Time - _acted));
++                lock (typeof(PaperMenu)) File.AppendAllText("/tmp/claude-0/s/353948351192/scratchpad/anew.txt", line + "\n");
++            }
+             var screen = new PaperScreen(layout, way, layer, Look, _glass);
+             _screens.Add(screen);
+             return screen;
+@@ -267,6 +284,8 @@ namespace Game.Menu.Tests
+ 
+         public void Dispose()
+         {
++            _idle = true;
++            try { if (!_hold) { Pass(12000); lock (typeof(PaperMenu)) File.AppendAllText("/tmp/claude-0/s/353948351192/scratchpad/anew.txt", "SEEN|" + Desk.Page?.GetType().Name + "|" + Desk.PopUp?.GetType().Name + "\n"); } } catch (Exception) { }
+             Desk.End();
+             SynchronizationContext.SetSynchronizationContext(_before);
+             _places.Dispose();
