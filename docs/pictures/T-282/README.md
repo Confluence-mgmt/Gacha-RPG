@@ -19,4 +19,10 @@ Both have: plates in the color of the page, outlined titles and buttons, colored
 | Words to read | without an outline | with an outline |
 | Ground of a page without a painting | as today | dusk violet, as dark as today |
 
-Painted by `client/Assets/Art/UiKit/Paint~/shine.py` (`SHINE=bold` or `SHINE=bolder`).
+Painted by `client/Assets/Art/UiKit/Paint~/shine.py` (`SHINE=bold`, or without it the bolder one).
+
+## Second round
+
+`round-2-*.jpg`: before, the bolder one as it was chosen, and what became of it: rows with a head in the strong color (the relief of our own stone in it) over a darker field that lets a little through; new red, done blue, shut gray, the own place blue; larger shields over the end of the row; the boxes of a hero in the color of his element; orange for special buttons; a violet head and foot of every page; larger tags.
+
+The band of light: one blind judge saw a hard line and a short soft step, sides mixed. Close by he gave the soft one 7 and the hard one 6, on whole pages he saw no difference. So it is the soft one, and `KitTests.ThePicturesKeepTheTiers` stays as it was. `BAND=hard` paints the other.

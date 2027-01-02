@@ -117,14 +117,14 @@ namespace Game.Quests
         }
 
         /// <summary>
-        /// The row, and on it what the kit's row has no place for: number, name, battles, energy. A normal one is blue and a Hard one red. What was won is dark, and only its number still has the color.
+        /// The row, and on it what the kit's row has no place for: number, name, battles, energy. What waits is red, what was won is blue, and what is shut is gray. The plate of the number is blue for a normal one and red for a Hard one.
         /// </summary>
         private IEnumerable<Element> One(Stage stage, float y)
         {
             var words = Desk.Words;
             var known = Stages.Known(Desk, stage.Id);
             var kind = stage.Story?.HardOf != null || stage.Story == null && Stages.IsGiant(Desk, stage) ? "danger" : "button";
-            yield return Make.Part(Row + stage.Id, "stage-row", "list", 20, y, 1040, 246, e => Fill(e, stage, known, known?.Won == true ? "title" : kind == "button" ? "defense" : kind));
+            yield return Make.Part(Row + stage.Id, "stage-row", "list", 20, y, 1040, 246, e => Fill(e, stage, known, known?.Won == true ? "button" : "danger"));
             var left = 48f;
             if (Stages.Number(Desk, stage) is { } number)
             {

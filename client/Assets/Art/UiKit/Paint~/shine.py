@@ -6,17 +6,20 @@ import metal
 from metal import *
 ROOT=os.path.abspath(os.path.dirname(os.path.abspath(__file__))+'/../../../../..')
 OUT=os.environ.get('LOOK_OUT') or ROOT+'/client/Assets/Art/UiKit/Resources/Looks/Plain'
-MORE=os.environ.get('SHINE','bold')=='bolder'
+MORE=os.environ.get('SHINE','bolder')=='bolder'
 pick=lambda bold,bolder: bolder if MORE else bold
+HARD=os.environ.get('BAND','soft')=='hard' # the edge of the band of light: one line, or a short soft step
 SL={}
 def save(name,im,sl=None):
     im.save(f'{OUT}/Pictures/{name}.png',optimize=True)
     if sl is not None: SL[name]=sl if isinstance(sl,tuple) else (sl,sl)
-HUE=dict(panel='#4563D2',hue_units='#0FA0B8',hue_equip='#4FA637',hue_shop='#D43C93',hue_summon='#8A4CF0',hue_quests='#2F6BF0',hue_fight='#E03428',hue_people='#14B08E')
+HUE=dict(panel='#4563D2',hue_units='#0FA0B8',hue_equip='#4FA637',hue_shop='#D43C93',hue_summon='#8A4CF0',hue_quests='#2F6BF0',hue_fight='#B01424',hue_people='#14B08E')
 STRIPS=dict(heal='#1FBF7A',title='#3550C4',button='#2F6BF0',danger='#F0382C',support='#F0A020',chosen='#FFC63A')
-vivid=lambda c,l: toned(c,l)
+def vivid(c,l):
+    """As light as l, and as strong as the color can be there: first brighter, and only then with white."""
+    v=hexc(c);return toned(hexs(v*255/max(v.max(),1)),l)
 # The bolder one falls from a neighbor of its color: blue from cyan, red from orange, violet from pink.
-HOT={'#4563D2':'#6C9CFF','#0FA0B8':'#28F0C8','#4FA637':'#C8E020','#D43C93':'#FF7AA8','#8A4CF0':'#F05CFF','#2F6BF0':'#14C4FF','#E03428':'#FF4E3C','#14B08E':'#5CF08A','#3550C4':'#3C9CFF',
+HOT={'#4563D2':'#6C9CFF','#0FA0B8':'#28F0C8','#4FA637':'#C8E020','#D43C93':'#FF7AA8','#8A4CF0':'#F05CFF','#2F6BF0':'#14C4FF','#B01424':'#E8301E','#DC6A08':'#FFB81E','#14B08E':'#5CF08A','#3550C4':'#3C9CFF',
  '#7A3CF0':'#F05CFF','#1F78F0':'#14D4FF','#E8332A':'#FF5A3C','#F0641E':'#FFC020','#14A868':'#9CF03C','#E8901C':'#FFE03C','#F0382C':'#FF5A3C','#1FBF7A':'#9CF03C','#F0A020':'#FFE03C','#F0281E':'#FF5A3C','#F08A10':'#FFE03C','#12A860':'#9CF03C',
  '#4A6AC8':'#3CB4FF','#1F7BEA':'#14D4FF','#2F7BFF':'#14D4FF','#5A4BC0':'#A05CFF','#3A55B8':'#3C9CFF','#4257A0':'#5C9CFF','#1FA83C':'#B4F03C','#F0401E':'#FFB020'}
 hot=lambda c: HOT.get(c,c) if MORE else c
@@ -27,8 +30,9 @@ def enamel(w,h,c,top,mid,foot,band=0.0,at=.47,edge=.5,line=.25,strip=None,inset=
     """The surface: two falls of one color with a hard step between them (band: how much light the upper half has more), a lit upper edge, a dark foot and a thin line of light inside of the rim."""
     W,H=w*S,h*S;y=np.linspace(0,1,H);fall=lambda a,b,t:hexc(vivid(c,a))*(1-t)+hexc(vivid(c,b))*t
     a=np.stack([hexc(vivid(hot(c),top))*(1-min(1,v/at))+hexc(vivid(c,mid))*min(1,v/at) if v<at else fall(mid,foot,(v-at)/(1-at)) for v in y]);g=np.zeros((H,W,4),'f4');g[...,:3]=a[:,None];g[...,3]=255
-    if band: # light lies on the upper half and ends in a hard line: that is what makes it glass
-        k=np.where(y<at,band*(.55+.45*np.clip(1-y/at,0,1)**1.3),0);g[...,:3]=g[...,:3]*(1-k[:,None,None])+255*k[:,None,None]
+    if band: # glass: light on the upper half, and the lower one begins darker. So the band is seen and no word loses its contrast
+        t=(y>=at).astype('f4') if HARD else np.clip((y-at+.07)/.14,0,1);t=t*t*(3-2*t);k=(band*(.55+.45*np.clip(1-y/at,0,1)**1.3)*(1-t))[:,None,None];q=(.34*t*np.clip(1-(y-at)/(1-at),0,1)**.8)[:,None,None]
+        g[...,:3]=(g[...,:3]*(1-k)+255*k)*(1-q)
     i=Image.fromarray(g.clip(0,255).astype('u1'))
     if strip: i.alpha_composite(grad(round(13*S),H,[(0,mix(strip,'#FFFFFF',.55)),(.46,mix(strip,'#FFFFFF',.18)),(.47,strip),(1,mix(strip,'#000000',.45))]));i.alpha_composite(solid(round(1.4*S),H,mix(c,'#000000',.85)),(round(13*S),0))
     i.info=dict(edge=edge,line=line,floor=floor,c=c);return i
@@ -37,30 +41,32 @@ def plate(w,h,body,r,width,c=10,drop=0,poly=None,down=False,out=1.3,well=.12):
     f=body.info
     def between(b):
         W,H=b.size;q=[(x*S,y*S) for x,y in (poly(w,h-drop) if poly else cutc(w,h-drop,0,c))];m=mask(W,H,q,ss=2);d,ox,oy=depth(m);i=(out+width+.7)*S
+        small=poly is not None and h<60 or c==16;rim_,wide_=(.7,.8) if small else (1.1,1.5)
         def put(k,col): b.alpha_composite(Image.fromarray(np.dstack([np.full(d.shape+(3,),hexc(col),'f4'),k*255]).clip(0,255).astype('u1')))
         up=np.clip(-oy,0,1);low=np.clip(oy,0,1);t=(d-i)/S
         put(f['floor']*low*np.clip(1-t/9,0,1)**1.2,'#000000')
-        if not down: put(f['edge']*up*np.clip(1-np.abs(t-1.1)/1.5,0,1),'#FFFFFF')
+        if not down: put(f['edge']*up*np.clip(1-np.abs(t-rim_)/wide_,0,1),'#FFFFFF')
         put(f['line']*np.clip(1-np.abs(t-5.2)/.75,0,1)*(.45+.55*up),mix(f['c'],'#FFFFFF',.7))
     return slab(w,h,None,r,body=body,width=width,c=c,drop=drop,poly=poly,down=down,out=out,well=.8 if down else well,between=between)
 # slab() resizes the body first: the facts about it are kept by plate()
 # ---- buttons
-BUTTON=dict(button=pick('#6A42D8','#7A3CF0'),back=pick('#2E6FD0','#1F78F0'),danger='#E8332A',physical='#F0641E',heal='#14A868',support='#E8901C',chosen=pick('#2E6FD0','#1F78F0'),tab='#3A4E8C')
-LT=dict(bold=(.17,.115,.050),bolder=(.25,.155,.055))['bolder' if MORE else 'bold'];BAND=pick(.16,.30)
+BUTTON=dict(magic='#7A3CF0',button=pick('#C8640E','#DC6A08'),back=pick('#2E6FD0','#1F78F0'),danger='#E8332A',physical='#F0641E',heal='#14A868',support='#E8901C',chosen=pick('#2E6FD0','#1F78F0'),tab='#3A4E8C')
+LT=pick((.15,.115,.050),(.150,.135,.055));BAND=pick(.05,.055)
+GLOW=(.30,.245,.115) # orange is brown when it is darker. Words on a button are large letters, which 3 to 1 is enough for, and they have an outline
 def button(name,c,r,w=96,h=96,sl=24,width=4.6,cut=11,poly=None,lights=LT,band=BAND,drop=6,frame=None):
-    save(name,plate(w,h,enamel(w,h,c,*lights,band=band,edge=pick(.55,.85),line=pick(.20,.35)),r,width,c=cut,drop=drop,poly=poly),sl)
+    save(name,plate(w,h,enamel(w,h,c,*lights,band=band,edge=pick(.55,.85),line=0),r,width,c=cut,drop=drop,poly=poly),sl)
     d=plate(w,h-4,enamel(w,h-4,c,lights[2]*.6,lights[2]*.8,lights[1]*.7,edge=0,line=.1),r,width,c=cut,poly=poly,down=True);o=Image.new('RGBA',(w,h));o.alpha_composite(d,(0,4));save(name+'_down',o,sl)
 EDGE=lambda c: GOLD if MORE else rim(c)
 BRIGHT=[(0,'#20304E'),(.3,'#6C86B4'),(.55,'#B9CCE8'),(.8,'#F1F6FF'),(1,'#FFFFFF')] # polished steel
 RIM=pick(STEEL,BRIGHT)
-for k in ('button','danger','physical','heal','support'): button('button-'+k,BUTTON[k],EDGE(BUTTON[k]),width=pick(4.6,5.6))
+for k in ('button','danger','physical','heal','support','magic'): button('button-'+k,BUTTON[k],EDGE(BUTTON[k]),width=pick(4.6,5.6),lights=GLOW if k=='button' else LT)
 button('button-chosen',BUTTON['chosen'],GOLD);button('button-tab',BUTTON['tab'],RIM)
 arrow=lambda w,h:[(46,0),(w,0),(w,h),(46,h),(0,h/2)]
 for n in ('back','back-button'): button(n,BUTTON['back'],EDGE(BUTTON['back']),156,110,(52,0),pick(4.6,5.6),poly=arrow)
 # the one call: gold as before, with the same hard band
 AMBER=pick(('#FFE99A','#FFCB52','#F0A02A','#D9831A'),('#FFF2B0','#FFC93C','#FF9A1C','#E06A0A'))
 def gold(w,h,at=.48):
-    a=grad(w*S,h*S,[(0,AMBER[0]),(at-.004,AMBER[1]),(at+.004,AMBER[2]),(.86,AMBER[3]),(1,mix(AMBER[3],AMBER[1],.5))]);a.info=dict(edge=.9,line=.5,floor=.25,c='#FFE08A');return a
+    a=grad(w*S,h*S,[(0,AMBER[0]),(at-(.004 if HARD else .07),AMBER[1]),(at+(.004 if HARD else .07),AMBER[2]),(.86,AMBER[3]),(1,mix(AMBER[3],AMBER[1],.5))]);a.info=dict(edge=.9,line=.5,floor=.25,c='#FFE08A');return a
 def main_(name,w,h,sl,width,poly=None,c=11):
     save(name,plate(w,h,gold(w,h),GOLD,width,c=c,drop=6,poly=poly),sl);b=shade(gold(w,h-4),.72);b.info=dict(edge=0,line=.2,floor=.1,c='#FFE08A')
     d=plate(w,h-4,b,GOLD,width,c=c,poly=poly,down=True);o=Image.new('RGBA',(w,h));o.alpha_composite(d,(0,4));save(name+'_down',o,sl)
@@ -76,15 +82,40 @@ def call(down):
             leaf=[(X(x),(y+y0)*S) for x,y in ((18,hh*.5),(36,hh*.24),(44,hh*.5),(36,hh*.76))];m=mask(W,H,leaf,ss=2);lay(p,solid(W,H,'#E8A838'),m);bevel(p,m,0,9*S,GOLD,down=dn)
         o.alpha_composite(p.resize((w,h),Image.LANCZOS));save(n,o,(62,0))
 call(False)
-# ---- rows and boxes: the color of the page is all of the plate
-ROWL=pick((.105,.062,.026),(.135,.105,.032))
-def row(c,lights=ROWL,strip=True): return plate(192,160,enamel(192,160,c,*lights,band=pick(0,.045),at=.44,edge=pick(.38,.95),line=pick(.16,.42),strip=c if strip else None,floor=.5),pick(rim(c,.75),rim(hot(c),1.15)),pick(2.4,4.0),c=10)
-for n,c in {**HUE,**STRIPS}.items(): save('row-'+n,row(c),24)
-save('row',row(HUE['panel']),24);save('row-bar',row(HUE['panel'],strip=False),24)
-save('row-off',row('#5C6070',(.055,.040,.022)),24)
-BOXL=pick((.040,.030,.016),(.085,.060,.022))
-def box(c,lights=BOXL,w=128,h=128): return plate(w,h,enamel(w,h,c,*lights,edge=pick(.25,.5),line=pick(.18,.32),at=.5),rim(hot(c),pick(.7,1.1)),pick(2.4,3.8),c=10)
-for n,c in {**HUE,**STRIPS}.items(): save('panel-'+n,box(c),24)
+# ---- rows and boxes. A row has a head in the strong color with the relief of our own stone in it, and under it a darker field that lets a little through, for what is small
+def dull(c,k): v=hexc(c);return hexs(v*(1-k)+np.full(3,float(v@np.array([.2126,.7152,.0722])))*k)
+sky=np.asarray(raw('home_heroes').convert('L')).astype('f4')
+def relief(W,H,wide,high):
+    """The stones of Home without their light: how much brighter or darker each point is, -1 to 1. wide, high: how large it stands on the screen."""
+    h_,w_=sky.shape;k=min(w_/wide,h_*.5/high);p=sky[int(h_*.98-high*k):int(h_*.98),int((w_-wide*k)/2):int((w_+wide*k)/2)];p=cv2.resize(p,(W,H),interpolation=cv2.INTER_AREA);p=p-cv2.GaussianBlur(p,(0,0),W/24);return np.clip(p/(2.2*p.std()+1e-3),-1,1)
+def layers(w,h,c,cut,wide,high,head=(.135,.085),field=(.026,.015),strong=.12,body=.30):
+    """cut: where the head ends, in shares of the height, 0: it is all field, 1: all head."""
+    W,H=w*S,h*S;y=np.linspace(0,1,H);g=np.zeros((H,W,4),'f4');g[...,3]=255;up=dull(c,strong);low=dull(c,body)
+    f=np.clip((y-cut)/(1-cut+1e-6),0,1)[:,None];g[...,:3]=(hexc(vivid(low,field[0]))*(1-f)+hexc(vivid(low,field[1]))*f)[:,None]
+    if cut>0:
+        t=np.clip(y/cut,0,1)[:,None];a=hexc(vivid(hot(up),head[0]))*(1-t)+hexc(vivid(up,head[1]))*t;m=(y<cut)[:,None,None];a=a[:,None]*(1+.17*relief(W,H,wide,high)[...,None])
+        g[...,:3]=np.where(m,a,g[...,:3])
+        if cut<1: # a lit line closes the head, and it throws a shadow on the field
+            d=(y-cut)*h;l=np.exp(-(d/1.2)**2)[:,None,None]*.95;g[...,:3]=g[...,:3]*(1-l)+hexc(vivid(hot(c),.165))*l;q=(np.clip(1-(d-1.5)/12,0,1)*(d>1.5)*.5)[:,None,None];g[...,:3]*=1-q
+    i=Image.fromarray(g.clip(0,255).astype('u1'));i.info=dict(edge=.75 if cut else .4,line=.0,floor=.3,c=c);return i
+def through(im,cut,c,r,k=.88):
+    """Under the head the plate lets a little through."""
+    a=np.asarray(im).copy();h,w=a.shape[:2];m=np.asarray(mask(w,h,cutc(w,h,r,c),ss=4)).astype('f4')/255*(np.arange(h)[:,None]>cut*h+2);a[...,3]=(a[...,3]*(1-m*(1-k))).round();return Image.fromarray(a)
+STATE=dict(heal='#149C68',title='#3458C8',button='#1F5CE0',danger='#D8242E',support='#D07A14',chosen='#D89A1C',gold='#C08A14',silver='#7C90B0',bronze='#A8582A')
+ELEMENT=dict(fire='#B01020',water='#1650C8',earth='#1C8A46',light='#A87420',dark='#6C34CC')
+OWN={'element_'+k:v for k,v in ELEMENT.items()}
+RIMW=3.6
+def row(c,cut=.47,**k): return through(plate(512,160,layers(512,160,c,cut,1040,160,**k),rim(dull(hot(c),.1),.95),RIMW,c=10),cut,10,RIMW+2)
+def box(c): return through(plate(128,128,layers(128,128,c,0,128,128,field=(.036,.018),body=.22),rim(dull(hot(c),.1),.85),RIMW,c=10),0,10,RIMW+2,.90)
+OFF=dict(head=(.075,.05),field=(.022,.014),strong=.75,body=.7)
+for n,c in {**HUE,**STATE}.items(): save('row-'+n,row(c,**(dict(head=(.058,.040),strong=.28) if n=='hue_fight' else {})),24) # a ranking has many of them: they stay quiet
+save('row',row(HUE['panel']),24);save('row-bar',row(HUE['panel'],cut=0),24);save('row-off',row('#5C6070',**OFF),24)
+def head(c,**k): return plate(512,84,layers(512,84,c,1,1028,84,**k),rim(dull(c,.1),.3),1.2,c=6,out=.1)
+for n,c in {**HUE,**STATE,'off':'#5C6070'}.items():
+    k=dict(head=(.075,.05),strong=.75) if n=='off' else {};save('head-'+n,head(c,**k),(24,12))
+    save('field-'+n,through(plate(128,160,layers(128,160,c,0,128,160,**(OFF if n=='off' else {})),rim(dull(hot(c),.1),.95),RIMW,c=10),0,10,RIMW+2),24)
+save('head',head(HUE['panel']),(24,12));save('field',Image.open(f'{OUT}/Pictures/field-panel.png'),24)
+for n,c in {**HUE,**STATE,**OWN}.items(): save('panel-'+n,box(c),24)
 save('panel',box(HUE['panel']),24);save('panel-bar',box(HUE['panel']),24)
 # ---- the frame of a window: as before, its ground is dusk and no longer brown
 def window(w,h,a_,b_,c_):
@@ -94,24 +125,27 @@ def window(w,h,a_,b_,c_):
 for n in ('popup','popup-raised'): save(n,window(256,256,4.6,7,2.6),44)
 save('window',window(256,256,3.4,2.6,1.7),40)
 # ---- tabs
-for n in ('tab','tab-tab'): button(n,'#4257A0',RIM,width=2.6,cut=9,lights=pick((.085,.058,.028),(.115,.07,.03)),band=pick(.08,.16),drop=3)
-for n in ('tab_on','tab_on-chosen'): save(n,plate(96,96,enamel(96,96,'#2F7BFF',*pick((.17,.125,.07),(.22,.15,.08)),band=pick(.14,.26),edge=.8,line=.4),GOLD,3.0,c=9),30)
+for n in ('tab','tab-tab'): button(n,'#4257A0',RIM,width=2.6,cut=9,lights=pick((.085,.058,.028),(.100,.07,.03)),band=.04,drop=3)
+for n in ('tab_on','tab_on-chosen'): save(n,plate(96,96,enamel(96,96,'#2F7BFF',*pick((.15,.125,.07),(.150,.13,.07)),band=.05,edge=.8,line=0),GOLD,3.0,c=9),30)
 # ---- titles
 slant=lambda w,h:[(-12,0),(w,0),(w-42,h),(-12,h)]
-for n,c in {'title':HUE['panel'],**{'title-'+k:v for k,v in HUE.items()},'title-title':HUE['panel']}.items():
-    save(n,plate(160,84,enamel(160,84,c,*pick((.17,.115,.045),(.23,.145,.05)),band=pick(.10,.22),edge=.7,line=.3),pick(BRONZE,GOLD),4.2,poly=slant),(60,0))
+for n,c in {'title':HUE['panel'],**{'title-'+k:v for k,v in {**HUE,**OWN,'hue_fight':'#D0243A'}.items()},'title-title':HUE['panel']}.items():
+    save(n,plate(160,84,enamel(160,84,c,*pick((.15,.11,.045),(.150,.125,.05)),band=.05,edge=.7,line=0),pick(BRONZE,GOLD),4.2,poly=slant),(60,0))
 # ---- tags: a band with a folded end, lit like a button. It hangs over the edge of its part.
 tag=lambda w,h:[(0,0),(w,0),(w-15,h/2),(w,h),(0,h)]
 points=lambda w,h:[(20,0),(w-20,0),(w,h/2),(w-20,h),(20,h),(0,h/2)]
 FLAG=dict(danger='#F0281E',support='#F08A10',heal='#12A860',title='#4A6AC8',off='#6A6E7A',physical='#F0641E',defense='#1F7BEA',magic='#8A4CF0')
 GRAYS=[(0,'#FFFFFF'),(.47,'#DCDCDC'),(.48,'#B8B8B8'),(1,'#8E8E8E')];LIGHT=[(0,'#8A8A8A'),(.4,'#C8C8C8'),(.7,'#F4F4F4'),(1,'#FFFFFF')]
 def gray(w,h): b=grad(w*S,h*S,GRAYS);b.info=dict(edge=.8,line=.2,floor=.2,c='#FFFFFF');return b
-TAGL=pick((.20,.14,.06),(.25,.17,.07))
+TAGL=(.145,.125,.06)
 save('ribbon',plate(88,52,gray(88,52),LIGHT,2.4,poly=tag,drop=4),(22,0));save('band_points',plate(120,56,gray(120,56),LIGHT,2.6,poly=points,drop=4),(34,0))
 for k,c in FLAG.items():
-    e=lambda w,h: enamel(w,h,c,*TAGL,band=pick(.14,.26),edge=.7,line=.0)
+    e=lambda w,h: enamel(w,h,c,*TAGL,band=.05,edge=.55,line=0)
     save('band_points-'+k,plate(120,56,e(120,56),GOLD,2.6,poly=points,drop=4),(34,0));save('ribbon-'+k,plate(88,52,e(88,52),GOLD,2.6,poly=tag,drop=4),(22,0))
-    if k not in('off',): save('pill-'+k,plate(72,72,enamel(72,72,c,*pick((.15,.105,.05),(.20,.13,.055)),band=pick(.10,.20),edge=.6,line=.15),pick(rim(c),GOLD),2.6,c=16),24)
+    if k not in('off',): save('pill-'+k,plate(72,72,enamel(72,72,c,*pick((.14,.105,.05),(.145,.12,.055)),band=.05,edge=.5,line=0),pick(rim(c),GOLD),2.6,c=16),24)
+for k,c in ELEMENT.items():
+    save('pill-element_'+k,plate(72,72,enamel(72,72,c,.165,.11,.05,band=.02,edge=.5,line=0),rim(hot(c)),2.6,c=16),24)
+    save('pill-deep_'+k,plate(72,72,enamel(72,72,c,.036,.026,.014,edge=.25,line=0),rim(c,.9),2.6,c=16),24)
 save('pill-well',plate(72,72,enamel(72,72,'#3A55B8',*pick((.030,.022,.012),(.040,.028,.013)),edge=.25,line=.22),rim('#5B74D0',pick(.7,1)),2.4,c=16),24)
 save('pill-chosen',plate(72,72,enamel(72,72,'#2F7BFF',.17,.12,.06,band=.14,edge=.7),GOLD,2.6,c=16),24)
 # ---- marks behind labels
@@ -130,7 +164,7 @@ def disc(name,c,r,size=400):
     metal.S=S=2;k=round(size*.92)
     try:
         for dn in (False,True):
-            kk=k-(10 if dn else 0);b=gold(k,kk) if c is None else enamel(k,kk,c,*LT,band=0,edge=.8,line=.3);b=shade(b,.5) if dn else b;b.info=dict(edge=0 if dn else .9,line=.3,floor=.5,c=c or '#FFE08A')
+            kk=k-(10 if dn else 0);b=gold(k,kk) if c is None else enamel(k,kk,c,*(GLOW if c==BUTTON['button'] else LT),band=0,edge=.8,line=.3);b=shade(b,.5) if dn else b;b.info=dict(edge=0 if dn else .9,line=.3,floor=.5,c=c or '#FFE08A')
             if not dn: # the band of light is a cap here, as on a glass ball
                 a=Image.new('RGBA',b.size);m=mask(*b.size,[((k/2+k*.39*math.cos(t*math.pi/90))*S,(k*.30+k*.21*math.sin(t*math.pi/90))*S) for t in range(180)],ss=1);g=np.zeros((b.size[1],b.size[0],4),'u1');g[...,:3]=255;g[...,3]=(np.clip(1-np.linspace(0,1,b.size[1])/.5,0,1)*255*pick(.45,.75))[:,None];lay(a,Image.fromarray(g),m);b.alpha_composite(a)
             p=plate(k,kk,b,r,k/17,poly=circle,drop=0 if dn else 10,down=dn,out=3);o=Image.new('RGBA',(size,size));o.alpha_composite(p,((size-k)//2,(size-k)//2+(10 if dn else 0)));save(name+('_down' if dn else ''),o,0)
@@ -144,15 +178,20 @@ for k,c in dict(fire='#FF6A2A',water='#38C0FF',earth='#4CE070',light='#FFD040',d
     o=np.zeros((n,n,4),'f4');o[...,:3]=hexc(c)*(1-hot_)+255*hot_;o[...,3]=a*255+dust*(a>0);save('shine-element_'+k,Image.fromarray(o.clip(0,255).round().astype('u1')),0)
 if MORE: # the ground of the pages without a painting: dusk instead of soot, as quiet as before
     a=np.asarray(Image.open(f'{OUT}/Pictures/place_calm.png').convert('RGB')).astype('f4');l=a.mean(-1,keepdims=True);save('place_calm',Image.fromarray((l*np.array([1.02,.84,1.95],'f4')).clip(0,255).round().astype('u1')))
+# ---- the head and the foot of every page: enamel like the night, violet. Its lines of gold stay.
+def night(n):
+    a=np.asarray(Image.open(f'{OUT}/Pictures/{n}.png').convert('RGBA')).astype('f4');c=a[...,:3];l=c@np.array([.3,.59,.11],'f4');gold=np.clip((c[...,0]-c[...,2]-42)/40,0,1)[...,None]*np.clip((l-70)/50,0,1)[...,None]
+    h=a.shape[0];y=np.linspace(0,1,h)[:,None];v=(l*.95+9+13*np.clip(y*1.25,0,1) if 'top' in n else l*.95+24-14*y)[...,None]*np.array([1.08,.72,2.05],'f4');a[...,:3]=c*gold+v*(1-gold);im=Image.fromarray(a.clip(0,255).round().astype('u1'));im.save(f'{OUT}/Pictures/{n}.png',optimize=True)
+for n in ('bar_top','bar_top-bar','bar_top-panel','bar_bottom','bar_bottom-bar'): night(n)
 # ---- colors, letters
 F=OUT+'/look.json';L=json.load(open(F));C=L['color']
 def col(n,h): C[n]={'$value':{'colorSpace':'srgb','components':[round(float(v),4) for v in hexc(h)/255],'hex':h}}
-def brightest(name):
-    a=np.asarray(Image.open(f'{OUT}/Pictures/{name}.png').convert('RGB'));h,w=a.shape[:2];q=a[h//8:h*7//8,w//3:w*2//3].reshape(-1,3);v=q/255;v=np.where(v<=.04045,v/12.92,((v+.055)/1.055)**2.4)@np.array([.2126,.7152,.0722]);return hexs(q[v.argmax()])
+def brightest(name): # what hangs has a shadow under it, and its lower rim is no place for words
+    a=np.asarray(Image.open(f'{OUT}/Pictures/{name}.png').convert('RGBA')).astype('f4');h,w=a.shape[:2];q=a[h//8:int(h*(.75 if name.split('-')[0] in ('button','ribbon','band_points') else .875)),w//3:w*2//3].reshape(-1,4);q=q[:,:3]*q[:,3:]/255+hexc('#9080B0')*(1-q[:,3:]/255);v=q/255;v=np.where(v<=.04045,v/12.92,((v+.055)/1.055)**2.4)@np.array([.2126,.7152,.0722]);return hexs(q[v.argmax()])
 top=lambda *ns: max((brightest(k) for k in ns),key=lum)
-P=dict(row=top(*['row-'+k for k in HUE]),panel_=top(*['panel-'+k for k in HUE]),raised=brightest('popup-raised'),window=brightest('window'),tab=brightest('tab-tab'),well=brightest('pill-well'),chosen=brightest('tab_on-chosen'),title=top('title-title','pill-title','band_points-title'),**{k:brightest('title-'+k) for k in HUE})
+P=dict(row=top(*['row-'+k for k in HUE]),panel_=top(*['panel-'+k for k in HUE]),raised=brightest('popup-raised'),window=brightest('window'),tab=brightest('tab-tab'),well=brightest('pill-well'),chosen=brightest('tab_on-chosen'),title=top('title-title','pill-title','band_points-title'),**{k:brightest('title-'+k) for k in HUE},**{k:top('title-'+k,'pill-'+k) for k in OWN},**{'deep_'+k:brightest('pill-deep_'+k) for k in ELEMENT},bar=top('bar_top-bar','bar_bottom-bar'))
 for k in ('danger','physical','heal','support','defense','magic','button','off'): P[k]=top(*[p+'-'+k for p in ('button','band_points','ribbon','pill') if os.path.exists(f'{OUT}/Pictures/{p}-{k}.png')])
-for k,h in dict(HUE,**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F2EDE4'),raised='#2A2450',well='#141A3A',title='#4A6AC8',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallGold='#FF9A1C',fallGain='#22D46A',fallMain='#7A2A00',edge='#A9A0C8').items(): col(k,h)
+for k,h in dict(HUE,**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F2EDE4'),raised='#2A2450',well='#141A3A',title='#4A6AC8',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallGold='#FF9A1C',fallGain='#22D46A',fallMain='#7A2A00',edge='#A9A0C8').items(): col(k,h)
 def grow(a,b,**v): R[a]=json.loads(json.dumps(R.get(a) or R[b]));R[a]['$extensions']['game.uikit'].update(v)
 R=L['role'];own=lambda n,**v:R[n]['$extensions']['game.uikit'].update(v)
 for n in ('title','section'): own(n,firm=True,fall='fallCream',width='word')
@@ -162,9 +201,9 @@ for n in ('number','numberBig'): own(n,firm=True,slant=True,fall='fallCream',out
 own('gain',firm=True,slant=True,fall='fallGain')
 if MORE:
     own('main',color='text',outline='outline',width='word',firm=True,fall='fallCream')
-    for n in ('small','buttonSmall','body','label','quiet','smallQuiet','mainSmall','rule'): own(n,firm=True,outline='outline')
+    for n in ('body',): own(n,firm=True,outline='outline')
 for n in ('hp','atk','def'): own(n,color='text',mark=n,firm=True)
-grow('count','label',color='text',mark='count',firm=True);grow('players','label',color='text',mark='players',firm=True)
+grow('flag','number',color='text',slant=False,firm=True,fall='text');grow('count','label',color='text',mark='count',firm=True);grow('players','label',color='text',mark='players',firm=True)
 for g,d in (('slice',0),('sliceDown',1)):
     for n,v in SL.items():
         if g=='slice' or v[0]!=v[1]: L[g][n]={'$value':{'value':v[d],'unit':'px'}}

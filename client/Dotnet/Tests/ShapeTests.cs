@@ -19,6 +19,7 @@ namespace Game.Client.Tests
         /// Pictures that wear the color of an element and tell nothing by it. Only what is not about an element, or stands beside its badge or name, may
         /// be here, with the reason.
         /// </summary>
+        private const string Hero = "on the page of a hero, whose badge stands beside the name";
         private static readonly Dictionary<string, string> TellNoElement = new()
         {
             ["pill"] = "the players of a room and the word READY: their number or the word stands on it",
@@ -28,6 +29,11 @@ namespace Game.Client.Tests
             ["tear"] = "the same",
             ["tap_ring"] = "the light of a move, on a page that has the badge of the hero beside the name",
             ["burst"] = "the same",
+            // The page of one hero, T-282: its boxes, its plates and the light behind him have the color of his element, and its badge stands beside his name.
+            ["shine-element_fire"] = Hero, ["shine-element_water"] = Hero, ["shine-element_earth"] = Hero, ["shine-element_light"] = Hero, ["shine-element_dark"] = Hero,
+            ["panel-element_fire"] = Hero, ["panel-element_water"] = Hero, ["panel-element_earth"] = Hero, ["panel-element_light"] = Hero, ["panel-element_dark"] = Hero,
+            ["title-element_fire"] = Hero, ["title-element_water"] = Hero, ["title-element_earth"] = Hero, ["title-element_light"] = Hero, ["title-element_dark"] = Hero,
+            ["pill-element_fire"] = Hero, ["pill-element_water"] = Hero, ["pill-element_earth"] = Hero, ["pill-element_light"] = Hero, ["pill-element_dark"] = Hero,
             ["grow_glow"] = "the light behind a hero who grows, on a page that has the badge of the hero beside the name",
         };
 

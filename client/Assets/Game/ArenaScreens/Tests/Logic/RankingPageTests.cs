@@ -684,19 +684,20 @@ namespace Game.ArenaScreens.Tests
             foreach (var id in others) Assert.AreEqual("bone", Menu.Part(id).Tint, id);
 
             float Middle(int row) => Menu.Part("Place.0/" + row).Rect.MiddleY - Menu.Part("Row/" + row).Rect.MiddleY;
+            // What changed stands beside the place since the sign of the place hangs over the end of its row (T-282): so all places stand in the middle.
             bool Changed(int row) => Menu.Part("Moved/" + row).Text != "" || Menu.Part("New/" + row).Text != "";
             var rows = Enumerable.Range(0, 8).ToLookup(Changed);
             Assert.IsTrue(rows[true].Any() && rows[false].Any());
             foreach (var row in rows[false]) Assert.AreEqual(0, Middle(row), 1f, "row " + row);
-            foreach (var row in rows[true]) Assert.Less(Middle(row), -15, "row " + row);
+            foreach (var row in rows[true]) Assert.AreEqual(0, Middle(row), 1f, "row " + row);
         }
 
-        /// <summary>A medal lies behind the first three places of the list only, as when somebody shares the third.</summary>
+        /// <summary>A medal lies behind the first three places of the list only, as when somebody shares the third. From the fourth on it is a shield (T-282).</summary>
         [Test]
         public void NoMedalForTheFourth()
         {
             Go();
-            foreach (var id in Menu.Ids.Where(i => i.StartsWith("Medal/", StringComparison.Ordinal) && char.IsDigit(i[i.Length - 1]))) Assert.AreEqual("clear", Menu.Part(id).Art, id);
+            foreach (var id in Menu.Ids.Where(i => i.StartsWith("Medal/", StringComparison.Ordinal) && char.IsDigit(i[i.Length - 1]))) Assert.AreEqual("shield", Menu.Part(id).Art, id);
         }
 
         /// <summary>An answer to a tab that was left comes too late and changes nothing.</summary>

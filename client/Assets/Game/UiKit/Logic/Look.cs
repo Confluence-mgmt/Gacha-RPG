@@ -176,6 +176,8 @@ namespace Game.UiKit
         {
             ["card"] = "card",
             ["row"] = "row",
+            ["head"] = "row",
+            ["field"] = "panel_",
             ["panel"] = "panel_",
             ["window"] = "window",
             ["popup"] = "raised",

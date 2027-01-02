@@ -601,13 +601,14 @@ namespace Game.UiKit
         {
             var e = p.E;
             var b = p.Box;
-            p.Plate("row", p.Hue);
+            // The name stands on a head in the strong color, all that is small on the dark field under it.
+            p.Plate("field", p.Hue);
+            p.Picture("/Head", b.Part(6, 6, b.Width - 12, 84), "head", p.Hue, "art");
             p.Free = 150;
             p.Word("/Name", b.Part(28, 26, b.Width - 360, 58), e.Text, "body", "left");
             // form no-goals: a stage that never has any, such as a daily one. Three empty ones would say that it does.
             for (var i = 0; i < (e.Form == "no-goals" ? 0 : Math.Max(3, e.Icons.Length)); i++)
                 p.Icon("/Goal " + (i + 1), b.Part(b.Width - 322 + i * 56, 30, 50, 50), i < e.Count ? "done" : "open", i < e.Count ? "star" : "faded");
-            p.Picture("/Line", b.Part(20, 92, b.Width - 180, 3), "line", "edge", "art");
             p.Mark("/Players", b.Part(28, 101, 168, 42), e.Tag, "players");
             for (var i = 0; i < Math.Min(10, e.Max); i++) p.Icon("/Hard " + (i + 1), b.Part(212 + i * 44, 102, 40, 40), "star", "star");
             p.Word("/Words", b.Part(28, 150, b.Width - 350, b.Height - 160), e.Text2, "quiet", "left", lines: true);
@@ -928,12 +929,12 @@ namespace Game.UiKit
                 {
                     // Over a tab it is as wide as the tab. Over anything else it starts beside the sign for new.
                     var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
-                    var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
+                    var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -20, wide, 54);
                     if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = Box.Part(30, -14, Box.Width - 40, 40);
                     if (E.FlagRole != null) flag = Box.Part(20, -26, Box.Width - 40, 54);
                     flag = E.Flag == null ? NoRoom : FlagAt ?? flag;
                     Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
-                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = E.FlagRole ?? "small", Counts = "text" });
+                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = E.FlagRole ?? (flag.Height >= 54 ? "flag" : "small"), Counts = "text" });
                 }
                 if (E.Mark == null) return;
                 // The last tab at the foot ends at the edge of the glass: there it stands further in, whole, and the tick beside it. On a tab that has only a word it would touch that.

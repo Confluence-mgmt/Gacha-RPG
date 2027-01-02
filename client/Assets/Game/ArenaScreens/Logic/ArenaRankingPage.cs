@@ -144,7 +144,7 @@ namespace Game.ArenaScreens
             yield return Make.Room("Below", "bottom", top - 16);
             foreach (var e in List == null ? _failed ? Failed() : Coming() : List.Places.Count == 0 ? Nobody(first!) : Everybody(List)) yield return e;
             foreach (var e in mine) yield return e;
-            yield return Make.Part("Rewards", "icon-button", "bottom", 270, 1908, 134, 124, e => (e.Icon, e.Text) = ("gift", words.Text(TextIds.Rewards)));
+            yield return Make.Part("Rewards", "icon-button", "bottom", 270, 1908, 134, 124, e => (e.Icon, e.Text, e.Tint) = ("gift", words.Text(TextIds.Rewards), "magic"));
             yield return Make.Part("Fight", "main-button", "bottom", 529, 1908, 513, 120, e => (e.Icon, e.Text) = (null, words.Text(TextIds.Fight)));
         }
 
