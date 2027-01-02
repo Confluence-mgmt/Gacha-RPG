@@ -178,6 +178,40 @@ namespace Game.Client.Tests
             Assert.Greater(changed, presses / 2, "or it proves nothing");
         }
 
+        /// <summary>
+        /// What HomeSceneTests.NoPressIsLostWhileHomeSlides does with real events, which only main runs: the page is opened anew under the finger often enough, at the pace of a slow machine and of a fast one,
+        /// and in no picture a finger finds no button. The plate of the button has its name too and takes no finger: the scene test once asked that one (run 53261739801).
+        /// </summary>
+        [Test]
+        public void TheSceneTestHasSomethingToShow([Values(5, 16, 50)] int picture, [Values(false, true)] bool buildsLater)
+        {
+            var heard = new List<string>();
+            using var menu = Home(0, heard);
+            menu.BuildsLater = buildsLater;
+            Assert.AreEqual(1, menu.Pieces.Count(p => p.Id == "Quests" && p.Kind == PieceKind.Picture));
+            int presses = 0, changed = 0;
+            void Next()
+            {
+                menu.Pass(picture);
+                Assert.IsTrue(menu.IsFelt("Quests"), $"press {presses}: a picture in which no finger finds the button");
+            }
+            for (var end = menu.Time + 14_000; menu.Time < end; presses++)
+            {
+                if (!menu.Has("Band")) menu.Tap("Figure");
+                heard.Clear();
+                var opened = menu.Opened.Count(o => o.Name == nameof(HomePage));
+                Assert.IsTrue(menu.Down("Quests"));
+                for (var i = 0; i < 1 + presses % 8; i++) Next();
+                if (menu.Opened.Count(o => o.Name == nameof(HomePage)) > opened) changed++;
+                menu.Lift();
+                Next();
+                Next();
+                CollectionAssert.AreEqual(new[] { "Quests" }, heard, "press " + presses);
+            }
+            TestContext.Out.WriteLine($"{presses} presses, {changed} while the page was opened anew");
+            Assert.GreaterOrEqual(changed, 3, "of " + presses);
+        }
+
         /// <summary>A finger that slips off its button, or is taken away by the phone, does nothing, also when the page changes under it. And one that comes back to its button taps it once.</summary>
         [Test]
         public void APressThatLeftDoesNothing([Values(false, true)] bool comesBack)

@@ -72,7 +72,7 @@ namespace Game.RaidScreens
                 for (var k = 0; k < Math.Min(4, things.Length); k++)
                 {
                     var thing = things[k];
-                    yield return Make.Part(Level + i + "/Gives/" + k, "art", "list", 48 + 176 * k, y + 156, 68, 68, e => e.Art = "icon_" + Things.Icon(thing.Item));
+                    yield return Make.Part(Level + i + "/Gives/" + k, "art", "list", 48 + 176 * k, y + 156, 68, 68, e => (e.Art, e.Tint) = Things.Picture(thing.Item));
                     yield return Make.Text(Level + i + "/Count/" + k, "list", 122 + 176 * k, y + 164, 104, 52, Written.Number(thing.Count), "number");
                 }
                 var row = Stages.Row(Desk, RoomPlaces.StageOf(Desk, level.Raid));

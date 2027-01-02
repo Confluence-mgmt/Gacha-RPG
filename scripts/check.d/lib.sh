@@ -26,7 +26,7 @@ none_skipped() {
   [ -z "$allowed" ] || unknown=$(grep -vF -- "$allowed" <<< "$names" || true)
   if [ -n "$unknown" ]; then
     echo "check: skipped, and not on the list with a reason (scripts/check.d/skipped.txt):"; sed 's/^ */  /' <<< "$unknown"
-    echo "  What to do: does it need pictures of Git LFS? Name its class in scripts/check.d/50-client.sh, in the list that runs in config, and its pictures in scripts/check.d/pictures.sh if they are not there. Else give it what it needs."; return 1
+    echo "  What to do: does it need pictures of Git LFS? Name its class in scripts/check.d/50-client.sh, in the list that runs in the part pictures, and its pictures in scripts/check.d/pictures.sh if they are not there. Else give it what it needs."; return 1
   fi
   if grep -qE 'expected failures=[1-9]|\.\.\. expected failure$' "$1"; then echo "check: a test that is expected to fail proves nothing. Repair what it tests, or take the mark off"; return 1; fi
   # Some ways to run tests say only how many.

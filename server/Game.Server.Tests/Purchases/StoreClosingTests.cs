@@ -72,6 +72,58 @@ public sealed class StoreClosingTests(PostgresFixture postgres)
         Assert.Equal((0, 2), (await shop.CountAsync("purchase_closings"), shop.Google.Calls.Count(call => call.StartsWith("close", StringComparison.Ordinal))));
     }
 
+    /// <summary>
+    /// The server died between the booking and the telling. The next one finds the note by itself, at its start or at a later look: here nobody buys and nobody
+    /// wakes its job. Else the note would lie until the next purchase, and Google takes the money back after three days.
+    /// </summary>
+    [Fact]
+    public async Task ANewServerTellsWhatTheOldOneDidNot()
+    {
+        string database, close;
+        StandInStore google;
+        await using (var old = await PurchaseServer.OwnAsync(postgres))
+        {
+            await old.TellNobodyAsync(); // it dies before it comes to that
+            using var buyer = await old.BuyerAsync();
+            var proof = await buyer.PayAsync();
+            Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(proof)).Outcome);
+            (database, google, close) = (old.Server.Database, old.Google, $"close {old.Google.Of(proof).Key.Key}");
+            Assert.Equal((1L, 0), (await old.CountAsync("purchase_closings"), google.Calls.Count(call => call == close)));
+        }
+        await using var next = await PurchaseServer.OwnAsync(postgres, database, ("Purchases:LookEverySeconds", "1"));
+        next.Google.Instead = google; // it is the same store. Only now: its look at the start found nobody there, as with a store that is down
+        next.Now = DateTimeOffset.UtcNow.AddHours(1); // so the next try is due
+        await next.AllToldAsync();
+        Assert.Equal(1, google.Calls.Count(call => call == close));
+    }
+
+    /// <summary>Two servers look at the same moment, each several times. Every purchase is told once, and by one of them.</summary>
+    [Fact]
+    public async Task TwoServersTellEachOnce()
+    {
+        const int Count = 12;
+        await using var shop = await PurchaseServer.OwnAsync(postgres);
+        await using var second = await PurchaseServer.OwnAsync(postgres, shop.Server.Database);
+        await shop.TellNobodyAsync();
+        await second.TellNobodyAsync();
+        second.Google.Instead = shop.Google;
+        shop.Google.Before = (what, cancel) => what == "close" ? Task.Delay(20, cancel) : Task.CompletedTask; // the others look meanwhile
+        using var buyer = await shop.BuyerAsync();
+        var closes = new List<string>();
+        for (var i = 0; i < Count; i++)
+        {
+            var proof = await buyer.PayAsync("crystals_5");
+            await buyer.DeliverAsync(proof);
+            closes.Add($"close {shop.Google.Of(proof).Key.Key}");
+        }
+        Assert.Equal(Count, await shop.CountAsync("purchase_closings"));
+
+        var told = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => (i % 2 == 0 ? shop : second).Closings.RunOnceAsync(default)));
+
+        Assert.Equal(closes.Order(StringComparer.Ordinal), shop.Google.Calls.Where(call => call.StartsWith("close", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        Assert.Equal((Count, 0L), (told.Sum(), await shop.CountAsync("purchase_closings")));
+    }
+
     /// <summary>Two servers, and only one has the settings of the stores. The other one takes no turn, which would put off the next try.</summary>
     [Fact]
     public async Task AServerWithoutTheStoreTakesNothing()

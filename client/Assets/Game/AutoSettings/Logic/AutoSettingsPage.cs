@@ -243,10 +243,10 @@ namespace Game.AutoSettings
             var id = slot.ToString();
             yield return Make.Part(id, "panel", "list", Side, y, Wide, high, e => e.State = plan == null ? State.Loading : State.Normal);
             if (plan == null) yield break;
-            var (icon, tint, name) = Looks(slot);
+            var (art, tint, name) = Looks(slot);
             var empty = IsEmpty(slot);
             var middle = y + (empty ? 53 : 80);
-            yield return Make.Part(id + "/Icon", "art", "list", Side + 22, middle - 34, 68, 68, e => (e.Art, e.Tint) = ("icon_" + icon, tint));
+            yield return Make.Part(id + "/Icon", "art", "list", Side + 22, middle - 34, 68, 68, e => (e.Art, e.Tint) = (art, tint));
             yield return Make.Text(id + "/Name", "list", Side + 106, middle - 41, empty ? 860 : 390 + More * .4f, 46, name, empty ? "quiet" : "label");
             yield return Make.Text(id + "/Says", "list", Side + 106, middle + 3, empty ? 860 : 390 + More * .4f, 42, Desk.Words.Text(SaysOf(slot, plan)), "smallQuiet");
             var grows = More * .2f;
@@ -347,13 +347,15 @@ namespace Game.AutoSettings
 
         private string ItemWords(int at) => _book!.Item(at) is { } item ? Things.Name(Desk.Words, item) : Desk.Words.Text(TextIds.Item, ("number", at + 1));
 
-        private (string Icon, string Tint, string Name) Looks(AutoSlot slot)
+        private (string Art, string? Tint, string Name) Looks(AutoSlot slot)
         {
-            if (slot == AutoSlot.Skill) return ("energy", "skill", ActionWords(ActionSlot.Skill));
-            if (slot == AutoSlot.Arts) return ("star", "star", ActionWords(ActionSlot.Arts));
+            if (slot == AutoSlot.Skill) return ("icon_energy", "skill", ActionWords(ActionSlot.Skill));
+            if (slot == AutoSlot.Arts) return ("icon_star", "star", ActionWords(ActionSlot.Arts));
             var at = slot - AutoSlot.Equip1;
             var type = _slots != null && at < _slots.Slots.Length ? _slots.Slots[at].Type : Contracts.ItemType.Physical;
-            return (UnitPage.ItemIcon(type), type.ToString().ToLowerInvariant(), ItemWords(at));
+            // What is worn there, or the sign of what fits in.
+            if (_book!.Item(at) is { } item && Things.OwnPicture(item) is { } own) return (own, null, ItemWords(at));
+            return ("icon_" + UnitPage.ItemIcon(type), type.ToString().ToLowerInvariant(), ItemWords(at));
         }
 
         private bool IsEmpty(AutoSlot slot) => slot >= AutoSlot.Equip1 && _book!.Item(slot - AutoSlot.Equip1) == null;

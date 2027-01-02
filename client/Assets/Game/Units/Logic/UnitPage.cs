@@ -145,8 +145,9 @@ namespace Game.Units
                 var type = slot.Type.ToString().ToLowerInvariant();
                 var shut = SlotStars.Lock(Desk, unit, slot, i)?.Short;
                 yield return Make.Part("Worn/" + i + "/Icon", "art", "bottom", x + 14, 1601, 72, 72, e => (e.Art, e.Tint) = shut != null ? ("icon_lock", null) : slot.Item != null && Things.OwnPicture(slot.Item.Item.Item) is { } itself ? (itself, null) : ("icon_" + ItemIcon(slot.Type), type));
-                yield return Make.Text("Worn/" + i + "/Name", "bottom", x + 94, slot.Item == null ? 1590 : 1586, 238, slot.Item == null ? 94 : 54, shut ?? (slot.Item == null ? words.Text(TextIds.SlotEmpty, ("stars", slot.Stars)) : Things.Name(words, slot.Item.Item.Item)), slot.Item == null ? "quiet" : "small", "left", shut != null);
-                if (slot.Item != null) yield return Make.Text("Worn/" + i + "/Level", "bottom", x + 94, 1638, 232, 48, words.Text(TextIds.Level, ("level", slot.Item.Item.Level)), "small");
+                var two = slot.Item != null && shut == null && Things.Name(words, slot.Item.Item.Item).Length > 16; // "Polished Warding Seal" was wider than its room (T-283)
+                yield return Make.Text("Worn/" + i + "/Name", "bottom", x + 94, slot.Item == null ? 1590 : two ? 1580 : 1586, 238, slot.Item == null ? 94 : two ? 76 : 54, shut ?? (slot.Item == null ? words.Text(TextIds.SlotEmpty, ("stars", slot.Stars)) : Things.Name(words, slot.Item.Item.Item)), slot.Item == null ? "quiet" : "small", "left", two || shut != null);
+                if (slot.Item != null) yield return Make.Text("Worn/" + i + "/Level", "bottom", x + 94, two ? 1648 : 1638, 232, 48, words.Text(TextIds.Level, ("level", slot.Item.Item.Level)), "small");
             }
 
             var (name, of, needs) = Kinds[_kind];
@@ -195,14 +196,7 @@ namespace Game.Units
         }
 
         /// <summary>The picture of a kind of equipment, as in the fight.</summary>
-        public static string ItemIcon(ItemType type) => type switch
-        {
-            ItemType.Physical => "blade",
-            ItemType.Magic => "staff",
-            ItemType.Defense => "shield",
-            ItemType.Heal => "heal",
-            _ => "horn",
-        };
+        public static string ItemIcon(ItemType type) => Things.Kind(type);
 
         public static int Sum(UnitSlotsLook? worn, Func<ItemNumbersInfo, int> of) => worn?.Slots.Sum(s => s.Item == null ? 0 : of(s.Item.Numbers)) ?? 0;
 

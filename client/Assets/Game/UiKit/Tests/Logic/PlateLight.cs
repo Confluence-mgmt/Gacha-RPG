@@ -330,6 +330,12 @@ namespace Game.UiKit.Tests
             ["single-bronze"] = (74, 140, 109),
             ["single"] = (93, 176, 137),
             ["single-off"] = (52, 90, 73),
+            ["cell"] = (69, 226, 136),
+            ["cell-physical"] = (56, 227, 115),
+            ["cell-magic"] = (69, 226, 134),
+            ["cell-defense"] = (66, 226, 130),
+            ["cell-heal"] = (36, 226, 83),
+            ["cell-support"] = (44, 226, 94),
         };
 
         /// <summary>The plates of a page that their color has made one dark field. What is one field by itself, such as a band, is meant so.</summary>

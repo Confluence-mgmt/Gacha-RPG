@@ -182,6 +182,9 @@ namespace Game.ArenaScreens.Tests
             return End(Says ?? Replay(Fight, request));
         }
 
+        /// <summary>What a win brings. Null: medals.</summary>
+        public (string, long)[]? Gives { get; set; }
+
         private ArenaFightReply End(ArenaResult result)
         {
             var against = Fight!.Against;
@@ -193,7 +196,7 @@ namespace Game.ArenaScreens.Tests
             if (result != ArenaResult.Won) return reply;
             Info.SeasonWins++;
             if (Info.League == ArenaLeague.Fighter && ++Info.Badges == Info.BadgesNeeded) (Info.Rank, Info.Badges) = ("d", 0);
-            reply.Received = _player.Got(FakePlayer.Goods((ArenaPlaces.Medal, against.House != null ? 4 : 5)));
+            reply.Received = _player.Got(FakePlayer.Goods(Gives ?? new[] { (ArenaPlaces.Medal, against.House != null ? 4L : 5) }));
             return reply;
         }
 

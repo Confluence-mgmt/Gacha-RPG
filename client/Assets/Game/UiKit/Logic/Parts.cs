@@ -561,6 +561,16 @@ namespace Game.UiKit
             p.Word("/Left/Time", left.Grown(-4), p.E.Text2, "small");
         }
 
+        /// <summary>What kind of equipment has this sign (Things.Kind): its cell has the color of the kind.</summary>
+        private static readonly Dictionary<string, string> KindOfSign = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["blade"] = "physical",
+            ["staff"] = "magic",
+            ["shield"] = "defense",
+            ["heal"] = "heal",
+            ["horn"] = "support",
+        };
+
         private static void ListRow(Pen p)
         {
             var e = p.E;
@@ -571,13 +581,10 @@ namespace Game.UiKit
             if (e.Art != null || e.Icon != null)
             {
                 var size = b.Height - 32;
-                if (e.Art != null) p.Picture("/Face", b.Part(16, 16, size, size), e.Art, "", "art");
-                else
-                {
-                    // The thing lies in a cell of its own, like everything that can be owned.
-                    if (p.State != State.Loading) p.Picture("/Cell", b.Part(18, 16, size, size), "card", "", "art");
-                    p.Icon("/Icon", b.Part(18, 16, size, size).Grown(-size * .06f), e.Icon!, "buttonIcon");
-                }
+                // Everything lies in the same cell, in the color of its kind. A face fills it to the rim, a thing has air around it.
+                if (p.State != State.Loading) p.Picture("/Cell", b.Part(18, 16, size, size), "cell", e.Art != null && e.Icon != null && KindOfSign.TryGetValue(e.Icon, out var kind) ? kind : "", "art");
+                if (e.Art != null) p.Picture("/Face", b.Part(18, 16, size, size).Grown(e.Art.StartsWith("head_", StringComparison.Ordinal) || e.Art.StartsWith("face_", StringComparison.Ordinal) ? -size * .05f : -size * .09f), e.Art, "", "art");
+                else p.Icon("/Icon", b.Part(18, 16, size, size).Grown(-size * .09f), e.Icon!, "buttonIcon");
                 left = size + 36;
             }
             // form words: at the right end stands a sentence, in up to two lines.

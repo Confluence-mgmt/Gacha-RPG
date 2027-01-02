@@ -118,6 +118,22 @@ namespace Game.Story.Tests
         private static string One(string stage, string when, params int[] lines) => "{\"stage\":\"" + stage + "\",\"when\":\"" + when + "\",\"right\":\"u01\",\"lines\":["
             + string.Join(",", lines.Select(n => "{\"who\":\"u01\",\"text\":\"story.s1_4.before." + n + "\"}")) + "]}";
 
+        /// <summary>Each tap is the next line, however fast somebody taps: none is taken for the second tap of a quick finger (T-281).</summary>
+        [Test]
+        public void EachQuickTapIsTheNextLine([Values(3, 6, 10)] int eachSecond)
+        {
+            Tell();
+            var lines = StoryFile.Parse(Real).Scenes.Single(s => s.Stage == Stage).Lines;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                Assert.AreEqual(PaperMenu.Words.Text(lines[i].Text), _menu.Part("Words").Text);
+                Assert.IsTrue(_menu.Hurry("Anywhere"), "line " + i);
+                _menu.Pass(1000f / eachSecond);
+            }
+            _menu.Pass(500);
+            Assert.IsFalse(Speaks);
+        }
+
         [Test]
         public void FromData()
         {

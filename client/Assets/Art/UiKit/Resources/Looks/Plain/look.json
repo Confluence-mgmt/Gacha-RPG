@@ -3336,6 +3336,42 @@
     "unit": "px"
    }
   },
+  "cell": {
+   "$value": {
+    "value": 36,
+    "unit": "px"
+   }
+  },
+  "cell-physical": {
+   "$value": {
+    "value": 36,
+    "unit": "px"
+   }
+  },
+  "cell-magic": {
+   "$value": {
+    "value": 36,
+    "unit": "px"
+   }
+  },
+  "cell-defense": {
+   "$value": {
+    "value": 36,
+    "unit": "px"
+   }
+  },
+  "cell-heal": {
+   "$value": {
+    "value": 36,
+    "unit": "px"
+   }
+  },
+  "cell-support": {
+   "$value": {
+    "value": 36,
+    "unit": "px"
+   }
+  },
   "title-element_fire": {
    "$value": {
     "value": 60,

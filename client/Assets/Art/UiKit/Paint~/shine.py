@@ -130,6 +130,10 @@ for n,c in OWN.items():
 save('head',head(HUE['panel']),(24,12));save('field',Image.open(f'{OUT}/Pictures/field-panel.png'),24)
 for n,c in {**HUE,**STATE,**OWN}.items(): save('panel-'+n,box(c,**(dict(field=(.025,.013),body=.34) if n in OWN else dict(edge=GOLD) if n in GILDED else {})),24) # a hero stands out from his own color
 save('panel',box(HUE['panel']),24);save('panel-bar',box(HUE['panel']),24)
+# ---- the one cell for a thing in a row: round corners, a lit rim, a ground in the color of its kind
+round_=lambda w,h:[(x+a*math.cos(t),y+a*math.sin(t)) for a in (17,) for x,y,s in ((w-a,a,-90),(w-a,h-a,0),(a,h-a,90),(a,a,180)) for t in (math.radians(s+k*7.5) for k in range(13))]
+for n,c in {'':'#2A46B0','-physical':'#C04418','-magic':'#7A3CF0','-defense':'#1F6CF0','-heal':'#14A868','-support':'#C8861C'}.items():
+    save('cell'+n,plate(112,112,enamel(112,112,c,.085,.050,.022,edge=.45,line=0),PALE,3.6,poly=round_),36)
 # ---- the frame of a window: as before, its ground is dusk and no longer brown
 def window(w,h,a_,b_,c_):
     W,H=w*S,h*S;o=Image.new('RGBA',(W,H));m=mask(W,H,cutc(w*S,h*S,0,20*S),ss=2);lay(o,solid(W,H,INK),m);i=1.5+a_;bevel(o,m,1.5*S,a_*S,GOLD);bevel(o,m,i*S,b_*S,rim('#5B2FA0',.5),flat=.45);i+=b_;bevel(o,m,(i-.1)*S,c_*S,GOLD)
