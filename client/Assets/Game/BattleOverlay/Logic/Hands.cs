@@ -35,6 +35,7 @@ namespace Game.BattleOverlay
         private readonly Fight _fight;
         private readonly Column[] _columns;
         private TouchPlace _dragged;
+        private int _turns;
 
         /// <param name="mine">The units whose cards these are, from left to right.</param>
         /// <param name="isSolo">Only then a text stops the display.</param>
@@ -171,6 +172,7 @@ namespace Game.BattleOverlay
                 Refused?.Invoke(new TouchPlace(PlaceKind.Card, column), refusal);
                 return;
             }
+            if (LevelOf(column) == 0) c.Turn = ++_turns; // raised, he keeps it
             c.Level = Math.Min(most, LevelOf(column) + 1);
             if (OrderedLevel(c) > 0) c.HasWish = false; // it is raised before the sim has heard of it
             c.SinceFlick = 0;
@@ -322,22 +324,26 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>
-        /// Who is called together would strike his last blow together too, and one would cover the other (T-258). So the next one begins when his heaviest blow falls so long after theirs: that is only
-        /// when this player gives his order, the sim knows nothing of it. Whom Auto would send anyway goes at once, or Auto would take another Arts than the one he was asked for.
+        /// One peak after the other, in the order of the flicks (T-264): the heaviest blow of the next one falls so many ticks after that of the one before him. Their run-ups and light blows overlap, for to wait for all of it
+        /// cost the party a fifth more blows of the enemy. Only this player's orders wait, the sim knows nothing of it, and each flick is answered at once (<see cref="Called"/>). Whom Auto would send anyway goes at once, or Auto
+        /// would take another Arts than the one he was asked for. Who strikes nobody goes at once too: a healer who waits comes too late.
         /// </summary>
         private bool IsItsTurn(Column c)
         {
             if (c.Unit.Auto[AutoSlot.Arts] != AutoMode.Off) return true;
-            var mine = Climax.Of(_fight, c.Unit, c.WishSlot);
-            if (mine == null) return true;
+            if (Climax.Of(_fight, c.Unit, c.WishSlot) is not { } mine) return true;
             foreach (var other in _columns)
             {
                 if (other == c) continue;
+                if (other.HasWish && IsArts(other.WishSlot) && other.Turn < c.Turn && CouldGo(other)) return false;
                 var his = other.PressedAt == _fight.State.Tick && IsArts(other.PressedSlot) ? Climax.Of(_fight, other.Unit, other.PressedSlot) : Climax.Left(_fight, other.Unit);
-                if (his is { } left && Math.Abs(left - mine.Value) < Climax.Apart * _fight.Clock.Speed) return false;
+                if (his is { } left && mine < left + Climax.TicksApart(_fight.Clock.Speed)) return false;
             }
             return true;
         }
+
+        /// <summary>Nothing but the others keeps him. Whoever still has a skill to finish lets the next one go before him.</summary>
+        private bool CouldGo(Column c) => Readiness.Of(c.Unit, c.WishSlot, _fight.State.Tick + 1, _fight.Rules.Flow.SkillCancelsBasic) == ActionRefusal.None;
 
         private static InputAction InputOf(ActionSlot slot) => InputAction.Skill + (slot - ActionSlot.Skill);
 
@@ -357,7 +363,7 @@ namespace Game.BattleOverlay
             public ActionSlot PressedSlot;
             public bool IsCalled, IsOrdered;
             public float OrderAge;
-            public int Calls;
+            public int Calls, Turn;
         }
     }
 }

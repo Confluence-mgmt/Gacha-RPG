@@ -21,6 +21,7 @@ namespace Game.UiKit.Tests
             ["Report-"] = "the same, for the window over them",
             ["Rooms-kicked"] = "one sentence, for a moment",
             ["Money-one-"] = "one receipt",
+            ["Quiet-friends-one"] = "one friend, and no room to join yet: judges liked only a line under him, and no box (T-280)",
             ["Arena-won"] = "26 of 100 on a tall glass: the places of the three numbers are measured",
         };
 

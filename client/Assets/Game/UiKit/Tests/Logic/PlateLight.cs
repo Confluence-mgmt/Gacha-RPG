@@ -233,7 +233,8 @@ namespace Game.UiKit.Tests
         public static IEnumerable<string> Lost(IReadOnlyList<Piece> pieces, Look look)
         {
             if (look.Name != Look.Plain) yield break; // the look of the tests has pictures of its own
-            foreach (var p in pieces.Where(p => p.Kind == PieceKind.Picture && p.Tint != "" && !p.Cover && look.Slice(p.Picture) > 0))
+            // free: a place that waits for somebody is a hollow and is meant to look like one (T-280).
+            foreach (var p in pieces.Where(p => p.Kind == PieceKind.Picture && p.Tint != "" && p.Tint != "free" && !p.Cover && look.Slice(p.Picture) > 0))
             {
                 if (!Plates.TryGetValue(p.Picture, out var has))
                 {

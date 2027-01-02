@@ -11,6 +11,7 @@ namespace Game.Client.Tests
     /// The real client/ci/unity-tests.sh with a pretend Unity, a small script that writes a log and a report. It shows that the
     /// job turns red when it should, not that the real Unity behaves like this.
     /// </summary>
+    [Parallelizable(ParallelScope.Children)] // each has a folder and programs of its own, and mostly waits for them: one after the other they took 7 minutes
     public sealed class UnityTestsScriptTests
     {
         private const string Good = "<test-run passed='2' failed='0'><test-case result='Passed' fullname='A.B'/></test-run>";

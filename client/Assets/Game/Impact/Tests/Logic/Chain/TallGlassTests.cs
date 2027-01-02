@@ -71,13 +71,15 @@ namespace Game.Impact.Tests
         public void TheLastBlowLeavesNoBox([Values("s1_1", "s1_4", "s1_5")] string place, [Values] bool isByAnArts)
         {
             int seen = 0, wide = 0;
-            var view = 0f;
+            float view = 0, brightest = 0;
             for (var seed = 1; seed <= 3; seed++) Play(place, seed, 1, stage => // the gate may have no room for this light in one of them
             {
                 wide += CoversAllOrNothing(stage);
                 var rim = stage.Show.Field[HitShow.LastFlash];
                 if (!(rim.Alpha > 0)) return;
                 seen++;
+                Assert.That(rim.Alpha, Is.LessThanOrEqualTo(.45f), "at .7 it was a colored frame round the whole glass, which the judges took for a box");
+                brightest = Math.Max(brightest, rim.Alpha);
                 StringAssert.StartsWith("element_", rim.Tint == "gold" ? "element_" : rim.Tint);
                 var camera = stage.Fight.Gate.View;
                 var (left, top) = camera.OnGlass(rim.X - (rim.Width / 2), rim.Y - (rim.Height / 2));
@@ -88,6 +90,7 @@ namespace Game.Impact.Tests
             // Where an Arts strikes the last blow the gate has often no room for the light round the rim: then there is none, and whatever else is wide is asked.
             Assert.That(isByAnArts ? wide : seen, Is.GreaterThan(5));
             Assert.That(view, Is.LessThanOrEqualTo(0), "over the whole glass");
+            if (!isByAnArts) Assert.That(brightest, Is.GreaterThan(.2f), "and it is there");
 
             var (across, high) = Painter.SizeOf(ImpactPicture.Edge);
             var pixels = Painter.Paint(ImpactPicture.Edge);
