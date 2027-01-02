@@ -44,7 +44,7 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 ## Paintings: three steps, each above the last
 
 A hero with a `showcase.json` has a painted cut-in for each step that has a line in it (rulings R88, R95). **A step without a line, a picture that is missing and a hero without the file keep the cut-in of everybody.** A file that is wrong says so in words and counts as none.
-All ten painted heroes have one (T-217, `HeroCutInTests`). Kaeda has paintings of her own for her Arts and her `trueArts`, both bought (`art-src/u01/showcase/bought.py` lays a light over the blade and leaves clear room below her, so that the blade is seen over the bar of the name: `KaedaEndsBehindTheBar`). The one for her `superArts` is still to come (T-263): the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
+All ten painted heroes have one (T-217, `HeroCutInTests`). Kaeda has three paintings of her own, all bought: `art-src/u01/showcase/bought.py` cuts the two for her `trueArts` and `superArts` and leaves clear room below her, so that her sword is seen over the bar of the name (`KaedaEndsBehindTheBar`). The refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
 The nine others have all three from the key picture that the menus show too, cut out by code: `art-src/u01/showcase/heroes.py` has the crops, found by eye, and writes picture, shape of light, lines and record. Halden's raised hand has no thumb (T-215), so a star of his light burns there.
 
 | Step | What one sees | Alone |
