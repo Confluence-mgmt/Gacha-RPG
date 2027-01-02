@@ -134,15 +134,15 @@ namespace Game.ArenaScreens
             var low = high < 100;
             var face = high - (low ? 14 : 18);
             // The sign of the place is as high as its row, and a fifth of it hangs over the end.
-            var medal = low ? high - 14 : high;
+            var medal = low ? high + 8 : high;
             var (middle, at) = (high / 2, 38);
             return new (string Name, Box Box, Func<MenuDesk, ArenaRankingPlace, bool, Element> Fill)[]
             {
-                ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "list-row", Tint = "button", Form = "still", Text = "" } : new Element { Part = "list-row", Means = p.Tag.ToString(), Form = CanLook(p) && !low ? "" : "still", Text = "", Tint = Metal(p.Place) }),
-                ("Medal", new Box(at - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) != null ? "disc" : low ? "clear" : "shield", Tint = Metal(p.Place) }),
+                ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "list-row", Tint = "button", Form = "still", Text = "" } : new Element { Part = "list-row", Means = p.Tag.ToString(), Form = CanLook(p) && !low ? "" : "still", Text = "", Tint = Metal(p.Place) ?? "hue_fight" }),
+                ("Medal", new Box(at - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) != null ? "disc" : "shield", Tint = Metal(p.Place) }),
             }
             // The change stands beside the place, because it is one of places and not of the rating.
-            .Concat(Cells("Place", new Box(at - 76, 6, 152, 64), places, "center", (_, p, __) => Written.Number(p.Place, 1_000_000), (_, __) => middle - 38, "numberBig", "number", "label", "small"))
+            .Concat(Cells("Place", new Box(at - 46, 6, 92, 64), places, "center", (_, p, __) => Written.Number(p.Place, 1_000_000), (_, __) => middle - 38, "numberBig", "number", "label", "small"))
             .Concat(new (string Name, Box Box, Func<MenuDesk, ArenaRankingPlace, bool, Element> Fill)[]
             {
                 ("Moved", new Box(84, middle - 2, 84, 42), (desk, p, moves) => Word(low || !Changed(p, moves) || p.PlaceBefore == 0 ? "" : Moved(p), "label", "center")),

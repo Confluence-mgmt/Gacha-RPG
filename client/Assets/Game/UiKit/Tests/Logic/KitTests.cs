@@ -307,7 +307,9 @@ namespace Game.UiKit.Tests
                 var file = File.ReadAllBytes(Path.Combine(folder, name + ".png"));
                 if (!KitFiles.IsPicture(file)) Assert.Ignore("the pictures are not here, only their pointers (Git LFS)");
                 var (wide, step, rows) = ReadableWords.Rows(file);
-                var lights = rows.Take(Hangs(name) ? rows.Length * 3 / 4 : rows.Length * 7 / 8).Skip(rows.Length / (name.EndsWith("_down", StringComparison.Ordinal) ? 4 : 8)).SelectMany(r => Enumerable.Range(wide / 3, wide / 3).Select(x => Light(r, x * step))).ToArray();
+                // A button glows at its upper third and at its foot, and is darker where its letters stand.
+                var glows = name.StartsWith("button-", StringComparison.Ordinal) || name.StartsWith("back-", StringComparison.Ordinal) || name is "tab-tab" or "tab_on-chosen";
+                var lights = rows.Take(glows ? rows.Length * 4 / 5 : Hangs(name) ? rows.Length * 3 / 4 : rows.Length * 7 / 8).Skip(glows ? rows.Length * 21 / 50 : rows.Length / (name.EndsWith("_down", StringComparison.Ordinal) ? 4 : 8)).SelectMany(r => Enumerable.Range(wide / 3, wide / 3).Select(x => Light(r, x * step))).ToArray();
                 var c = Ours.PlateOf(new Piece("", PieceKind.Picture, default) { Picture = name })!.Value;
                 var says = Light(new[] { (byte)Math.Round(c.R * 255), (byte)Math.Round(c.G * 255), (byte)Math.Round(c.B * 255) }, 0);
                 if (lights.Max() > says + .006f) faults.Add(name + ": " + lights.Min() + " to " + lights.Max() + ", says " + says);

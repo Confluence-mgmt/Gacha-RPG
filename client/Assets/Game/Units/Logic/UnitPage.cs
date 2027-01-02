@@ -104,9 +104,9 @@ namespace Game.Units
             yield return Make.Part("Star", "art", "top", 528, 247, 68, 68, e => (e.Art, e.Tint) = ("icon_star", "star"));
             yield return Make.Text("Star/Now", "top", 528, 255, 68, 54, unit.Breaks.ToString(), "onStar", "center");
             yield return Make.Part("Tier", "name-plate", "top", 30, 344, 200, 54, e => (e.Text, e.Role, e.Tint) = (UnitCards.TierName(Desk, unit.Tier), "small", unit.Tier >= (int)Tier.Ascended ? "danger" : "title"));
-            if (row != null) yield return Make.Part("Role", "name-plate", "top", 236, 344, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(UnitCards.RoleOf + KitWords.Key(row.Role)), "small", own));
+            if (row != null) yield return Make.Part("Role", "name-plate", "top", 236, 344, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(UnitCards.RoleOf + KitWords.Key(row.Role)), "small", "defense"));
             yield return Make.Text("Level", "top", 46, 416, 220, 62, words.Text(TextIds.Level, ("level", unit.Level)), "count");
-            yield return Make.Part("Luck", "name-plate", "top", 236, 420, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.LuckOf, ("luck", unit.Luck)), "small", own));
+            yield return Make.Part("Luck", "name-plate", "top", 236, 420, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.LuckOf, ("luck", unit.Luck)), "small", "heal"));
             var values = new (string Name, int? Value, int Boost, int Worn)[]
             {
                 (TextIds.Hp, growth?.Stats.Hp, unit.BoostHp, Sum(worn, n => n.Hp)), (TextIds.Atk, growth?.Stats.Atk, unit.BoostAtk, Sum(worn, n => n.Atk)), (TextIds.Def, growth?.Stats.Def, unit.BoostDef, Sum(worn, n => n.Def)),
@@ -161,7 +161,7 @@ namespace Game.Units
                     Desk.Sign(e, auto);
                 });
             // As the reference has it in two buttons: a favourite, and a lock. Here one is the other.
-            yield return Make.Part("Lock", "second-button", "bottom", 780, 2114, 284, 124, e => (e.Icon, e.Text) = (unit.Locked ? "lock" : "star", words.Text(unit.Locked ? TextIds.Unlock : TextIds.Lock)));
+            yield return Make.Part("Lock", "second-button", "bottom", 780, 2114, 284, 124, e => (e.Icon, e.Text, e.Tint) = (unit.Locked ? "lock" : "star", words.Text(unit.Locked ? TextIds.Unlock : TextIds.Lock), "support"));
         }
 
         public override void Swiped(string name, int way) => Turn(way);
@@ -225,8 +225,8 @@ namespace Game.Units
 
         private IEnumerable<Element> Skill(string id, string color, float y, string kind, string? skill, string? closed)
         {
-            yield return Make.Part(id, "panel", "bottom", 40, y + 14, 1012, 178, e => e.Tint = color);
-            yield return Make.Part(id + "/Kind", "name-plate", "bottom", 18, y, 250, 56, e => (e.Text, e.Role, e.Tint) = (kind, "label", id == "Arts" ? "physical" : color));
+            yield return Make.Part(id, "panel", "bottom", 40, y + 14, 1012, 178, e => (e.Tint, e.Form) = (color, "head"));
+            yield return Make.Part(id + "/Kind", "name-plate", "bottom", 18, y, 250, 56, e => (e.Text, e.Role, e.Tint) = (kind, "label", id == "Arts" ? "physical" : "defense"));
             if (skill == null) yield break;
             // Its own name, as the fight calls it out.
             if (Desk.Words.HasName("skill." + skill)) yield return Make.Text(id + "/Name", "bottom", 284, y + 12, 400, 52, Desk.Words.Name("skill." + skill), "button");

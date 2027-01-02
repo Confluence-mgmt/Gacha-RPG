@@ -122,7 +122,7 @@ namespace Game.RaidScreens
                 (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.Join), words.Text(TextIds.JoinAbout));
                 if (_info?.Refused != null) e.Tint = "off";
             });
-            yield return Make.Part("Rewards", "icon-button", "bottom", 53, 1908, 134, 124, e => (e.Icon, e.Text) = ("chest", words.Text(TextIds.Rewards)));
+            yield return Make.Part("Rewards", "icon-button", "bottom", 53, 1908, 134, 124, e => (e.Icon, e.Text, e.Tint) = ("chest", words.Text(TextIds.Rewards), "magic"));
             yield return Make.Part("Cores", "second-button", "bottom", 529, 1912, 513, 112, e => (e.Icon, e.Text) = (Things.Icon("raid_core"), words.Text(TextIds.Cores, ("count", Written.Number(Desk.Player.Count("raid_core"))))));
         }
 

@@ -141,9 +141,12 @@ namespace Game.UiKit
             float left = back ? 44 : calls ? p.Ends : 14, right = calls ? p.Ends : e.Text2 != null && (e.Icon == null || p.State == State.Disabled) ? 28 : 14; // a lock sits at that corner
             if (e.Icon != null && !painted)
             {
-                var size = Math.Min(84, Math.Min(b.Height - 32, calls ? (b.Width - 2 * left) * .19f : b.Width * (b.Width < Narrow ? .21f : .27f))); // between the end pieces and on a narrow one the words need the room
+                // form big: the sign fills the left end.
+                var big = e.Form == "big";
+                if (big) left = 4;
+                var size = big ? Math.Min(b.Height - 26, 128) : Math.Min(84, Math.Min(b.Height - 32, calls ? (b.Width - 2 * left) * .19f : b.Width * (b.Width < Narrow ? .21f : .27f))); // between the end pieces and on a narrow one the words need the room
                 p.Icon("/Icon", b.Part(left + 4, (b.Height - size) / 2 + sink, size, size), e.Icon, role + "Icon");
-                left += size + 12;
+                left += size + (big ? 4 : 12);
             }
             var two = e.Text2 != null;
             // A line under the label may be two, when the page breaks it: then both stand closer.
@@ -205,6 +208,12 @@ namespace Game.UiKit
         {
             // A large one is the frame of its page, one in it or beside it is plain.
             if (p.E.Rect.Width >= 900 && p.E.Rect.Height >= 640 && p.E.At != Placing.List) p.Plate("window", "");
+            else if (p.E.Form == "head")
+            {
+                // As a row of a list: what it is called stands on a band in the strong color.
+                p.Plate("field", p.Hue);
+                p.Picture("/Band", p.Box.Part(6, 6, p.Box.Width - 12, 44), "head", p.Hue, "art");
+            }
             else p.Plate("panel", p.Hue);
             var top = 20f;
             if (p.E.Text != null)
@@ -461,8 +470,8 @@ namespace Game.UiKit
             for (var i = 1; i < p.E.Max; i++) p.Picture("/Step " + i, new Box(b.X + b.Width * i / p.E.Max - 3, b.Bottom - Math.Min(30, b.Height), 6, Math.Min(30, b.Height)), "line", "shade", "art");
             if (!words) return;
             p.MarksFrom = b.Height - 24;
-            p.Word("/Name", b.Part(0, 0, p.E.Text2 == null ? b.Width : b.Width * .6f, b.Height - 32), p.E.Text, "label", "left");
-            if (p.E.Text2 != null) p.Word("/Number", b.Part(b.Width * .6f, 0, b.Width * .4f, b.Height - 32), p.E.Text2, "label", "right");
+            p.Word("/Name", b.Part(0, 0, p.E.Text2 == null ? b.Width : b.Width * .6f, b.Height - 32), p.E.Text, "body", "left");
+            if (p.E.Text2 != null) p.Word("/Number", b.Part(b.Width * .6f, 0, b.Width * .4f, b.Height - 32), p.E.Text2, "body", "right");
         }
 
         private static void StarRow(Pen p) => Stars(p, p.Box, Math.Max(1, p.E.Max), p.E.Count);

@@ -238,3 +238,4 @@ R['label']['$extensions']['game.uikit']['color']='quiet';R['tabOn']['$extensions
 for n in ('hp','atk','def'): R[n]=json.loads(json.dumps(R['label']));R[n]['$extensions']['game.uikit']['color']=n
 for n,v in dict(text=3,word=5,shadow=3).items(): L['outline'][n]['$value']['value']=v
 json.dump(L,open(F,'w'),indent=1)
+subprocess.run([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),'shine.py')],env={**os.environ,'LOOK_OUT':OUT},check=True) # the surfaces of T-282 over it

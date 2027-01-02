@@ -59,10 +59,10 @@ namespace Game.Units
             yield return Button(UnitPlaces.Columns, "second-button", 387, 1201, 306, 291, TextIds.Equipment, null, "shield", null, "round");
             yield return Make.Part("Auto", "second-button", "bottom", 36, 1346, 310, 112, e => (e.Tint, e.Text) = (TeamStrip.Plain, words.Text(TextIds.Auto)));
             yield return Make.Part("Keep", "second-button", "bottom", 734, 1346, 310, 112, e => (e.Tint, e.Text) = (TeamStrip.Plain, words.Text(TextIds.SaveTitle)));
-            yield return Button(UnitPlaces.Enhance, "second-button", 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up", TeamStrip.Main);
-            yield return Button(UnitPlaces.Evolve, "second-button", 558, 1499, 486, 177, TextIds.Evolve, TextIds.EvolveLine, "star", TeamStrip.Main);
-            yield return Button(UnitPlaces.Break, "second-button", 36, 1705, 491, 176, TextIds.Break, TextIds.BreakLine, "limit", TeamStrip.Main);
-            yield return Button(UnitPlaces.List, "second-button", 558, 1705, 486, 176, TextIds.List, null, "units");
+            yield return Button(UnitPlaces.Enhance, "second-button", 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up", "heal", "big");
+            yield return Button(UnitPlaces.Evolve, "second-button", 558, 1499, 486, 177, TextIds.Evolve, TextIds.EvolveLine, "star", "support", "big");
+            yield return Button(UnitPlaces.Break, "second-button", 36, 1705, 491, 176, TextIds.Break, TextIds.BreakLine, "limit", "danger", "big");
+            yield return Button(UnitPlaces.List, "second-button", 558, 1705, 486, 176, TextIds.List, null, "units", "defense", "big");
             // As in the reference: the list of materials, and to sell. Units cannot be sold (R61), items can.
             if (MenuPlaces.Find("Items") != null) yield return Button("Items", "second-button", 40, 1912, 277, 108, TextIds.Items, null, null, TeamStrip.Quiet);
             if (MenuPlaces.Find(UnitPlaces.Sell) != null) yield return Button(UnitPlaces.Sell, "second-button", 401, 1912, 277, 108, TextIds.Sell, null, null, TeamStrip.Quiet);

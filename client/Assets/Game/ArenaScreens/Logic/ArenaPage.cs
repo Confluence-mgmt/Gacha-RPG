@@ -119,7 +119,7 @@ namespace Game.ArenaScreens
             yield return Make.Room("Below", "bottom", 1896); // the list ends inside the board
             yield return Make.Part("Ranking", "second-button", "top", 47, 936, 460, 92, e => (e.Text, e.HitNumbers) = (words.Text(TextIds.Ranking), new[] { 47f, 912, 460, 124 }));
             foreach (var e in info == null ? Coming() : info.FightEndsAtMs is { } ends ? OpenFight(ends) : info.SeasonTurns ? Nothing(words.Text(TextIds.SeasonOver), words.Text(Menu.TextIds.Refused + ArenaErrorCodes.SeasonTurns)) : Opponents(info)) yield return e;
-            yield return Make.Part("Rewards", "icon-button", "bottom", 270, 1908, 134, 124, e => (e.Icon, e.Text) = ("gift", words.Text(TextIds.Rewards)));
+            yield return Make.Part("Rewards", "icon-button", "bottom", 270, 1908, 134, 124, e => (e.Icon, e.Text, e.Tint) = ("gift", words.Text(TextIds.Rewards), "magic"));
             if (MenuPlaces.Find(QuestPlaces.Shop) is { } shop)
                 yield return Make.Part("Shop", "second-button", "bottom", 529, 1912, 513, 112, e =>
                 {
