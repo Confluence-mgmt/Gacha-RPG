@@ -38,6 +38,7 @@ namespace Game.SummonScreens
         private Camera? _eye;
         private RenderTexture? _glass;
         private bool _gone;
+        private float _wide; // what of the stage the glass shows
 
         private StageGlass(string unit)
         {
@@ -71,8 +72,14 @@ namespace Game.SummonScreens
         }
 
         public bool IsReady => _painter != null;
+        public bool IsSeen { get; private set; }
 
-        public bool Play(string action) => _fight != null && _fight.Play(action); // Draw may have dropped it
+        public bool Play(string action, bool atOnce)
+        {
+            if (_fight == null || !_fight.Play(action, atOnce)) return false; // Draw may have dropped it
+            _fight.Prepare();
+            return true;
+        }
 
         public bool Advance(double seconds)
         {
@@ -100,9 +107,14 @@ namespace Game.SummonScreens
             }
             _painter!.Paint();
             _eye!.Render();
+            IsSeen = _fight!.Bodies.Of(0)?.Picture != null;
         }
 
-        public void Hide() => _picture.RemoveFromHierarchy();
+        public void Hide()
+        {
+            _picture.RemoveFromHierarchy();
+            IsSeen = false;
+        }
 
         private async void Load()
         {
@@ -117,7 +129,9 @@ namespace Game.SummonScreens
                 var sheets = MotionSheets.Read(Text(place + "motion"), _unit);
                 var parts = MotionParts.Read(Text(place + "motion_parts"), sheets, _unit);
                 var book = PaintedBook.Read(Text(PaintedBook.Folder + PaintedBook.FileName));
-                _fight = StageFight.Of(config, _unit, sheets, book, EffectPainter.StandIn, text => Debug.LogWarning("Stage: " + text)) ?? throw new InvalidOperationException("this config has no fight for the stage");
+                // Only the main thread may ask Unity for a file, and the next stage is set up beside it.
+                var standIns = ((Element[])Enum.GetValues(typeof(Element))).ToDictionary(e => e, EffectPainter.StandIn);
+                _fight = StageFight.Of(config, _unit, sheets, book, e => standIns[e], text => Debug.LogWarning("Stage: " + text)) ?? throw new InvalidOperationException("this config has no fight for the stage");
                 var root = new GameObject("Stage of a banner").transform;
                 root.position = Far;
                 UnityEngine.Object.DontDestroyOnLoad(root.gameObject);
@@ -151,14 +165,19 @@ namespace Game.SummonScreens
         /// </summary>
         private bool Fit(int width, int height)
         {
-            if (_glass == null || _glass.width != width || _glass.height != height)
+            // On a phone the ground reaches past both sides of the glass. He has to stand where one sees him.
+            var all = _picture.panel.visualTree.layout.width;
+            var wide = all >= StageFight.Wide ? Mathf.Min(all, width) : StageFight.Wide;
+            if (_glass == null || _glass.width != width || _glass.height != height || _wide != wide)
             {
+                _wide = wide;
+                if (_fight!.Fit(wide, height)) _painter!.Fit();
                 DropGlass();
                 _glass = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stage of a banner", antiAliasing = 1 };
-                var layout = _fight!.Layout;
+                var layout = _fight.Layout;
                 _eye!.targetTexture = _glass;
                 _eye.orthographicSize = height / 2f / StagePainter.PixelsPerUnit;
-                _eye.transform.localPosition = new Vector3(0, ((layout.Height / 2) - layout.FieldHeight + (height / 2f)) / StagePainter.PixelsPerUnit, -10);
+                _eye.transform.localPosition = new Vector3(0, ((layout.Height / 2) - layout.FieldHeight - StageFight.BehindTheButtons + (height / 2f)) / StagePainter.PixelsPerUnit, -10);
                 _picture.style.backgroundImage = Background.FromRenderTexture(_glass);
             }
             return _glass.IsCreated() || _glass.Create();

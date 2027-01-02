@@ -32,7 +32,7 @@ namespace Game.SummonScreens
         private static readonly Vector4 FireGlow = new Vector4(BodyShot.FireRed, BodyShot.FireGreen, BodyShot.FireBlue, BodyShot.FireMix);
 
         private readonly StageFight _fight;
-        private readonly FieldLayout _layout;
+        private readonly List<(PlaceLayer Layer, Mesh Mesh)> _grounds = new List<(PlaceLayer, Mesh)>();
         private readonly Transform _field;
         private readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
         private readonly List<Texture2D> _lent = new List<Texture2D>();
@@ -48,7 +48,7 @@ namespace Game.SummonScreens
 
         public StagePainter(Transform root, StageFight fight, MotionParts parts, string place, PaintedBook book, byte[] atlas, byte[][] shapes)
         {
-            (_fight, _layout) = (fight, fight.Layout);
+            _fight = fight;
             _field = new GameObject("Field").transform;
             _field.SetParent(root, false);
             using var art = new KitArt(); // only for its colors
@@ -93,9 +93,17 @@ namespace Game.SummonScreens
                 (_colors[(int)element * 3], _colors[((int)element * 3) + 1], _colors[((int)element * 3) + 2]) = (color.r, color.g, color.b);
             }
             var burns = Burning(book, atlas);
-            _under = new Sheet("Effects under", _field, burns, fight.Effects.Under, null, EffectFloor);
-            _between = new Sheet("Effects between", _field, burns, fight.Effects.Over, true, EffectFloor);
-            _over = new Sheet("Effects over", _field, burns, fight.Effects.Over, false, EffectAir);
+            _under = new Sheet("Effects under", _field, burns, () => fight.Effects.Under, null, EffectFloor);
+            _between = new Sheet("Effects between", _field, burns, () => fight.Effects.Over, true, EffectFloor);
+            _over = new Sheet("Effects over", _field, burns, () => fight.Effects.Over, false, EffectAir);
+        }
+
+        private FieldLayout _layout => _fight.Layout;
+
+        /// <summary>The fight has a field of another size: the place goes with it. Everything else is put down anew with each picture.</summary>
+        public void Fit()
+        {
+            foreach (var (layer, mesh) in _grounds) Lay(layer, mesh);
         }
 
         public void Paint()
@@ -242,17 +250,11 @@ namespace Game.SummonScreens
         private void Ground(PlaceLayer layer)
         {
             var texture = Lent(Place.Dusk.PictureOf(layer));
-            var (all, one) = (PlaceView.CoverOf(layer, _layout), PlaceView.PictureOf(layer, _layout));
-            Vector2 Of(float x, float y) => new Vector2((x - one.X) / one.Width, 1 - ((y - one.Y) / one.Height));
             var white = KitArt.OfASheet(0xFFFFFF, 1);
-            var mesh = Keep(new Mesh
-            {
-                vertices = new[] { At(all.X, all.Bottom), At(all.X, all.Y), At(all.Right, all.Y), At(all.Right, all.Bottom) },
-                uv = new[] { Of(all.X, all.Bottom), Of(all.X, all.Y), Of(all.Right, all.Y), Of(all.Right, all.Bottom) },
-                colors = new[] { white, white, white, white },
-                triangles = new[] { 0, 1, 2, 0, 2, 3 },
-            });
-            mesh.RecalculateBounds();
+            var mesh = Keep(new Mesh());
+            Lay(layer, mesh);
+            (mesh.colors, mesh.triangles) = (new[] { white, white, white, white }, new[] { 0, 1, 2, 0, 2, 3 });
+            _grounds.Add((layer, mesh));
             var holder = new GameObject(texture.name);
             holder.transform.SetParent(_field, false);
             holder.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -261,6 +263,15 @@ namespace Game.SummonScreens
             drawn.shadowCastingMode = ShadowCastingMode.Off;
             drawn.receiveShadows = false;
             drawn.sortingOrder = Farthest + (int)layer;
+        }
+
+        private void Lay(PlaceLayer layer, Mesh mesh)
+        {
+            var (all, one) = (PlaceView.CoverOf(layer, _layout), PlaceView.PictureOf(layer, _layout));
+            Vector2 Of(float x, float y) => new Vector2((x - one.X) / one.Width, 1 - ((y - one.Y) / one.Height));
+            mesh.vertices = new[] { At(all.X, all.Bottom), At(all.X, all.Y), At(all.Right, all.Y), At(all.Right, all.Bottom) };
+            mesh.uv = new[] { Of(all.X, all.Bottom), Of(all.X, all.Y), Of(all.Right, all.Y), Of(all.Right, all.Bottom) };
+            mesh.RecalculateBounds();
         }
 
         /// <summary>The sprites of the sheets and where the soles are in the atlas: MotionPictures.</summary>
@@ -330,22 +341,22 @@ namespace Game.SummonScreens
         {
             private const MeshUpdateFlags Quick = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontResetBoneBounds | MeshUpdateFlags.DontNotifyMeshUsers;
 
-            private readonly EffectSheet _sheet;
+            private readonly Func<EffectSheet> _sheet; // another one on each new stage
             private readonly bool? _isBetween;
             private readonly EffectCorner[] _corners;
             private readonly Mesh _mesh;
             private readonly MeshRenderer _drawn;
 
-            public Sheet(string name, Transform field, Material material, EffectSheet sheet, bool? isBetween, int order)
+            public Sheet(string name, Transform field, Material material, Func<EffectSheet> sheet, bool? isBetween, int order)
             {
                 (_sheet, _isBetween) = (sheet, isBetween);
-                _corners = new EffectCorner[sheet.Most * 4];
+                _corners = new EffectCorner[sheet().Most * 4];
                 _mesh = new Mesh { name = name };
                 _mesh.MarkDynamic();
                 _mesh.SetVertexBufferParams(_corners.Length,
                     new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
                     new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4), new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2));
-                var indices = Enumerable.Range(0, sheet.Most).SelectMany(i => new[] { 0, 1, 2, 0, 2, 3 }.Select(c => (ushort)((i * 4) + c))).ToArray();
+                var indices = Enumerable.Range(0, sheet().Most).SelectMany(i => new[] { 0, 1, 2, 0, 2, 3 }.Select(c => (ushort)((i * 4) + c))).ToArray();
                 _mesh.SetIndexBufferParams(indices.Length, IndexFormat.UInt16);
                 _mesh.SetIndexBufferData(indices, 0, 0, indices.Length);
                 _mesh.subMeshCount = 1;
@@ -362,7 +373,8 @@ namespace Game.SummonScreens
 
             public void Paint(float[] colors, FieldLayout layout)
             {
-                var count = _sheet.Count == 0 ? 0 : _sheet.Write(_corners, colors, layout, _isBetween);
+                var sheet = _sheet();
+                var count = sheet.Count == 0 ? 0 : sheet.Write(_corners, colors, layout, _isBetween);
                 _drawn.enabled = count > 0;
                 if (count == 0) return;
                 _mesh.SetVertexBufferData(_corners, 0, 0, count * 4, 0, Quick);

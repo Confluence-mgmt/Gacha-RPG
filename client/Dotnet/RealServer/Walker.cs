@@ -250,10 +250,10 @@ public sealed partial class Walker(Phone phone, Action<string> log)
 
     private static IEnumerable<string> Buttons(Element e)
     {
-        if (UiKit.Parts.Answers(e) && !NoButtons.Contains(e.Id) && !e.Id.StartsWith("Picture/")) yield return e.Id;
+        if (UiKit.Parts.Answers(e) && !NoButtons.Contains(e.Id) && !e.Id.StartsWith("Picture/") && !(e.Part == "art" && e.Art == "clear")) yield return e.Id;
     }
 
-    /// <summary>What takes a tap and does nothing with it: the dark behind a window, the ground and a figure that a finger turns, a slider, and the next banner while it slides in.</summary>
+    /// <summary>What takes a tap and does nothing with it: the dark behind a window, the ground and a figure that a finger turns, a slider, and the next banner while it slides in. And a place where nothing is drawn yet: nobody sees a button there.</summary>
     private static readonly string[] NoButtons = ["Shade", "Night", "Water", "Stage/Ground", "Volume/effects", "Banner/Next"];
 
     private bool Fresh(string page, Element e)

@@ -53,8 +53,7 @@ bars. **It waits with a clean field** (T-266): first no tick comes any more whil
 They are led by hand: `TeamView` starts them without Auto, and `AutoView` explains it after the third one. Whoever does nothing would lose them, so `FirstFightHints` lights a card that can do something
 after 4 s, and turns Auto on after 15 s, also for whoever taps now and then and lets 11 s go by in all, each wait counted from its fourth second on (`FirstFightsTests.ByHandNobodyIsLost`). An empty place for an item says what belongs there (`Overlay.EmptyPlace`).
 
-**A team stands there painted**, all on one line and true to each other: `Stand` knows the size of each head. A new hero needs a line there (`TeamStageTests`). Halden's own picture is an arch, so he has
-`whole_u14`, cut out of his key picture by `Preview~/whole.py`.
+**A team stands there painted**, all on one line and true to each other: `Stand` knows the size of each head. A new hero needs a line there (`TeamStageTests`).
 
 ## Pictures
 
