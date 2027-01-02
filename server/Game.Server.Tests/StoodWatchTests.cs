@@ -53,7 +53,9 @@ public sealed class StoodWatchTests
             await WhenSaidAsync(file, phone.GetStringAsync("/stands"), "/stands");
 
             var said = await File.ReadAllTextAsync(file);
-            var (open, last, network) = (said.IndexOf("have no end yet", StringComparison.Ordinal), said.IndexOf("The last ones", StringComparison.Ordinal), said.IndexOf("of the network code", StringComparison.Ordinal));
+            // On a slow machine it speaks before the request is there too. What counts is the first report that has it.
+            var open = said.LastIndexOf("have no end yet", said.IndexOf("/stands", StringComparison.Ordinal), StringComparison.Ordinal);
+            var (last, network) = (said.IndexOf("The last ones", open, StringComparison.Ordinal), said.IndexOf("of the network code", open, StringComparison.Ordinal));
             Assert.Contains("/stands", said[open..last], StringComparison.Ordinal);
             Assert.DoesNotContain("/quick", said[open..last], StringComparison.Ordinal);
             Assert.Contains("/quick", said[last..network], StringComparison.Ordinal);
