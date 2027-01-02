@@ -50,10 +50,19 @@ namespace Game.MenuPages
                 foreach (var e in Export(now, files, y)) yield return e;
                 y += 540;
             }
-            if (now.Deletion.IsRunning) yield break;
+            if (now.Deletion.IsRunning)
+            {
+                if (Asks(y) is { } ask) yield return ask;
+                yield break;
+            }
             yield return Make.Part("Delete/About", "panel", "list", 60, y, 960, 400, e => (e.Text, e.Text2) = (words.Text(TextIds.Delete), words.Text(TextIds.DeleteAbout)));
             yield return Make.Part("Delete", "danger-button", "list", 188, y + 250, 704, 130, e => e.Text = words.Text(TextIds.DeleteOpen));
+            if (Asks(y + 450) is { } question) yield return question;
         }
+
+        /// <summary>Whoever is not sure can ask somebody, before and after.</summary>
+        private Element? Asks(float y) => MenuPlaces.FindThere(MenuPagesPlaces.Support) == null ? null
+            : Make.Part("Ask", "list-row", "list", 60, y, 960, 240, e => (e.Icon, e.Text, e.Text2) = ("mail", Desk.Words.Text(TextIds.DataAsk), Desk.Words.Text(TextIds.DataAskAbout)));
 
         private IEnumerable<Element> Export(PrivacyInfo now, FileHandOver files, float y)
         {
@@ -90,6 +99,7 @@ namespace Game.MenuPages
         {
             if (!(_privacy is { } now)) return;
             if (id == "Delete") Desk.Go(new DeletionPage());
+            else if (id == "Ask") Desk.Go(MenuPagesPlaces.Support);
             else if (id == "EndLinks") Desk.Go(MenuPagesPlaces.EndLinks, now.Deletion);
             else if (id == "Keep")
                 _ = Desk.ChangeAsync(new KeepAccountRequest { RequestId = Guid.NewGuid() }, (s, r) => s.Service<IPrivacyService>().KeepAccount(r), deletion =>

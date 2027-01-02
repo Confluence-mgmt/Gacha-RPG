@@ -154,7 +154,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-146 | The power budget is a file and a check | serial | T-144 | merged |
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | merged |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146, T-193 | todo |
-| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218, T-225, T-242, T-245 | todo |
+| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218, T-225, T-242, T-245, T-279 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
@@ -171,7 +171,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-163 | The enemy takes part | parallel | T-159 | merged |
 | T-164 | A player has a name: server | serial | T-117 | merged |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | merged |
-| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218, T-225, T-241, T-245, T-252 | todo |
+| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218, T-225, T-241, T-245, T-252, T-279 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | merged |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
@@ -253,7 +253,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-245 | The page of a hero tells who the hero is | serial | T-244, T-265, T-267, T-276 | todo |
 | T-246 | The way to a fight looks like an adventure | serial | none | merged |
 | T-247 | Home and the first sight invite me in | serial | none | merged |
-| T-248 | Other players have a face | serial | T-265, T-272 | todo |
+| T-248 | Other players have a face | serial | T-265, T-272, T-279 | todo |
 | T-249 | The town and the shop are places | serial | none | merged |
 | T-250 | A calmer kit: what matters stands out | serial | none | merged |
 | T-251 | Menus answer sooner and move in one piece | serial | none | merged |
@@ -283,3 +283,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-276 | The summon page shows him at once, and small finds of the fourth build | serial | none | in flight |
 | T-277 | A trial of paid sounds | serial | none | review |
 | T-278 | No tap on Home is lost | serial | T-250 | in flight |
+| T-279 | Tall phones | serial | T-273, T-245, T-274 | in flight |

@@ -63,24 +63,35 @@ namespace Game.RoomScreens
 
         // ---- What stands there
 
+        /// <summary>A taller phone than drawn: so much of what it has more goes to the boss, and what is said stands as much lower.</summary>
+        private float More => Math.Max(0, (Desk.GlassHigh - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow)) * .7f);
+
+        private Element Boss()
+        {
+            var boss = RoomPlaces.Boss();
+            var larger = 1 + More / boss.Rect.Height;
+            boss.Numbers = new[] { boss.Rect.MiddleX - boss.Rect.Width * larger / 2, boss.Rect.Y, boss.Rect.Width * larger, boss.Rect.Height * larger };
+            return boss;
+        }
+
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
             yield return Make.Part("Stage", "panel", "top", 20, 166, 1040, 182, e => (e.Text, e.Text2) = (Stages.Name(Desk, Stage), words.Text(TextIds.SearchCost, ("energy", Energy))));
-            yield return RoomPlaces.Boss();
+            yield return Boss();
             for (var i = 0; i < Most; i++)
                 foreach (var e in Column(i)) yield return e;
             var (title, about) = Says();
             var isWait = _search?.State == SearchState.Waiting || _search?.State == SearchState.Connecting;
             // As high as its words need.
-            var lines = about.Split('\n').Sum(line => (line.Length + 51) / 52);
-            yield return Make.Part("Says", "panel", "top", 60, 1176, 960, isWait ? IsOffered ? 392 : 440 : 134 + 50 * lines, e => (e.Text, e.Text2) = (title, isWait ? null : about));
+            var lines = Math.Max(2, about.Split('\n').Sum(line => (line.Length + 51) / 52));
+            yield return Make.Part("Says", "panel", "top", 60, 1176 + More, 960, isWait ? IsOffered ? 392 : 440 : 134 + 50 * lines, e => (e.Text, e.Text2) = (title, isWait ? null : about));
             if (!isWait) yield break;
             // How long already, and how far it is until he can start in any case.
             var waited = _search?.WaitedMs ?? 0;
-            yield return Make.Text("Waited", "top", 100, 1272, 880, 130, Written.Clock(TimeSpan.FromSeconds((int)(waited / 1000))), "battle", "center");
+            yield return Make.Text("Waited", "top", 100, 1272 + More, 880, 130, Written.Clock(TimeSpan.FromSeconds((int)(waited / 1000))), "battle", "center");
             if (!IsOffered) yield return Until();
-            yield return Make.Text("About", "top", 100, IsOffered ? 1430 : 1480, 880, 122, about, "body", "center", true);
+            yield return Make.Text("About", "top", 100, (IsOffered ? 1430 : 1480) + More, 880, 122, about, "body", "center", true);
             if (!IsOffered) yield return Make.Part("Stop", "second-button", "over", 300, 1892, 480, 132, e => e.Text = words.Text(TextIds.StopSearch));
             else yield return Make.Part("Wait", "second-button", "over", 800, 1892, 262, 132, e => e.Text = words.Text(TextIds.KeepLooking));
         }
@@ -89,7 +100,7 @@ namespace Game.RoomScreens
         private Element Until()
         {
             var every = Math.Max(1f, Numbers?.OfferAfterMs ?? 1);
-            return Make.Part("Until", "progress-bar", "top", 100, 1392, 880, 84, e => (e.Text, e.Value, e.Tint) = ("", _search?.Fills == true ? 1 : (_search?.WaitedMs ?? 0) % every / every, "progress"));
+            return Make.Part("Until", "progress-bar", "top", 100, 1392 + More, 880, 84, e => (e.Text, e.Value, e.Tint) = ("", _search?.Fills == true ? 1 : (_search?.WaitedMs ?? 0) % every / every, "progress"));
         }
 
         private IEnumerable<Element> Column(int seat)

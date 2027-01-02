@@ -105,8 +105,8 @@ namespace Game.RoomScreens
             if (room.Kind == RoomKind.Public && room.Stage != RoomStage.Results || IsFight(room)) yield return RoomPlaces.Boss();
             for (var number = 0; number < Most; number++)
                 foreach (var e in Column(room, number)) yield return e;
-            // While the seconds count it stands below them on their strip: the answer to a report may come only then.
-            var (at, top) = room.Stage == RoomStage.Countdown ? ("middle", 1246) : ("top", 1172);
+            // While the seconds count it stands below them on their strip: the answer to a report may come only then. And below "Here we go": on a tall phone both would lie in one place.
+            var (at, top) = room.Stage == RoomStage.Countdown || room.Stage == RoomStage.Starting ? ("middle", 1246) : ("top", 1172);
             var news = Make.Text("News", at, 40, top, 1000, 52, _news ?? Waits(room), "section", "center");
             if (room.Stage != RoomStage.Countdown) yield return news;
             if (IsWithoutHealer(room)) yield return Make.Part("NobodyHeals", "name-plate", "bottom", 490, 1520, 570, 72, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.NobodyHeals), "section", "danger"));

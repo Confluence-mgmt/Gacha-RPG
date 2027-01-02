@@ -268,6 +268,21 @@ namespace Game.Home.Tests
             Assert.AreEqual("Missions", menu.Part("Title").Text);
         }
 
+        /// <summary>Gifts that came after the box was asked: the strip counts what lies there, not what was there before (T-279).</summary>
+        [Test]
+        public void GiftsThatCameLaterAreCounted()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            var later = menu.Player.Mail.ToArray();
+            menu.Player.Mail.Clear();
+            menu.Start();
+            Assert.AreEqual(0, menu.Desk.Player.Box.MailWaiting);
+            menu.Player.Mail.AddRange(later);
+            menu.Tap("Gifts");
+            menu.Pass(400);
+            Assert.AreEqual(later.Length + " waiting", menu.Part("Count").Text);
+        }
+
         [Test]
         public void ItemsAreReadAndUsed()
         {
@@ -279,6 +294,8 @@ namespace Game.Home.Tests
             Assert.AreEqual("Fury Seed", menu.Part("Name/boost_atk").Text);
             Assert.AreEqual("Held: 12", menu.Part("Item/boost_atk").Text3);
             Assert.IsFalse(menu.Has("Item/gold"));
+            Assert.AreEqual("Evolve", menu.Part("Kinds/waking").Text);
+            Assert.AreEqual("second-button", menu.Part("Use/refill").Part, "blue like its neighbours: it costs crystals, so it does not call");
             var there = new HashSet<string>(menu.Ids);
             foreach (var tab in new[] { "waking", "smith", "special" })
             {

@@ -51,7 +51,8 @@ namespace Game.Home
                 }
             }
             // The strip: how many pages, which one, how much waits. Beside the page the ways to the next ones, when there are any.
-            var waiting = Desk.Player.Box.MailWaiting;
+            // The box was asked before some of them came. What lies here is there, and a first page without another one is all of it.
+            var waiting = mail == null ? Desk.Player.Box.MailWaiting : _pages.Count == 1 && !_mail!.More ? mail.Length : Math.Max(Desk.Player.Box.MailWaiting, mail.Length);
             yield return Make.Part("Strip", "name-plate", "bottom", 50, 1759, 980, 120);
             yield return Make.Part("Close", "second-button", "bottom", 64, 1893, 270, 112, e => e.Text = words.Text(Menu.TextIds.Close)); // also while it loads
             if (mail == null) yield break;

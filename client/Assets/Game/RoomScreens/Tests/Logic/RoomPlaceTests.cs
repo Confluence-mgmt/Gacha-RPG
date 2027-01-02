@@ -61,7 +61,7 @@ namespace Game.RoomScreens.Tests
         [Test]
         public void NobodyHealsHasAPlace()
         {
-            foreach (var (name, glass) in PaperMenu.WithoutHigh)
+            foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
                 _ = new QuestCalls(menu.Player, PaperMenu.Config);
@@ -110,7 +110,7 @@ namespace Game.RoomScreens.Tests
         [Test]
         public void Places()
         {
-            foreach (var (name, glass) in PaperMenu.WithoutHigh)
+            foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
                 _ = new QuestCalls(menu.Player, PaperMenu.Config);
