@@ -21,35 +21,36 @@ namespace Game.Client.Tests
         private const float Picture = 1f / 60;
         private static readonly PaintedBook Book = PaintedStage.Book;
 
+        private const int Cycle = 12;
+
         /// <summary>
-        /// Why a few rounds of taps are enough below: each tap sets up the same new stage, which knows nothing but how long the last light is ago. So twenty rounds are played, more than a minute, and each of them is the
-        /// second one again, picture for picture. Light that adds up, or a pause that gets shorter with each tap, is seen here.
+        /// Why a few seconds of taps are enough below. Each tap sets up the same new stage, which knows nothing but how long the last light is ago. What he shows depends on that, and what the next one finds depends on what
+        /// he showed: with quick taps some are still waiting when the next one comes, so it takes up to twelve taps until all is as it was, and not one round of the abilities. 60 taps in each order, quick and slow: from
+        /// the 24th on each is the one twelve taps before, picture for picture. Light that adds up, or a pause that is gone or shorter after a while, in one mode or for one order only, is seen here.
         /// </summary>
         [Test]
-        public void EachRoundOfTapsIsTheSame([ValueSource(typeof(StageFightTests), nameof(StageFightTests.WithSheets))] string unit)
+        public void TwelveTapsLaterAllIsTheSame([ValueSource(typeof(StageFightTests), nameof(StageFightTests.WithSheets))] string unit,
+            [Values("skill", "arts", "true_arts", "super_arts", "skill arts", "skill super_arts", "skill arts true_arts super_arts")] string taps, [Values(15, 48)] int apart, [Values(false, true)] bool calm)
         {
-            const int apart = 48; // pictures from one tap to the next, .8 s: some taps find it still dark, and some begin
-            var (stage, eye) = (StageFightTests.Of(unit), new PaintedEye(Book));
-            var films = new System.Collections.Generic.List<(float Light, float Cover, float Dark)[]>();
-            for (var round = 0; round < 20; round++)
+            var (stage, eye, order) = (StageFightTests.Of(unit), new PaintedEye(Book), taps.Split(' '));
+            var films = new (float Light, float Cover, float Dark)[60][];
+            for (var tap = 0; tap < films.Length; tap++)
             {
-                var film = new System.Collections.Generic.List<(float, float, float)>();
-                foreach (var move in Moves)
+                films[tap] = new (float, float, float)[apart];
+                Assert.IsTrue(stage.Play(order[tap % order.Length], atOnce: true));
+                for (var i = 0; i < apart; i++)
                 {
-                    Assert.IsTrue(stage.Play(move, atOnce: true));
-                    for (var i = 0; i < apart; i++)
-                    {
-                        stage.Advance(Picture);
-                        eye.Look(stage.Effects.Under, stage.Effects.Over, stage.Layout, stage.Fight.Gate.View);
-                        film.Add((eye.Light.Sum(), eye.Cover.Sum(), stage.Show.Field.Sum(p => p.Alpha)));
-                    }
+                    (stage.Show.ReducedFlashes, stage.Show.ReducedShake, stage.Bodies.ReducedFlashes) = (calm, calm, calm);
+                    stage.Advance(Picture);
+                    eye.Look(stage.Effects.Under, stage.Effects.Over, stage.Layout, stage.Fight.Gate.View);
+                    films[tap][i] = (eye.Light.Sum(), eye.Cover.Sum(), stage.Show.Field.Sum(p => p.Alpha));
                 }
-                films.Add(film.ToArray());
             }
             stage.Stop();
-            Assert.That(films[1].Max(f => f.Light), Is.GreaterThan(1), "there was light to look at");
-            for (var round = 2; round < films.Count; round++)
-                for (var i = 0; i < films[1].Length; i++) Assert.AreEqual(films[1][i], films[round][i], $"round {round + 1}, picture {i}");
+            // "Skill" four times a second shows nothing: the next tap comes before the first light.
+            if (apart > 15 || taps != "skill") Assert.That(films.Skip(Cycle).Take(Cycle).Max(film => film.Max(f => f.Light + f.Cover + f.Dark)), Is.GreaterThan(.2f), "there was something to look at");
+            for (var tap = 2 * Cycle; tap < films.Length; tap++)
+                for (var i = 0; i < apart; i++) Assert.AreEqual(films[tap - Cycle][i], films[tap][i], $"tap {tap + 1}, picture {i}");
         }
 
         /// <param name="seconds">From one tap to the next.</param>
@@ -60,9 +61,10 @@ namespace Game.Client.Tests
             var stage = StageFightTests.Of(unit);
             var (count, eye, order) = (new FlashCount(stage.Layout), new PaintedEye(Book), taps.Split(' '));
             var (next, tapped, began) = (0f, 0, 0);
-            // Each tap sets up the same new stage, and of what was before it knows only the light of the last second (StageFight.Dark). So after that second and one more in which flashes are counted everything comes round
-            // again: four rounds of the abilities where they are short, and one at least. Without the dark the same eight cases are red as with nine seconds for each.
-            float round = order.Length * seconds, all = 1.05f + 1 + seconds + Math.Max(round, Math.Min(4 * round, 6));
+            // After the dark of a first light (StageFight.Dark) and one second more in which flashes are counted comes a whole cycle of twelve taps (TwelveTapsLaterAllIsTheSame), or the nine seconds that
+            // every case had before where that is less. And each ability comes at least once, in four rounds where they are short. Without the dark the same eight cases are red as with nine seconds for each.
+            float round = order.Length * seconds, start = 1.05f + 1 + seconds;
+            var all = Math.Max(start + Math.Max(round, Math.Min(4 * round, 6)), Math.Min(start + (Cycle * seconds), 9));
             for (var t = 0f; t < all; t += Picture)
             {
                 if (t >= next)
