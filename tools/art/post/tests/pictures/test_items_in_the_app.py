@@ -1,4 +1,4 @@
-"""What the app shows of the painted items (T-261), looked at in the real files. So it needs Git LFS and runs in the part "config" of the full check: without the pictures it is skipped, and there that is red."""
+"""What the app shows of the painted items (T-261), looked at in the real files. So it needs Git LFS and runs in the part "pictures" of the full check: without the pictures it is skipped, and there that is red."""
 import json, sys, unittest
 import unittest.mock
 from pathlib import Path
