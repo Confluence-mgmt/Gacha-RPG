@@ -75,9 +75,61 @@ namespace Game.Client.Tests
                         menu.Pass(1000);
                         Assert.IsTrue(menu.Has("None"));
                     }
+                    if (letters == 1) menu.WritePieces("Quiet-" + name.Replace(",", "").Replace(' ', '-'), glass);
                     var empty = EmptyEnd.Of(menu.Pieces.ToArray(), of);
                     TestContext.Out.WriteLine($"{name} {glass} {letters}: {empty:P0}");
                     if (empty is not { } part || part > EmptyEnd.Most) faults.Add($"{glass}: {empty:P0} empty");
+                }
+            }
+            finally { KitFiles.LetterScale = 1; }
+            CollectionAssert.IsEmpty(faults);
+        }
+
+        /// <summary>
+        /// The page where one chooses what to use up: between its cards and its foot lies no hole. EmptyEnd cannot see that one, because the bar with plus and minus stands under it. What was tapped last is
+        /// shown there, large, with its name and what it is for, and before the first tap it is the first thing there is.
+        /// </summary>
+        [Test]
+        public void NoHoleWhereOneChoosesMaterial([Values("one kind", "some kinds", "copies", "one copy", "nothing")] string what, [Values(false, true)] bool chosen, [Values(1, 1.3f)] float letters)
+        {
+            if (what == "nothing" && chosen) return;
+            KitFiles.LetterScale = letters;
+            var faults = new List<string>();
+            try
+            {
+                foreach (var (glass, of) in PaperMenu.Glasses)
+                {
+                    using var menu = new PaperMenu(of, ScreenshotTests.Everything());
+                    _ = new QuestCalls(menu.Player, PaperMenu.Config);
+                    menu.Start();
+                    var kinds = new[] { "xp_big", "xp_fire", "boost_hp", "boost_atk", "break_stone" }.Take(what == "one kind" ? 1 : 5).Select(k => Material.Kind(menu.Desk, k, 34, "all"));
+                    var copies = Enumerable.Range(0, what == "one copy" ? 1 : 12).Select(i => Net.Tests.FakePlayer.Unit(300 + i, "u04", 2, 1 + i))
+                        .Select(u => new Material(u.Id.ToString(), UnitCards.Name(menu.Desk, u), () => UnitCards.Small(menu.Desk, u), 1, "copies", true));
+                    var things = what == "nothing" ? Array.Empty<Material>() : what.Contains("cop") ? copies.ToArray() : kinds.ToArray();
+                    menu.Desk.Go(new MaterialPage("Enhance", "There is nothing.", things, 5, 99, new Dictionary<string, long>(), _ => { }));
+                    menu.Pass(1500);
+                    if (chosen)
+                    {
+                        var last = Math.Min(3, things.Length - 1);
+                        Assert.IsTrue(menu.Tap("Card/" + last));
+                        menu.Pass(500);
+                        Assert.AreEqual(things[last].Name, menu.Part("About/Name").Text, "what was tapped");
+                    }
+                    if (things.Length > 0) Assert.IsNotEmpty(menu.Part("About/Words").Text!);
+                    if (letters == 1) menu.WritePieces("Quiet-material-" + what.Replace(' ', '-') + (chosen ? "-chosen" : ""), glass);
+                    var boxes = menu.Pieces.Where(p => p.Id.StartsWith("Card/") || p.Id.StartsWith("About") || p.Id.StartsWith("Amount") || p.Id.StartsWith("Nothing") || p.Id.StartsWith("Lead") || p.Id == "Title" || p.Id == "Back").Select(p => p.Box).Where(b => b.Width > 1 && b.Height > 1).OrderBy(b => b.Y).ToArray();
+                    float hole = 0, low = boxes[0].Bottom;
+                    foreach (var b in boxes)
+                    {
+                        hole = Math.Max(hole, b.Y - low);
+                        low = Math.Max(low, b.Bottom);
+                    }
+                    Assert.LessOrEqual(boxes.Max(b => b.Bottom), of.Height);
+                    // Nothing lies on a card.
+                    if (menu.Has("About")) Assert.LessOrEqual(menu.Pieces.Where(p => p.Id.StartsWith("Card/")).Max(p => p.Box.Bottom), menu.Place("About").Y + 1, glass);
+                    if (menu.Has("About") && menu.Has("Amount")) Assert.LessOrEqual(menu.Place("About").Bottom, menu.Place("Amount").Y, glass);
+                    TestContext.Out.WriteLine($"{what} {chosen} {glass} {letters}: {hole / of.Height:P0}");
+                    if (hole / of.Height > .15f) faults.Add($"{glass}: {hole / of.Height:P0} of it is a hole");
                 }
             }
             finally { KitFiles.LetterScale = 1; }

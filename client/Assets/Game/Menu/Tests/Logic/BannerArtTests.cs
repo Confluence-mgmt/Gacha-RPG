@@ -146,5 +146,45 @@ namespace Game.Menu.Tests
             banner.Tint = "off";
             Assert.IsTrue(Parts.Build(banner, new Box(0, 0, 971, 234), look).Any(p => p.Id == "X/Dull"), "what is closed is darker");
         }
+
+        /// <summary>T-280: in a banner that a short list has made higher the hero grows with measure. He keeps his shape, stays in the right part, leaves the name its room and stands under the flag with the time.</summary>
+        [Test]
+        public void TheHeroOfAGrownBannerIsNotTooLarge([Values(234, 300, 400, 538, 720)] float high, [Values(971, 1040)] float wide, [Values(false, true)] bool flagged)
+        {
+            var banner = new Element { Id = "X", Part = "banner-card", Form = "place", Text = "The Ember Shrine", Role = "name_fire", Art = "banner_shrine_fire", Icon = "banner_u01", Text2 = flagged ? "2 h" : null, Numbers = new float[] { 0, 0, wide, 234 } };
+            var pieces = Parts.Build(banner, new Box(0, 0, wide, high), KitFiles.Plain());
+            Box Of(string id) => pieces.Single(p => p.Id == "X" + id).Box;
+            var hero = Of("/Hero");
+            Assert.AreEqual(1.1f, hero.Width / hero.Height, .01f, "his own shape");
+            Assert.LessOrEqual(hero.Width, wide * .45f, "no more than his part of it");
+            Assert.LessOrEqual(hero.Right, wide, "inside");
+            Assert.That(hero.Bottom, Is.InRange(high - 20, high), "he stands at its foot");
+            Assert.GreaterOrEqual(Of("/Title").Width, wide * .4f, "the name has its room");
+            if (flagged && high > 234 * 1.25f) Assert.GreaterOrEqual(hero.Y, Of("/Left").Bottom - 14, "under the flag");
+        }
+
+        private sealed class OneBanner : MenuPage
+        {
+            public override float MostStretch => 2.3f;
+            public override string Title => "One";
+            public override System.Collections.Generic.IEnumerable<Element> Parts() => new[] { Make.Part("B", "banner-card", "list", 57, 512, 971, 234, e => (e.Form, e.Text, e.Text2, e.Text3, e.Tag, e.Role, e.Art, e.Icon) = ("place", "The Ember Shrine", "2 h", "Gives fire", "Daily", "name_fire", "banner_shrine_fire", "banner_u01")) };
+        }
+
+        /// <summary>T-280: the banner of a place gets higher with a short list, and nothing on it is pulled long: words, flags and signs are as large as drawn, and its picture covers it and keeps its shape.</summary>
+        [Test]
+        public void TheBannerOfAPlaceIsNotPulled([Values(0, 1, 2, 3)] int glass)
+        {
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("One", () => new OneBanner()));
+            menu.Start();
+            Assert.IsTrue(menu.Desk.Go("One"));
+            menu.Pass(1000);
+            Piece Of(string id) => menu.Pieces.Single(p => p.Id == "B" + id);
+            var drawn = Parts.Build(menu.Part("B"), new Box(0, 0, 971, 234), KitFiles.Plain());
+            Assert.Greater(Of("").Box.Height, 234 * 1.5f, "the list has made it higher");
+            foreach (var id in new[] { "/Title", "/Line", "/Kind", "/Kind/Word", "/Left", "/Left/Time", "/Element" }) Assert.AreEqual(drawn.Single(p => p.Id == "B" + id).Box.Height, Of(id).Box.Height, .5f, id);
+            Assert.AreEqual(1.1f, Of("/Hero").Box.Width / Of("/Hero").Box.Height, .01f);
+            Assert.IsTrue(Of("/Art").Cover, "its picture is cut, and never pulled");
+            Assert.AreEqual(Of("").Box.Height - 20, Of("/Art").Box.Height, 1);
+        }
     }
 }
