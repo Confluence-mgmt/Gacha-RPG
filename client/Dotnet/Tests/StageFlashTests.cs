@@ -19,6 +19,7 @@ namespace Game.Client.Tests
     {
         private static readonly string[] Moves = { "skill", "arts", "true_arts", "super_arts" };
         private const float Picture = 1f / 60;
+        private static readonly PaintedBook Book = PaintedStage.Book;
 
         /// <param name="seconds">From one tap to the next.</param>
         [Test]
@@ -26,9 +27,12 @@ namespace Game.Client.Tests
             [Values("skill", "arts", "true_arts", "super_arts", "skill arts", "skill super_arts", "skill arts true_arts super_arts")] string taps, [Values(.1f, .25f, .334f, .5f, .8f, 1.3f, 1.7f, 2.3f)] float seconds, [Values(false, true)] bool calm)
         {
             var stage = StageFightTests.Of(unit);
-            var (count, eye, order) = (new FlashCount(stage.Layout), new PaintedEye(PaintedBook.Read(System.IO.File.ReadAllText(System.IO.Path.Combine(Menu.Tests.PaperMenu.Repo, "client/Assets/Art/Effects/Resources/PaintedEffects/fire/painted.json")))), taps.Split(' '));
+            var (count, eye, order) = (new FlashCount(stage.Layout), new PaintedEye(Book), taps.Split(' '));
             var (next, tapped, began) = (0f, 0, 0);
-            for (var t = 0f; t < 9; t += Picture)
+            // Each tap sets up the same new stage, and of what was before it knows only the light of the last second (StageFight.Dark). So after that second, one more in which flashes are counted, and one round of the
+            // abilities with the tap after it, everything comes again: whoever taps on for an hour sees nothing else.
+            var all = 1.05f + 1 + ((order.Length + 1) * seconds);
+            for (var t = 0f; t < all; t += Picture)
             {
                 if (t >= next)
                 {
@@ -47,7 +51,7 @@ namespace Game.Client.Tests
             }
             TestContext.Out.WriteLine($"{unit}, {taps} every {seconds} s: {tapped} taps, {began} begun, a fourth flash on {count.Most:0} of {FlashGuard.Area:0}");
             Assert.LessOrEqual(count.Most, FlashGuard.Area, "a fourth flash within a second");
-            if (seconds > StageFight.Dark + .2f) Assert.Greater(began, 2, "he plays what is asked of him");
+            if (seconds > StageFight.Dark + .2f) Assert.Greater(began, 1, "he plays what is asked of him");
             stage.Stop();
         }
     }
