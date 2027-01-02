@@ -87,7 +87,11 @@ namespace Game.Impact
         public const float Shaded = .3f;
         private const float Shades = .15f;
 
-        private const float PushedBack = 20;
+        /// <summary>
+        /// So far the fight may push a boss back from where all of them stand, as he is drawn. The wings of a herald reach much farther than any body: they were cut off for two seconds and more
+        /// (T-264, WholeTests.ABossIsWhole). All others are whole at their edge.
+        /// </summary>
+        private static float PushedBack(Figure figure) => figure.Id.StartsWith("en_dawn_herald", StringComparison.Ordinal) ? 20 : float.PositiveInfinity;
 
         // So much of a boss's width is painted, and so fast somebody is moved a second.
         private const float Painted = .9f, Glides = 900, StepsBack = 2600, GlidesOfThem = 700, Walks = 40;
@@ -197,9 +201,8 @@ namespace Game.Impact
             {
                 var figure = figures[i];
                 if (!figure.IsEnemy || !figure.IsGiant || !figure.Unit.Present) continue;
-                // One whom the fight has pushed back to his edge is drawn no farther than this from where all of them stand: the wings of a herald were cut off for two seconds and more (T-264).
                 float x = Bare(figure, layout).X, middle = (layout.Width / 2) + SheetCamera.GiantFromTheMiddle;
-                figure.StageX = Math.Max(middle - PushedBack - (x - figure.RunUp), Math.Min(0, middle - x));
+                figure.StageX = Math.Max(middle - PushedBack(figure) - (x - figure.RunUp), Math.Min(0, middle - x));
             }
             // The enemies first: a hero who waits makes room for them.
             for (var i = 0; i < _seats.Length; i++)
