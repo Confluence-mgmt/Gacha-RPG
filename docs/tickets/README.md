@@ -286,4 +286,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-278 | No tap on Home is lost | serial | T-250 | merged |
 | T-280 | Quiet pages are full, and a button says when it rests | serial | T-245, T-273, T-279 | in flight |
 | T-282 | Surfaces that shine | serial | none | in flight |
-| T-279 | Tall phones | serial | T-273, T-245, T-274 | in flight |
+| T-279 | Tall phones | serial | T-273, T-245, T-274 | merged |
