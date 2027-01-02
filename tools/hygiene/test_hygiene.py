@@ -216,6 +216,28 @@ class Hygiene(unittest.TestCase):
         silent.chmod(0o700)
         with self.assertRaisesRegex(SystemExit, "did not find the made-up key"): hygiene.check_files(self.dir, str(silent), self.top / "f")
 
+    def test_hygiene_rejects_a_picture_that_went_past_lfs(self):
+        pointer = f"version https://git-lfs.github.com/spec/v1\noid sha256:{made_up('0123456789abcdef', 64)}\nsize 971184\n"
+        self.write(".gitattributes", "art/**/*.png filter=lfs diff=lfs merge=lfs -text\n")
+        self.write("art/good one.png", pointer)
+        self.write("game/large.png", "PNG" * 1000)
+        self.write("game/small.png", "PNG")
+        self.write("game/empty.png", "")
+        self.commit("pictures")
+        self.assertIn("1 in Git LFS are pointers", self.green("pointers"))
+        # As it came to main: a move takes the entry along as it is, and the filter of the new folder never runs.
+        for name in ("large", "small", "empty"): self.git("mv", f"game/{name}.png", f"art/{name}.png")
+        for _ in ("before the commit", "after it"):
+            out = self.red("pointers", "git add --renormalize")
+            self.assertIn("art/large.png: 3000 bytes", out)
+            self.assertIn("art/small.png: 3 bytes", out)
+            self.assertNotIn("good one", out)
+            self.assertNotIn("empty", out)  # Git LFS keeps an empty file as it is
+            self.red("check", "git add --renormalize")
+            self.git("commit", "-q", "--allow-empty", "-m", "move")
+        self.git("rm", "-q", "-f", "art/large.png", "art/small.png")
+        self.green("pointers")
+
     def test_hygiene_ignores_ignored_files(self):
         self.write(".gitignore", "bin/\n")
         self.write("bin/notes.txt", fake_key())

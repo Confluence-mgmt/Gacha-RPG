@@ -92,6 +92,9 @@ namespace Game.SummonScreens
         /// <summary>Sets up the next stage beside the main thread, so that no tap waits for it. Without this a tap does it itself. standIn and say are called from there.</summary>
         public void Prepare() => _next ??= Task.Run(_make);
 
+        /// <summary>A tap now waits for nothing.</summary>
+        public bool IsPrepared => _next is { IsCompleted: true };
+
         private FieldLayout Field(float wide, float high) => new FieldLayout(wide, high + FieldLayout.ControlsHeight, 0, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
 
         /// <summary>skill, arts, true_arts, super_arts. False: he has no sheet for it.</summary>

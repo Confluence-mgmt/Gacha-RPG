@@ -87,7 +87,8 @@ def all_():
         shrine_earth=lambda: (spot(three, (380, 690, 560), up=1.35), '#7AF08A'),
         shrine_light=lambda: (shade(cover(raw('scene_quests').crop((190, 150, 830, 470)), W, H, 0, .6, 1.0).convert('RGBA'), 1.0), '#FFE27A'),
         shrine_dark=lambda: (shade(cover(heroes, W, H, 1, .72, 1.25).convert('RGBA'), 1.35), '#A050FF'),
-        tools=lambda: (sprites(shade(spot(one, (600, 215, 330)), .55), [(SIGNS3[2], 230, 560, 60), (SIGNS3[11], 270, 960, 70), (SIGNS1[2], 330, 700, 45)]), '#FFB45A'),
+        tools=lambda: (sprites(shade(spot(one, (600, 248, 330)), .85), # above 248 the key took a piece out of the fire
+            [(SIGNS3[2], 230, 560, 60), (SIGNS3[11], 270, 960, 70), (SIGNS1[2], 330, 700, 45)]), '#FFB45A'),
         # training
         yard=lambda: (scene('arena', .2, 1.0, .5, 1.7), '#FF5A3A'),
         gold=lambda: (sprites(on(sky(dusk, 900, up=.45)), [(SIGNS1[3], 330, 740, 50), (SIGNS4[2], 190, 620, 180), (SIGNS4[2], 130, 1060, 240), (SIGNS4[2], 100, 700, 70)]), '#FFC23A'),
@@ -97,7 +98,7 @@ def all_():
         town=lambda: (on(sky(dusk, 250, up=.7), (shade(bigger(TOWN, 1.12), 1.35), -220, -75)), '#FFC46A'),
         sky=lambda: (sky(dusk, 330, up=.95), '#FFB08A'),
     )
-    for n in sys.argv[1:] or make: finish(n, *make[n]()); print(n)
+    for n in sys.argv[1:] or make: finish(n, *make[n](), **(dict(dark=.5) if n == 'tools' else {})); print(n) # the page of the forge shows all of that one, and its left half was black
 
 # Head to waist of each painted hero of ../../Heroes (T-215): left, top and width in its figure shown 400 wide. Not yet u14: until T-276 he stood in a frame there, and nothing could be cut out.
 HEROES = dict(u01=(86, 69, 265), u02=(77, 77, 316), u03=(68, 66, 326), u04=(6, 116, 337), u05=(15, 60, 302), u07=(82, 217, 318), u08=(54, 94, 312), u10=(29, 136, 342), u15=(51, 57, 339))

@@ -16,9 +16,13 @@ namespace Game.Units.Tests
         /// <summary>More than the whole show after a step.</summary>
         private const float Shown = 8000;
 
-        private static PaperMenu Open(string place, long unit, Action<FakePlayer>? with = null, int glass = 0)
+        private static long Written(string? number) => long.Parse(number!.Replace(",", ""));
+
+        private static PaperMenu Open(string place, long unit, Action<FakePlayer>? with = null, int glass = 0) => Open(PaperMenu.Glasses[glass].Glass, place, unit, with);
+
+        private static PaperMenu Open(Glass glass, string place, long unit, Action<FakePlayer>? with)
         {
-            var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, UnitPlaces.All().ToArray());
+            var menu = new PaperMenu(glass, UnitPlaces.All().ToArray());
             menu.Player.WithUnits().WithGear().WithItems();
             with?.Invoke(menu.Player);
             menu.Start();
@@ -142,45 +146,41 @@ namespace Game.Units.Tests
                 Assert.IsNull(menu.Part("Main").Tint);
                 Assert.AreEqual(61, Unit(menu, 104).Level, "nothing happens before the main button");
 
+                var next = menu.Part("Next").Text;
                 menu.Tap("Main");
                 menu.Tap("Main");
                 Assert.AreEqual(1, Count(menu, "LevelUp"), "a second tap is no second step");
                 Assert.AreEqual(64, Unit(menu, 104).Level);
                 Assert.AreEqual(32, menu.Player.Wallet["xp_big"]);
-                // It is the server's already, and the values run up to it.
+                // It is the server's already, and the values run up to it: first the material flies, then word, bar and numbers at once.
                 menu.Pass(300);
-                Assert.AreEqual("61/90", menu.Part("Line/0/Now").Text);
-                Assert.IsTrue(menu.Has("Flash"));
-                menu.Pass(1500);
-                Assert.AreEqual("LEVEL UP", menu.Part("Word").Text);
-                menu.Pass(800);
-                Assert.IsFalse(menu.Has("Says"));
                 Assert.AreEqual(("61/90", "5,550"), (menu.Part("Line/0/Now").Text, menu.Part("Value/0/Now").Text));
-                menu.Pass(400);
-                Assert.IsTrue(menu.Has("Says"));
+                Assert.IsTrue(menu.Has("Flash"));
+                Assert.IsFalse(menu.Has("Says"));
+                menu.Pass(GrowPage.RunFrom - 300 + GrowPage.RunFor / 2);
+                Assert.AreEqual("LEVEL UP", menu.Part("Word").Text);
+                var half = Written(menu.Part("Value/0/Now").Text);
+                Assert.That(half, Is.GreaterThan(5550).And.LessThan(5700), "it counts");
+                Assert.AreEqual(("+3", "+150", "gain"), (menu.Part("Line/0/Then").Text, menu.Part("Value/0/Then").Text, menu.Part("Value/0/Then").Role), "what he won, in green");
+                Assert.IsNull(menu.Part("Line/1/Then").Text, "350 XP are in the levels, so the 50 that are left are not what he won");
+                Assert.AreEqual(next, menu.Part("Next").Text, "how far the next level is comes with the end of the bar");
                 var says = menu.Place("Says");
                 Assert.That(says.X, Is.GreaterThan(Math.Max(menu.Place("Quiet").Right, menu.Place("Title").Right)), "beside the values and the title");
-                Assert.That(says.Bottom, Is.LessThan(menu.Place("Info").Y), "over his head");
-                Assert.AreEqual(("64/90", "5,700"), (menu.Part("Line/0/Now").Text, menu.Part("Value/0/Now").Text), "at the end at once, only the bar runs");
-                // At each of the three levels, letter by letter, also while the sentence stands there.
-                var (words, bars) = (new List<string>(), new List<float>());
-                for (var i = 0; i < 200; i++)
-                {
-                    menu.Pass(PaperMenu.Picture);
-                    if (!menu.Has("Up")) continue;
-                    var word = menu.Part("Up").Text ?? "";
-                    if (words.LastOrDefault() != word) words.Add(word);
-                    bars.Add(menu.Part("Bar").Value);
-                    Assert.That(menu.Place("Up").X, Is.GreaterThan(menu.Place("Quiet").Right), "never over the values");
-                }
-                CollectionAssert.AreEqual(Enumerable.Repeat(Enumerable.Range(1, 8).Select(n => "LEVEL UP".Substring(0, n)).Append(""), 3).SelectMany(w => w), words.SkipWhile(w => w == ""));
-                CollectionAssert.IsOrdered(bars);
+                Assert.That(says.Bottom, Is.LessThan(menu.Place("Word/Band").Y), "over the word");
+                menu.Pass(GrowPage.RunFor / 2 + 50);
+                Assert.AreEqual(("64/90", "5,700"), (menu.Part("Line/0/Now").Text, menu.Part("Value/0/Now").Text));
+                menu.Pass(GrowPage.End - GrowPage.RunFrom - GrowPage.RunFor);
+                Assert.IsFalse(((GrowPage)menu.Desk.Page!).Running, "less than two and a half seconds");
+                Assert.IsTrue(menu.Has("Says"), "what he says stays, and holds nobody up");
+                Assert.AreEqual(("+3", "+150"), (menu.Part("Line/0/Then").Text, menu.Part("Value/0/Then").Text), "what he won stays a moment");
+                menu.Pass(GrowPage.WonFor + 50);
+                // The same books lie there once more, and nothing has happened with them.
+                Assert.AreEqual(("x 2", "x 1", "68"), (menu.Part("Place/0").Text, menu.Part("Place/1").Text, menu.Part("Line/0/Then").Text));
+                Assert.AreEqual("Enhance", menu.Part("Main").Text);
+                Assert.AreEqual(1, Count(menu, "LevelUp"));
                 menu.Pass(Shown);
                 Assert.IsFalse(menu.Has("Says"));
-                Assert.AreEqual("64/90", menu.Part("Line/0/Now").Text);
-                Assert.AreEqual("5,700", menu.Part("Value/0/Now").Text);
-                Assert.IsNull(menu.Part("Value/0/Then").Text);
-                Assert.AreEqual("Choose material", menu.Part("Main").Text);
+                Assert.AreEqual("+150", menu.Part("Value/0/Then").Text, "and it stays until the next tap");
                 Assert.AreEqual(64, menu.Desk.Player.Unit(104)!.Level, "the list knows it");
 
                 // What boosts give, one kind at a time: another kind takes the place of XP.
@@ -336,7 +336,7 @@ namespace Game.Units.Tests
                 menu.Pass(Shown);
                 Assert.AreEqual(99, Unit(menu, 101).Luck);
                 Assert.IsNull(menu.Desk.Player.Unit(110), "and it is gone from the list");
-                Assert.AreEqual("MAX", menu.Part("Value/3/Then").Text);
+                Assert.AreEqual("+9", menu.Part("Value/3/Then").Text);
             }
         }
 
@@ -569,7 +569,7 @@ namespace Game.Units.Tests
         }
 
         /// <summary>
-        /// Each word that a step can end with, on every glass, by its letters: from the first to the last one it stands on the glass and beside the values (review of defc2e85: LIMIT BREAK lost its K).
+        /// Each word that a step can end with, on every glass, by its letters: from the first to the last one it stands on the glass, beside the values and under what he says (review of defc2e85: LIMIT BREAK lost its K).
         /// </summary>
         [Test]
         public void EveryWordStaysOnTheGlass([Values(0, 1, 2)] int glass)
@@ -598,12 +598,14 @@ namespace Game.Units.Tests
                 Assert.AreEqual("left", piece.Align);
                 var wide = Game.UiKit.Tests.Letters.Width(text, menu.Desk.Look.Role(piece.Role));
                 Assert.That(piece.Box.X, Is.GreaterThan(menu.Place("Quiet").Right), text);
+                Assert.IsTrue(piece.Box.Y >= menu.Place("Word/Band").Y && piece.Box.Bottom <= menu.Place("Word/Band").Bottom, text + " has a quiet ground");
+                Assert.AreEqual(menu.Place("Word/Band").MiddleX, piece.Box.X + wide / 2, 26, text + " in the middle");
                 // So exactly does Letters know what Unity draws.
                 Assert.That(piece.Box.X + wide * 1.035f, Is.LessThanOrEqualTo(menu.Place("Quiet").X + 1080), text + " ends on the glass");
             }
         }
 
-        /// <summary>LEVEL UP comes while the sentence stands there: neither lies over the other, on no glass, and the sentence stands in the middle.</summary>
+        /// <summary>The word comes while the sentence stands there: neither lies over the other, on no glass, and the sentence stands in the middle.</summary>
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(2)]
@@ -613,9 +615,9 @@ namespace Game.Units.Tests
             menu.Tap("Fill");
             menu.Pass(300);
             menu.Tap("Main");
-            menu.Pass(3700);
-            Assert.AreEqual("LEVEL UP", menu.Part("Up").Text);
-            Assert.LessOrEqual(menu.Place("Says").Bottom, menu.Place("Up").Y + menu.Place("Up").Height / 2 - 30, "half of its letters");
+            menu.Pass(GrowPage.Flash + 500);
+            Assert.AreEqual("LEVEL UP", menu.Part("Word").Text);
+            Assert.Less(menu.Place("Says").Bottom, menu.Place("Word").Y);
             Assert.AreEqual("center", menu.Part("Says/Words").Align);
         }
 
@@ -840,11 +842,38 @@ namespace Game.Units.Tests
             menu.Tap("Main");
             menu.Pass(500);
             Assert.IsTrue(menu.Has("Flash"));
+            Assert.IsTrue(menu.Has("Used/0") && menu.Part("Place/0").Icon == "plus", "the stones themselves are on their way");
+            menu.Tap("Place/1");
+            menu.Pass(1000);
+            Assert.IsTrue(menu.Has("Card/0"), "and the tap does what it says");
+            menu.Tap("Back");
+            menu.Pass(1000);
+            Assert.IsFalse(menu.Has("Flash"));
             menu.Tap("Fill");
             menu.Pass(300);
-            Assert.IsFalse(menu.Has("Flash"));
             Assert.AreEqual("5/7", menu.Part("Line/0/Now").Text);
             Assert.AreEqual("7", menu.Part("Line/0/Then").Text);
+
+            // Also while the large word stands there, and where it stands.
+            menu.Tap("Main");
+            menu.Pass(300);
+            if (menu.Has("Yes")) menu.Tap("Yes");
+            menu.Pass(GrowPage.Flash + 300);
+            Assert.IsTrue(menu.Has("Word"));
+            Assert.IsTrue(menu.Tap("Place/1"));
+            menu.Pass(1000);
+            menu.Tap("Back");
+            menu.Pass(300);
+            Assert.IsFalse(menu.Has("Word"));
+            Assert.IsTrue(menu.Has("Place/0") || menu.Has("PlacesLine"));
+        }
+
+        [Test]
+        public void HeCanGoWhileTheAnswerIsOnItsWay()
+        {
+            using var menu = Open("Units_break", 104, p => (p.Units.Single(u => u.Id == 104).Tier, p.Wallet["break_stone"]) = (4, 7));
+            menu.Tap("Fill");
+            menu.Pass(300);
 
             // The answer never comes: he can still go, and it is told where he is then.
             menu.Hold = true;
@@ -856,7 +885,7 @@ namespace Game.Units.Tests
             menu.Pass(1000);
             Assert.AreEqual("Limit break", menu.Part("Title").Text);
             Assert.IsTrue(menu.Has("Card/0"));
-            Assert.AreEqual(7, menu.Desk.Player.Unit(104)!.Breaks);
+            Assert.AreEqual(5, menu.Desk.Player.Unit(104)!.Breaks);
         }
 
         /// <summary>Taps faster than the server: only the answer to the last question counts.</summary>
@@ -1010,7 +1039,7 @@ namespace Game.Units.Tests
             {
                 menu.Pass(PaperMenu.Picture);
                 Assert.IsFalse(menu.Has("Fire/" + places), "only where something lay");
-                foreach (var id in Enumerable.Range(0, places).Select(i => "Fire/" + i).Append("Glow").Append("Flash"))
+                foreach (var id in Enumerable.Range(0, places).Select(i => "Fire/" + i).Concat(Enumerable.Range(0, places).Select(i => "Burst/" + i)).Append("Glow").Append("Flash"))
                 {
                     var wide = menu.Place(id).Width;
                     var was = rises.TryGetValue(id, out var known) ? known : (2, false, 0);
@@ -1021,7 +1050,396 @@ namespace Game.Units.Tests
                 Assert.IsTrue(menu.Pieces.Any(p => p.Box.Width > 3 && (p.Picture.StartsWith("grow_fire", StringComparison.Ordinal) || p.Picture == "grow_ribbon" || p.Picture == "grow_glow")), "nothing moves at " + now);
             }
             Assert.IsTrue(rises.Values.All(r => r.Times == 1), string.Join(", ", rises.Select(r => r.Key + " " + r.Value.Times)));
-            for (var i = 1; i < places; i++) Assert.AreEqual(240, began[i] - began[i - 1], 40, "one after another");
+            for (var i = 1; i < places; i++) Assert.AreEqual(160, began[i] - began[i - 1], 40, "one after another");
+        }
+
+        /// <summary>T-245: each level that he goes up fills the bar to its end and begins anew, and in the end it stands where the server says. Half a second after the light the word is there, for a second and a half.</summary>
+        [Test]
+        public void EachLevelFillsTheBar([Values(false, true)] bool toTheEnd)
+        {
+            using var menu = Open("Units_enhance", 104);
+            var level = Unit(menu, 104).Level;
+            if (toTheEnd) menu.Tap("Fill");
+            else
+            {
+                menu.Tap("Place/0");
+                menu.Pass(1000);
+                menu.Tap("Card/0");
+                menu.Tap("More");
+                menu.Tap("Card/1");
+                menu.Tap("Main");
+                menu.Pass(1000);
+            }
+            menu.Pass(300);
+            menu.Tap("Main");
+            var (filled, stood, last) = (0, 0f, menu.Part("Bar").Value);
+            for (var now = 0f; now < 9000; now += PaperMenu.Picture)
+            {
+                menu.Pass(PaperMenu.Picture);
+                if (menu.Has("Word")) stood += PaperMenu.Picture;
+                var full = menu.Part("Bar").Value;
+                if (full < last - .01f)
+                {
+                    Assert.AreEqual(1, last, .1f, "to its end before it begins anew");
+                    filled++;
+                }
+                last = full;
+            }
+            var ups = Unit(menu, 104).Level - level;
+            Assert.Greater(ups, 1, "the sample goes up more than once");
+            // At the highest level the last of five stays full. Otherwise the bar falls once more, to where he is now.
+            Assert.AreEqual(Math.Min(5, ups) - (last >= 1 ? 1 : 0), filled);
+            Assert.AreEqual(menu.Part("Bar").Value, last);
+            Assert.IsFalse(((GrowPage)menu.Desk.Page!).Running);
+            Assert.AreEqual(1500, stood, 60);
+        }
+
+        /// <summary>T-245: after a boost and after a break the page said LEVEL UP at his feet, and his level was what it had been.</summary>
+        [TestCase("Units_enhance")]
+        [TestCase("Units_break")]
+        public void NoLevelUpWithoutALevel(string place)
+        {
+            using var menu = Open(place, 104, p => p.Wallet["break_stone"] = 5);
+            var level = Unit(menu, 104).Level;
+            if (place == "Units_break") menu.Tap("Fill");
+            else
+            {
+                menu.Tap("Place/0");
+                menu.Pass(1000);
+                menu.Tap("Card/2"); // a boost
+                menu.Tap("Main");
+                menu.Pass(1000);
+            }
+            menu.Pass(300);
+            menu.Tap("Main");
+            var ran = false;
+            for (var i = 0; i < 400; i++)
+            {
+                menu.Pass(PaperMenu.Picture);
+                ran |= ((GrowPage)menu.Desk.Page!).Running;
+                if (menu.Has("Up")) Assert.IsTrue(string.IsNullOrEmpty(menu.Part("Up").Text), menu.Part("Up").Text);
+            }
+            Assert.IsTrue(ran);
+            Assert.AreEqual(level, Unit(menu, 104).Level);
+        }
+
+        /// <summary>
+        /// T-245, review of a7f58a9c: who taps the main button quickly pays once, for what he chose. What is laid ready again by itself is paid only by a tap with half a second of rest before it, and each tap in
+        /// between starts that half second anew.
+        /// </summary>
+        [Test]
+        public void ASeriesOfTapsPaysOnce([Values("stones", "books", "copies")] string with, [Values(80, 120, 300, 450)] int every)
+        {
+            using var menu = Open(with == "books" ? "Units_enhance" : "Units_break", 104, p =>
+            {
+                p.Units.Single(u => u.Id == 104).Tier = 4;
+                p.Wallet["break_stone"] = with == "stones" ? 7 : 0;
+                if (with == "copies")
+                    for (var i = 0; i < 4; i++) p.Units.Add(FakePlayer.Unit(300 + i, "u04", 2, 1));
+            });
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            menu.Tap("Main");
+            menu.Pass(1000);
+            if (with == "copies")
+            {
+                menu.Tap("Main");
+                menu.Pass(300);
+                menu.Tap("Yes");
+            }
+            for (var now = 0; now < 7000; now += every)
+            {
+                menu.Tap("Main");
+                menu.Pass(every);
+                Assert.IsNull(menu.Desk.PopUp, "at " + now);
+            }
+            var call = with == "books" ? "LevelUp" : "LimitBreak";
+            Assert.AreEqual(1, Count(menu, call), "one choice, one step");
+            if (with == "copies") return;
+            // A rest, and then he means it.
+            menu.Pass(600);
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.AreEqual(2, Count(menu, call));
+        }
+
+        /// <summary>The same when the series does not begin on the main button: a tap on him ends the show, and the next one pays nothing.</summary>
+        [Test]
+        public void ATapThatEndsTheShowIsNoTapToPay([Values(700, 1500)] int after)
+        {
+            using var menu = Open("Units_break", 104, p => (p.Units.Single(u => u.Id == 104).Tier, p.Wallet["break_stone"]) = (4, 7));
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            menu.Tap("Main");
+            menu.Pass(1000);
+            menu.Tap("Main");
+            menu.Pass(after);
+            Assert.IsTrue(menu.Tap(after < GrowPage.Flash ? "Glow" : "Word/Band"));
+            for (var i = 0; i < 20; i++)
+            {
+                menu.Pass(150);
+                menu.Tap("Main");
+            }
+            Assert.AreEqual(1, Count(menu, "LimitBreak"));
+            menu.Pass(600);
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.AreEqual(2, Count(menu, "LimitBreak"));
+        }
+
+        /// <summary>T-245: no more is laid ready again than helps. Eight books were used, and then two are enough for the last levels.</summary>
+        [Test]
+        public void NoMoreIsLaidAgainThanHelps()
+        {
+            using var menu = Open("Units_enhance", 104, p => (p.Wallet["xp_big"], p.Wallet["xp_fire"], p.Units.Single(u => u.Id == 104).Level) = (500, 0, 80));
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            for (var i = 1; i < 8; i++) menu.Tap("More");
+            menu.Tap("Main");
+            menu.Pass(1000);
+            Assert.AreEqual("x 8", menu.Part("Place/0").Text);
+            menu.Tap("Main");
+            menu.Pass(GrowPage.End + GrowPage.WonFor + 100);
+            Assert.AreEqual(("88/90", "x 2"), (menu.Part("Line/0/Now").Text, menu.Part("Place/0").Text), "two levels are left");
+        }
+
+        /// <summary>T-245: what he won goes with the next tap, whatever that is.</summary>
+        [Test]
+        public void TheGainGoesWithTheNextTap()
+        {
+            using var menu = Open("Units_enhance", 104);
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            menu.Tap("Main");
+            menu.Pass(1000);
+            menu.Tap("Main");
+            menu.Pass(8000);
+            StringAssert.StartsWith("+", menu.Part("Value/0/Then").Text);
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            menu.Tap("Back");
+            menu.Pass(1000);
+            StringAssert.DoesNotStartWith("+", menu.Part("Value/0/Then").Text ?? "");
+        }
+
+        /// <summary>T-245: a tap on him ends the show also while the material still flies.</summary>
+        [Test]
+        public void ATapOnHimEndsItAtAnyTime([Values(200, 700, 1500)] int after)
+        {
+            using var menu = Open("Units_enhance", 104);
+            menu.Tap("Fill");
+            menu.Pass(300);
+            menu.Tap("Main");
+            menu.Pass(after);
+            Assert.IsTrue(((GrowPage)menu.Desk.Page!).Running);
+            Assert.IsTrue(menu.Tap(after < GrowPage.Flash ? "Glow" : "Word/Band"));
+            Assert.IsFalse(((GrowPage)menu.Desk.Page!).Running);
+            menu.Pass(100);
+            Assert.AreEqual("90/90", menu.Part("Line/0/Now").Text, "at its end");
+        }
+
+        /// <summary>T-245: some books bring XP and no level. Then no word says that his level went up.</summary>
+        [Test]
+        public void OnlyXpIsNoLevelUp()
+        {
+            using var menu = Open("Units_enhance", 104, p => (p.Wallet["xp_big"], p.Wallet["xp_fire"], p.Wallet["xp_small"]) = (0, 0, 5));
+            var level = Unit(menu, 104).Level;
+            menu.Tap("Fill");
+            menu.Pass(300);
+            menu.Tap("Main");
+            menu.Pass(GrowPage.Flash + 500);
+            Assert.AreEqual(level, Unit(menu, 104).Level, "the sample is too small for a level");
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.Stronger), menu.Part("Word").Text);
+            StringAssert.StartsWith("+", menu.Part("Line/1/Then").Text, "and here the XP is what he won");
+        }
+
+        /// <summary>T-245: "again" at once. What he used lies there once more, as much as there is and as helps; a copy never does, and nothing is done before he taps.</summary>
+        [Test]
+        public void TheSameAgainWithOneTap()
+        {
+            using (var stones = Open("Units_break", 104, p => (p.Units.Single(u => u.Id == 104).Tier, p.Wallet["break_stone"]) = (4, 7)))
+            {
+                stones.Tap("Fill");
+                stones.Pass(300);
+                Assert.AreEqual("5", stones.Part("Line/0/Then").Text);
+                stones.Tap("Main");
+                stones.Pass(GrowPage.End + GrowPage.WonFor + 100);
+                Assert.AreEqual(("5/7", "7", "x 2"), (stones.Part("Line/0/Now").Text, stones.Part("Line/0/Then").Text, stones.Part("Place/0").Text), "two are left, and two have room");
+                Assert.AreEqual(1, Count(stones, "LimitBreak"));
+                stones.Tap("Main");
+                stones.Pass(GrowPage.End + GrowPage.WonFor + 100);
+                Assert.AreEqual((2, 7), (Count(stones, "LimitBreak"), Unit(stones, 104).Breaks));
+                Assert.IsTrue(!stones.Has("Place/0") || stones.Part("Place/0").Icon == "plus", "no break is left");
+            }
+            using var copies = Open("Units_break", 104, p =>
+            {
+                p.Wallet["break_stone"] = 0;
+                for (var i = 0; i < 2; i++) p.Units.Add(FakePlayer.Unit(300 + i, "u04", 2, 1));
+            });
+            copies.Tap("Place/0");
+            copies.Pass(1000);
+            copies.Tap("Card/0");
+            copies.Tap("Main");
+            copies.Pass(1000);
+            copies.Tap("Main");
+            copies.Pass(300);
+            copies.Tap("Yes");
+            copies.Pass(GrowPage.End + GrowPage.Deaf + 100);
+            Assert.AreEqual(1, Count(copies, "LimitBreak"));
+            Assert.AreEqual(("plus", "Choose material"), (copies.Part("Place/0").Icon, copies.Part("Main").Text), "nobody is laid down without being chosen");
+        }
+
+        /// <summary>T-245, on every glass: what he used begins where it lay and ends at his feet, on the platform.</summary>
+        [Test]
+        public void TheMaterialFliesFromItsPlace([Values(0, 1, 2)] int glass)
+        {
+            using var menu = Open("Units_enhance", 104, null, glass);
+            menu.Tap("Fill");
+            menu.Pass(300);
+            var place = menu.Place("Place/0");
+            menu.Tap("Main");
+            menu.Pass(PaperMenu.Picture);
+            var thing = menu.Place("Used/0");
+            Assert.AreEqual((place.MiddleX, place.MiddleY), (thing.MiddleX, thing.MiddleY));
+            Assert.Less(thing.Width, place.Width);
+            var last = thing;
+            for (var now = 0f; now < GrowPage.Threads; now += PaperMenu.Picture)
+            {
+                menu.Pass(PaperMenu.Picture);
+                if (menu.Place("Used/0") is { Width: > 2 } box) last = box;
+            }
+            var he = menu.Place("Picture");
+            Assert.IsTrue(last.MiddleX > he.X && last.MiddleX < he.Right && last.MiddleY > he.Y && last.MiddleY < he.Bottom + 60, last + " on " + he);
+        }
+
+        /// <summary>
+        /// R120, T-245, for every hero on every glass: band and word never lie on a face, also while he jumps, and the light stands behind him. No brow is higher than 128 of their own pixels over the soles (u07,
+        /// counted in stand_u07.png), and here each is three of the glass.
+        /// </summary>
+        [Test]
+        public void NothingLiesOnHisFace([Values(0, 1, 2, 3)] int glass)
+        {
+            const float LowestChin = 65 * 3; // that of u01, in the same pixels over her soles: what flies stays under it, also with its turned corners
+            foreach (var unit in HeroArt.Painted)
+            {
+                using var menu = Open(glass < 3 ? PaperMenu.Glasses[glass].Glass : new Glass(1080, 2400, 140, 100), "Units_break", 130, p =>
+                {
+                    p.Units.Add(FakePlayer.Unit(130, unit, 4, 33));
+                    p.Wallet["break_stone"] = 0;
+                    for (var i = 0; i < 5; i++) p.Units.Add(FakePlayer.Unit(300 + i, unit, 2, 1));
+                });
+                menu.Tap("Fill");
+                menu.Pass(300);
+                var feet = menu.Place("Picture").Bottom;
+                menu.Tap("Main");
+                menu.Pass(200);
+                menu.Tap("Yes");
+                for (var now = 0f; now < GrowPage.End - 50; now += PaperMenu.Picture)
+                {
+                    menu.Pass(PaperMenu.Picture);
+                    var order = menu.Moved().Select(p => p.Id).ToList(); // from the back to the front; while the page changes, the old one lies under the new one
+                    foreach (var id in new[] { "Glow", "Flash", "Rays" })
+                        if (menu.Has(id)) Assert.Less(order.LastIndexOf(id), order.LastIndexOf("Picture"), id + " stands behind " + unit);
+                    foreach (var p in menu.Moved().Where(p => p.Id.StartsWith("Used/", StringComparison.Ordinal) || p.Id.StartsWith("Light/", StringComparison.Ordinal)))
+                    {
+                        var turn = p.Turn * Math.PI / 180;
+                        var high = (Math.Abs(Math.Sin(turn)) * p.Box.Width + Math.Abs(Math.Cos(turn)) * p.Box.Height) / 2;
+                        Assert.Less(feet - (p.Box.MiddleY - high), LowestChin, p.Id + " flies over the face of " + unit + " at " + now);
+                    }
+                    if (menu.Has("Flash")) Assert.LessOrEqual(menu.Place("Flash").Right - (menu.Width - 1080) / 2, 1080, "the edge cuts no ring");
+                    if (menu.Has("Word/Band")) Assert.LessOrEqual(menu.Place("Word/Band").Bottom, menu.Place("Picture").Bottom - 128 * 3, unit + " at " + now);
+                }
+                Assert.AreEqual(feet, menu.Place("Picture").Bottom);
+            }
+        }
+
+        /// <summary>T-245: whoever wants less movement or fewer flashes sees nothing fly, flash or jump: the word stands there whole, and the values count.</summary>
+        [Test]
+        public void TheQuietVersion([Values(false, true)] bool flashes)
+        {
+            var (still, calm) = (GrowPage.Still, GrowPage.Calm);
+            try
+            {
+                (GrowPage.Still, GrowPage.Calm) = (() => !flashes, () => flashes);
+                using var menu = Open("Units_break", 104, p => p.Wallet["break_stone"] = 5);
+                menu.Tap("Fill");
+                menu.Pass(300);
+                var (he, before) = (menu.Place("Picture"), menu.Part("Value/0/Now").Text);
+                menu.Tap("Main");
+                var counted = new HashSet<string?>();
+                var ran = 0f;
+                for (var now = 0f; now < 3000; now += PaperMenu.Picture)
+                {
+                    menu.Pass(PaperMenu.Picture);
+                    if (((GrowPage)menu.Desk.Page!).Running) ran += PaperMenu.Picture;
+                    Assert.IsFalse(menu.Ids.Any(id => id is "Glow" or "Flash" or "Rays" || id.StartsWith("Fire/", StringComparison.Ordinal) || id.StartsWith("Burst/", StringComparison.Ordinal) || id.StartsWith("Used/", StringComparison.Ordinal) || id.StartsWith("Light/", StringComparison.Ordinal)));
+                    Assert.AreEqual(he, menu.Place("Picture"));
+                    if (menu.Has("Word")) Assert.AreEqual("LIMIT BREAK", menu.Part("Word").Text);
+                    counted.Add(menu.Part("Value/0/Now").Text);
+                }
+                Assert.Greater(counted.Count, 10, "the values count");
+                Assert.That(ran, Is.InRange(1300, 1700));
+                StringAssert.StartsWith("+", menu.Part("Value/0/Then").Text);
+            }
+            finally
+            {
+                (GrowPage.Still, GrowPage.Calm) = (still, calm);
+            }
+        }
+
+        /// <summary>T-245: he jumps once when the word comes, and not for a player who wants less movement. His platform stays.</summary>
+        [Test]
+        public void HeJumpsOnce([Values(false, true)] bool less)
+        {
+            var still = GrowPage.Still;
+            try
+            {
+                GrowPage.Still = () => less;
+                using var menu = Open("Units_enhance", 104);
+                menu.Tap("Fill");
+                menu.Pass(300);
+                var (feet, platform) = (menu.Place("Picture").Y, menu.Place("Platform"));
+                menu.Tap("Main");
+                var (ups, last, most) = (0, feet, 0f);
+                for (var now = 0f; now < GrowPage.End + 300; now += PaperMenu.Picture)
+                {
+                    menu.Pass(PaperMenu.Picture);
+                    var y = menu.Place("Picture").Y;
+                    if (y < last && last == feet) ups++;
+                    Assert.AreEqual(0, (feet - y) % 3, .01f, "by whole pixels");
+                    Assert.AreEqual(platform, menu.Place("Platform"));
+                    (last, most) = (y, Math.Max(most, feet - y));
+                }
+                Assert.AreEqual((less ? 0 : 1, feet), (ups, last));
+                Assert.AreEqual(less ? 0 : 27, most, 3.1f);
+            }
+            finally
+            {
+                GrowPage.Still = still;
+            }
+        }
+
+        /// <summary>T-245: in every picture of the show, and when it ends, the places stand where they belong and not on their way in.</summary>
+        [TestCase("Units_enhance")]
+        [TestCase("Units_break")]
+        public void NoHoleWhereTheMaterialLay(string place)
+        {
+            using var menu = Open(place, 104, p => p.Wallet["break_stone"] = 5);
+            menu.Tap("Fill");
+            menu.Pass(300);
+            var panel = menu.Place("Panel");
+            menu.Tap("Main");
+            for (var now = 0f; now < GrowPage.End + 500; now += PaperMenu.Picture)
+            {
+                menu.Pass(PaperMenu.Picture);
+                const string id = "Panel";
+                Assert.AreEqual(panel, menu.Place(id), id + " at " + now);
+                Assert.AreEqual((1f, 0f, 0f), (menu.Pose(id).Alpha, menu.Pose(id).Side, menu.Pose(id).Move), id + " at " + now);
+            }
         }
 
         /// <summary>T-218: LEVEL UP comes letter by letter, over a band of its own.</summary>
@@ -1033,7 +1451,7 @@ namespace Game.Units.Tests
             menu.Pass(300);
             menu.Tap("Main");
             var seen = new System.Collections.Generic.List<string>();
-            for (var i = 0; i < 200 && !menu.Has("Says"); i++)
+            for (var i = 0; i < 100; i++)
             {
                 menu.Pass(PaperMenu.Picture);
                 if (!menu.Has("Word")) continue;

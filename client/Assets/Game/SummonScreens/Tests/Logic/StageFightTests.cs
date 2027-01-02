@@ -85,6 +85,34 @@ namespace Game.SummonScreens.Tests
                 }
         }
 
+        /// <summary>The next stage is set up beside the main thread: with it ready a tap asks for nothing and computes nothing, and the one after is not there before somebody prepares it.</summary>
+        [Test]
+        public void APreparedStageIsThereAtOnce()
+        {
+            var (here, asked, elsewhere) = (System.Threading.Thread.CurrentThread.ManagedThreadId, 0, 0);
+            var art = Path.Combine(PaperMenu.Repo, "client/Assets/Art/Effects/Resources");
+            var stage = StageFight.Of(PaperMenu.Config, "u01", MotionSheets.Read(File.ReadAllText(SheetsOf("u01")), "u01"), null, e =>
+            {
+                if (System.Threading.Thread.CurrentThread.ManagedThreadId == here) asked++;
+                else System.Threading.Interlocked.Increment(ref elsewhere);
+                return e == Element.Neutral ? null : File.ReadAllText(Path.Combine(art, "StandInEffects", e.ToString().ToLowerInvariant(), "animation.json"));
+            }, _ => { })!;
+            Assert.Greater(asked, 0, "the first one is made here");
+            asked = 0;
+            stage.Prepare();
+            stage.Prepare();
+            Assert.IsTrue(System.Threading.SpinWait.SpinUntil(() => stage.IsPrepared, 20_000));
+            var once = elsewhere;
+            var before = stage.Fight;
+            Assert.IsTrue(stage.Play("skill", atOnce: true));
+            Assert.AreNotSame(before, stage.Fight, "a new one");
+            Assert.AreEqual((0, once), (asked, elsewhere), "and nothing was made for it");
+            Assert.IsFalse(stage.IsPrepared);
+            Assert.IsTrue(stage.Play("skill", atOnce: true));
+            Assert.Greater(asked, 0, "without that a tap makes it itself");
+            stage.Stop();
+        }
+
         /// <summary>Both stand on the stage whole, he at the right and the giant at the left.</summary>
         [TestCaseSource(nameof(WithSheets))]
         public void BothStandOnTheStage(string unit)
