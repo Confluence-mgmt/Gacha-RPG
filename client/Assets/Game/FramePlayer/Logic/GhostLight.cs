@@ -16,6 +16,7 @@ namespace Game.FramePlayer
 
         internal void Ask(Fight fight, FieldLayout layout, FighterShow one)
         {
+            if (fight.Gate.IsSaving) foreach (var other in _all) other.Darken(false);
             if (Fits(fight, layout)) return;
             one.Darken();
             if (Fits(fight, layout)) return;

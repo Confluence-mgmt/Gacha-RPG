@@ -42,7 +42,15 @@ namespace Game.Impact.Tests
                 green = Mix(Glass.Linear(_lights[at + 1] / 255f), .71f, edge);
                 blue = Mix(Glass.Linear(_lights[at + 2] / 255f), .21f, edge);
             }
-            if (corner.Light < .999f)
+            if (corner.Light < .999f && corner.Tone > 5.5f) // only fire gets red as it cools, another element gets a deeper tone of its own
+            {
+                float all = ((red * .2126f) + (green * .7152f) + (blue * .0722f)) * corner.Light, deeper = 2.6f - (1.6f * corner.Light);
+                float Deep(float one) => (float)Math.Pow(Math.Max(one, .0001f), deeper);
+                (red, green, blue) = (Deep(red), Deep(green), Deep(blue));
+                var share = all / Math.Max((red * .2126f) + (green * .7152f) + (blue * .0722f), .0001f);
+                (red, green, blue) = (red * share, green * share, blue * share);
+            }
+            else if (corner.Light < .999f)
             {
                 float all = ((red * .2126f) + (green * .7152f) + (blue * .0722f)) * corner.Light, cool = blue * (float)Math.Pow(corner.Light, 4);
                 var middle = Math.Max((all - (.2126f * red) - (.0722f * cool)) / .7152f, .04f * red);

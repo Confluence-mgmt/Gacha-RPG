@@ -179,9 +179,14 @@ namespace Game.Effects
             if (Painted?.Paints(source, slot) == true) return true; // the sheet has its own fire for this blow, at its own time
             // Beside the painted fire of one's own ability that of a friend is smaller, and without the light over the field, which nobody would see there: else a phone has too much to fill (T-239).
             var isOutshone = Painted?.Outshines(source) == true;
+            // The heaviest blow of an Arts is painted, and then the small shapes stay away from it as from Kaeda's fire.
+            var isGreat = !HasOwnFilm && WidthOf(slot) > 0 && weight >= 1;
+            var isPainted = isGreat && Painted?.Strike(source, target, slot, hit) == true;
+            if (_fight.Gate.IsSaving && !isGreat) return true; // it is seen by his number, the sparks and how the enemy gives way
             foreach (var cue in cues)
             {
                 if (cue.Hit < 0 || cue.Hit != HitOf(cues, hit)) continue;
+                if (isPainted) break;
                 var layer = cue.Id.Layer;
                 if (layer == EffectLayer.Screen)
                 {
@@ -198,7 +203,7 @@ namespace Game.Effects
                 Start(cue, source, target, at, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale, most) * size * (isOutshone ? Small : 1));
             }
             // Its heaviest blow always has it. Without room for a light it comes with two fifths of it, and that is no flash: the last gate looks at it as at everything.
-            if (!HasOwnFilm && WidthOf(slot) is var wide && wide > 0 && weight >= 1) Spread(cues, HitOf(cues, hit), source, target, wide, isLit && comes && isLarge);
+            if (isGreat && !isPainted) Spread(cues, HitOf(cues, hit), source, target, WidthOf(slot), isLit && comes && isLarge);
             return comes;
         }
 
@@ -325,7 +330,7 @@ namespace Game.Effects
             if (Big >= 0) _bigWas = Big;
             _bigness = Math.Min(1, Math.Max(0, _bigness + ((Big >= 0 ? 1 : -1) * (float)Math.Max(0, time - _bigAt) / StepsBack)));
             _waits = Math.Min(1, Math.Max(0, _waits + ((BigWaits ? 1 : -1) * (float)Math.Max(0, time - _bigAt) / StepsBack)));
-            if (Painted != null) Painted.Hush = 1 - ((1 - _hush) * (1 - (WhileItWaits * _waits)));
+            if (Painted != null) (Painted.Hush, Painted.StepsBack) = (1 - ((1 - _hush) * (1 - (WhileItWaits * _waits))), (_bigWas, 1 - ((1 - _hush) * (1 - _bigness)), _hush));
             _bigAt = time;
             for (var i = 0; i < _runs.Length; i++)
             {
@@ -400,7 +405,7 @@ namespace Game.Effects
             {
                 var cue = cues[_next[index]];
                 if (cue.Hit >= 0) continue;
-                if (Painted?.Paints(index, action.Slot) == true) continue;
+                if (Painted?.Paints(index, action.Slot) == true || _fight.Gate.IsSaving) continue;
                 // It ends in the tick of its blow, wherever the fight has that one: so it begins so much later, or is a little shorter.
                 var (from, until) = (cue.Ticks, cue.Until);
                 if (cue.Leads >= 0 && cue.Leads < hits?.Length)

@@ -390,7 +390,9 @@ namespace Game.Impact
             Lay(_behind, LightSheet.Dark);
             Lay(_behind, LightSheet.Element);
             _effects!.Shine(_behind, _layout!);
+            _fight.Gate.Lay(LightSheet.Afterimages, _behind); // nobody without a score sheet was in the sum, and a blow had room that was none (T-264)
             Lay(_behind, LightSheet.Struck);
+            _fight.Gate.Lay(LightSheet.Bolts, _behind);
             Lay(_with, LightSheet.Target);
             Lay(_before, LightSheet.CutIn);
 
@@ -487,7 +489,7 @@ namespace Game.Impact
                     if (SlotOf(what).IsHeaviest) _camera!.Strike(what.Source, what.Target);
                 }
                 // Whoever else of us strikes him is answered too, a plain blow more softly.
-                else if (what.Type == BattleEventType.Hit && what.Source >= 0 && !_fight.Figures[what.Source].IsEnemy)
+                else if (what.Type == BattleEventType.Hit && what.Source >= 0 && !_fight.Figures[what.Source].IsEnemy && (!_fight.Gate.IsSaving || (SlotOf(what) is { IsHeaviest: true } his && IsArts(his.Slot))))
                     _shapes?.Strike(what.Target, SlotOf(what) is { IsHeaviest: true, Slot: var slot } && IsArts(slot), strength: IsArts(SlotOf(what).Slot) ? 1 : SlotOf(what).Slot == ActionSlot.Basic ? StruckShow.ByABasic : StruckShow.ByASkill,
                         rim: ShowcaseShow.LightOf(TintOf(_fight.Figures[what.Source].Unit.Config.Element)));
                 Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : isAll ? lastBlow : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest,
@@ -538,7 +540,7 @@ namespace Game.Impact
         private (bool OnTarget, bool Everywhere) AskFor(StrikeKind kind, float longer)
         {
             var row = _rules.Strikes.Of(kind);
-            if (row.FlashMs == 0) return default;
+            if (row.FlashMs == 0 || (_fight.Gate.IsSaving && kind is StrikeKind.Basic or StrikeKind.Skill or StrikeKind.Critical)) return default;
             if (!ReducedFlashes && row.ScreenBp + row.EdgeBp > 0 && _guard.AskWhole(Math.Max(row.FlashMs / Ms, longer), 1)) return (true, true);
             if ((kind == StrikeKind.Basic || kind == StrikeKind.Skill || kind == StrikeKind.Critical) && TheHeaviestComes(HeaviestAlone)) return default;
             return (row.FlashSize > 0 && _guard.Ask(kind == StrikeKind.Basic ? _rules.Flashes.BasicMost : kind == StrikeKind.Skill || kind == StrikeKind.Critical ? _rules.Flashes.SkillMost : _rules.Flashes.PerSecond), false);

@@ -157,6 +157,9 @@ namespace Game.Effects
         /// <param name="there">So much of it is there now.</param>
         public void Thin(int item, float there) => _items[item].Own = there;
 
+        /// <summary>So much of what wanted to shine in this picture is on the glass, 0 to 1. 0: what was there stayed.</summary>
+        public float Shows => _stays ? 0 : _glow * _share;
+
         /// <summary>One answer for the whole fire.</summary>
         public void Solve(bool isCalm)
         {
@@ -177,7 +180,8 @@ namespace Game.Effects
             Lay(_fire, false);
             // Places that are full whatever the fire does count for the gate also when all of it stands still. So to stand still because of them helps nobody.
             var stays = FullForTheGate(_fire);
-            var allowed = Math.Max(_most - Others, Math.Min(_most - Spare, stays + 2));
+            // And when they are more than it may have by itself, it comes where it makes them no more (T-264): a great blow had nothing, for the light of others was full in sixteen places.
+            var allowed = Math.Max(Math.Max(_most - Others, stays), Math.Min(_most - Spare, stays + 2));
             _stays = false;
             // It cools before it gets thin: a closed body that is red is fire still, and a pale one that one can look through is mist.
             foreach (var less in Less)

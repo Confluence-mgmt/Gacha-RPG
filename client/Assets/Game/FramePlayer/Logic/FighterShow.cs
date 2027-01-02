@@ -135,11 +135,12 @@ namespace Game.FramePlayer
         }
 
         /// <summary>The gate said no.</summary>
-        internal void Darken()
+        /// <param name="bolts">Also what flies from him.</param>
+        internal void Darken(bool bolts = true)
         {
             var had = false;
             for (var i = 0; i < MostGhosts; i++) (had, Ghosts[i]) = (had || Ghosts[i].Action != null, default);
-            for (var i = 0; i < BoltParts; i++) (had, Bolts[i]) = (had || Bolts[i].Action != null, default);
+            for (var i = 0; i < BoltParts && bolts; i++) (had, Bolts[i]) = (had || Bolts[i].Action != null, default);
             if (!had) return;
             (_isDark, _darkPose) = (true, Frames.Play?.Pose ?? 0);
             Darkened?.Invoke();

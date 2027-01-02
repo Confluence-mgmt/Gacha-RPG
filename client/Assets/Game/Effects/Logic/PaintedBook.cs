@@ -130,7 +130,7 @@ namespace Game.Effects
         // For each row of the lights but the first three, which nobody has: how much of the light of the fire is left, and what comes for each place that it covers.
         private static readonly (float Light, float Cover)[] Tones =
         {
-            (.87f, .031f), (.16f, .009f), (.62f, -.004f), (.94f, .005f), (.21f, .015f), (.74f, -.011f), (.87f, .005f), (.22f, .016f), (.64f, -.003f),
+            (.87f, .031f), (.16f, .009f), (.62f, -.004f), (.94f, .005f), (.21f, .015f), (.74f, -.011f), (1.04f, .024f), (.32f, .023f), (.78f, .001f),
             (1.07f, .088f), (.46f, .023f), (.93f, .031f), (.63f, -.012f), (.10f, .016f), (.45f, -.011f),
         };
 

@@ -59,7 +59,7 @@ Shader "Game/Effects"
             }
 
             // PaintedBook and Tools~/painted.py have the same steps and lights in numbers. The first quarter of the alpha is the soft edge of the picture, the rest is what the storm shows there:
-            // up to .7 how light, and above it the thin bright edge. Tint a: so much of its light is left. It gets darker as fire does, from pale over orange to red, and stays closed.
+            // up to .7 how light, and above it the thin bright edge. Tint a: so much of its light is left. Fire gets darker from pale over orange to red, and stays closed; water, stone and light get a deeper tone of their own color (rows from 6 on).
             half4 Painted(Point here)
             {
                 float4 at = float4(here.uv, 0, 0);
@@ -84,7 +84,7 @@ Shader "Game/Effects"
                 const half3 seen = half3(.2126, .7152, .0722);
                 half blue = color.b * pow(here.tint.a, 4), all = dot(color.rgb, seen) * here.tint.a;
                 half green = max((all - seen.x * color.r - seen.z * blue) / seen.y, .04 * color.r);
-                half3 cooler = half3(color.r, green, blue);
+                half3 cooler = lerp(half3(color.r, green, blue), pow(max(color.rgb, .0001), 2.6 - 1.6 * here.tint.a), step(5.5, here.painted.y));
                 color.rgb = lerp(cooler * all / max(dot(cooler, seen), .0001), color.rgb, step(.999, here.tint.a));
                 half there = min(.97, lerp(here.painted.w, here.painted.z, rim));
                 return half4(color.rgb * (there * (1.8 - .8 * there)), there) * soft;

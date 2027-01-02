@@ -11,7 +11,7 @@ namespace Game.Effects
     /// The painted effects of whoever plays a score sheet: which picture of which series is where in this moment. The rules are those of the film
     /// (tools/motion/play.py, effect), which the founder approved: change both. It reads the sheets and the bodies and changes nothing in the fight.
     /// </summary>
-    public sealed class PaintedShow
+    public sealed partial class PaintedShow
     {
         /// <summary>The most pieces of painted pictures, sparks and lines in one picture of the fight.</summary>
         public const int MostPieces = 13000;
@@ -91,6 +91,11 @@ namespace Game.Effects
         /// <summary>How many pieces the last picture had. More than <see cref="MostPieces"/> are never drawn.</summary>
         public int Pieces => _count;
 
+        /// <summary>In so many pictures the fire of the one before stayed, for a new one would have been a flash too many.</summary>
+        public int Stood => _limit.Stood;
+        /// <summary>So much of its light is on the glass in this picture, 0 to 1 (PaintedLimit).</summary>
+        internal float Shows => _limit.Shows;
+
         /// <summary>
         /// His sheet paints this action, so the small shapes stay away. Only the sheet that still plays counts: the blow that wins the fight ends it in
         /// the same tick, what is left of its fire goes out, and without the small shapes that blow would have none.
@@ -111,6 +116,7 @@ namespace Game.Effects
         {
             _limit.Forget();
             (_stood, _isShown, _viewBefore) = (0, false, default);
+            Array.Clear(_blows, 0, _blows.Length);
         }
 
         /// <summary>This picture came to the glass. The three maps are as for <see cref="Draw(double, bool, FieldLayout, EffectSheet, EffectSheet, LightMap, LightMap, LightMap)"/>, now with the fire.</summary>
@@ -143,6 +149,11 @@ namespace Game.Effects
             var ofARow = 1f;
             if (!_isChosen) ChooseThePainter();
             for (var i = 0; i < _heroes; i++) _plays += !IsPainted(i) ? 0 : _motion.Leaving(i) != null || _motion.Of(i) != null ? 1 : 0;
+            var time = _fight.Clock.Time;
+            Expect(time);
+            _fight.Gate.IsSaving = Saves(time);
+            var hasBlows = HasBlows(time);
+            if (hasBlows) _plays++;
             for (var i = 0; i < _heroes; i++)
             {
                 if (!IsPainted(i)) continue;
@@ -153,6 +164,7 @@ namespace Game.Effects
                 foreach (var hit in hits) (isSaving, isABlow) = (isSaving | hit - play.Seconds is > .02 and < 1.06, isABlow | play.Seconds - hit is >= 0 and < New);
                 ofARow = Math.Min(ofARow, OfARow(hits, play.Seconds));
             }
+            if (hasBlows) DrawBlows(time, ref isSaving, ref isABlow);
             // Else it stays: the last gate can hold a picture for longer than its fire lasts.
             if (_between != int.MaxValue) Between = _between;
             LeaveHim();
@@ -775,7 +787,7 @@ namespace Game.Effects
                     }
                 case "comet":
                     {
-                        float toX = x + (_way * ((line.ToX ?? line.X) - line.X) * Width * _scale), toY = y - (((line.ToY ?? line.Y) - line.Y) * Width * _scale), way = (float)Math.Pow(Part(part), 1.4), there = 1 - Part((age - lasts) / Fades);
+                        float toX = x + (_way * ((line.ToX ?? line.X) - line.X) * Width * _scale), toY = y - (((line.ToY ?? line.Y) - line.Y) * Width * _scale), way = (float)Math.Pow(Part(part), 1.4), there = 1 - Part((age - lasts - (line.Hot ?? 0)) / Fades);
                         float nowX = x + ((toX - x) * way), nowY = y + ((toY - y) * way);
                         Put(_book.Of("comet")[0], nowX, nowY, wide, 1, _way * (float)Math.Atan2(y - toY, (x - toX) * _way), .05f, .5f, there, light, false, Form.Whole, age);
                         Glow(nowX, nowY, wide * .25f, .5f * there, .5f * there);
@@ -869,12 +881,15 @@ namespace Game.Effects
             {
                 var turn = (i / 13f * 6.283f) + .2f;
                 Put(stones[i % stones.Length], x + ((float)Math.Cos(turn) * wide * .5f), y + ((float)Math.Sin(turn) * wide * .12f) - (10 * (float)Math.Sin(Math.Min(age / .12f, 1) * 3.14f)),
-                    180 * _scale * (.36f + (.16f * (i % 3))) * Ease(age / .06f) * (part < .8f ? 1 : (1 - part) * 5), 1, i * 1.7f, .5f, .5f, 1, -1, false, Form.Whole, age);
+                    180 * _scale * (.36f + (.16f * (i % 3))) * Ease(age / .06f) * (part < .8f ? 1 : (1 - part) * 5), 1, i * 1.7f, .5f, .5f, 1, OfAStone, false, Form.Whole, age);
             }
         }
 
         // The film rolls its stones with a dice that we do not have. Of 3000 seeds of ours these are the ones whose stones lie most like those: with the plain ones a heap lay before the legs of the giant.
         private static float Fall(EffectLine line, uint at) => EffectShapes.Noise(line.Seed switch { null => 2066u, 77 => 1592u, { } seed => (uint)seed + 1000 }, at);
+
+        /// <summary>The stones are painted with the glow of fire at their edge. For another element they are of its color, as all else.</summary>
+        private int OfAStone => PaintedBook.LightOf(_element, _element == Element.Fire ? null : "deep");
 
         private void Rocks(EffectLine line, float age, float x, float y)
         {
@@ -885,7 +900,7 @@ namespace Game.Effects
                 double way = .25 + (2.65 * Fall(line, i)), far = (line.Reach ?? .9f) * Width * _scale * (.5 + (.75 * Fall(line, i + 50))) * age;
                 float nowX = x + (_way * (float)(Math.Cos(way) * far)), nowY = y - (float)(Math.Sin(way) * far * 1.25) + (1.5f * Width * age * age);
                 if (nowY >= y + 70 && age >= .2f) continue;
-                Put(stones[(int)(Fall(line, i + 100) * stones.Length) % stones.Length], nowX, nowY, (line.Size ?? 70) * _scale * (.35f + (.85f * Fall(line, i + 150))) * (1 + (age * .5f)), 1, (Fall(line, i + 200) - .5f) * 18 * age, .5f, .5f, fades, -1, false, Form.Whole, age);
+                Put(stones[(int)(Fall(line, i + 100) * stones.Length) % stones.Length], nowX, nowY, (line.Size ?? 70) * _scale * (.35f + (.85f * Fall(line, i + 150))) * (1 + (age * .5f)), 1, (Fall(line, i + 200) - .5f) * 18 * age, .5f, .5f, fades, OfAStone, false, Form.Whole, age);
             }
         }
 

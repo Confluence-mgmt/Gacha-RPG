@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Game.Motion
 {
@@ -107,6 +108,19 @@ namespace Game.Motion
         {
             What = what;
             Gives = gives;
+        }
+
+        /// <summary>A line of no sheet, on whoever is struck: for the one great blow of somebody who has none (T-264). Each word as in a sheet, and it belongs to no hit.</summary>
+        public static EffectLine OnTheEnemy(double at, double lasts, string what, EffectLayer layer, float x = 0, float y = 0, float? w = null, float rot = 0, bool flip = false, string? tone = null, float? hot = null,
+            float? thin = null, float? tall = null, float? flat = null, float? thick = null, float? size = null, int? n = null, int? seed = null, float? reach = null, float? up = null, float? wide = null,
+            (float X, float Y)? to = null)
+        {
+            if (!MotionSheets.Effects.Contains(what)) throw new ArgumentException($"no effect is called '{what}'");
+            return new EffectLine(at, -1, lasts, what, false)
+            {
+                From = Origin.Enemy, Layer = layer, X = x, Y = y, ToX = to?.X, ToY = to?.Y, Width = w, Rot = rot, Flip = flip, Tone = tone, Hot = hot, Thin = thin, Tall = tall,
+                Flat = flat, Thick = thick, Size = size, Count = n, Seed = seed, Reach = reach, Up = up, Wide = wide,
+            };
         }
 
         /// <summary>One of <see cref="MotionSheets.Effects"/>.</summary>

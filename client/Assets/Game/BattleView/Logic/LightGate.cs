@@ -90,6 +90,12 @@ namespace Game.BattleView
         /// <summary>How often somebody was held back since the beginning.</summary>
         public int Held { get; private set; }
 
+        /// <summary>
+        /// Within a second the great painted blow of an Arts falls (T-264). A place has three flashes in a second, and the blows, after-images and rims before it used them all up: so what is lighter comes
+        /// without a light of its own until then.
+        /// </summary>
+        public bool IsSaving { get; set; }
+
         /// <summary>How the camera shows the field. What lies in the field is painted in places of the field all the same, and the gate finds it on the glass.</summary>
         public FieldView View { get; set; }
 
@@ -139,6 +145,14 @@ namespace Game.BattleView
             if (!fits) Held++;
             else _isNew |= isAny;
             return fits;
+        }
+
+        /// <summary>What is on the glass of this sheet now comes over what is in the map already: for whoever works out himself how much room there is and did not draw it.</summary>
+        public void Lay(LightSheet sheet, LightMap over)
+        {
+            var map = _shown[(int)sheet];
+            if (map.IsEmpty) return;
+            for (var i = 0; i < Places; i++) over.Lay(i % Columns, i / Columns, 1 - map.Stays[i], map.Adds[i]);
         }
 
         /// <summary>How much of what lies behind this place of the glass is hidden by a sheet now, 0 to 1. For whoever wants to be seen and waits until it is gone.</summary>
