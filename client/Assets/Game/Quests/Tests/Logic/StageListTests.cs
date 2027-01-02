@@ -106,8 +106,7 @@ namespace Game.Quests.Tests
             Assert.AreEqual(("2-4", "2-3"), (_menu.Part("Number/s2_4").Text, _menu.Part("Number/s2_3").Text));
             Assert.AreEqual("Camp of the Faithful", _menu.Part("Name/s2_4").Text);
             var (open, done) = (Colors("s2_4"), Colors("s2_3"));
-            Assert.AreEqual("defense", open.Row);
-            Assert.AreNotEqual(open.Row, done.Row, "what is done is quiet");
+            Assert.AreEqual(("danger", "button"), (open.Row, done.Row), "what waits is red, what is done is blue (T-282)");
             Assert.AreEqual(open.Plate, done.Plate, "and still a normal one");
 
             Show(new StoryListPage(new Spot(1, 1)));

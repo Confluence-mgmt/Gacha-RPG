@@ -31,7 +31,7 @@ def enamel(w,h,c,top,mid,foot,band=0.0,at=.47,edge=.5,line=.25,strip=None,inset=
     W,H=w*S,h*S;y=np.linspace(0,1,H);fall=lambda a,b,t:hexc(vivid(c,a))*(1-t)+hexc(vivid(c,b))*t
     a=np.stack([hexc(vivid(hot(c),top))*(1-min(1,v/at))+hexc(vivid(c,mid))*min(1,v/at) if v<at else fall(mid,foot,(v-at)/(1-at)) for v in y]);g=np.zeros((H,W,4),'f4');g[...,:3]=a[:,None];g[...,3]=255
     if band: # glass: light on the upper half, and the lower one begins darker. So the band is seen and no word loses its contrast
-        t=(y>=at).astype('f4') if HARD else np.clip((y-at+.07)/.14,0,1);t=t*t*(3-2*t);k=(band*(.55+.45*np.clip(1-y/at,0,1)**1.3)*(1-t))[:,None,None];q=(.34*t*np.clip(1-(y-at)/(1-at),0,1)**.8)[:,None,None]
+        t=(y>=at).astype('f4') if HARD else np.clip((y-at+.07)/.14,0,1);t=t*t*(3-2*t);k=(band*(.55+.45*np.clip(1-y/at,0,1)**1.3)*(1-t))[:,None,None];q=(.30*t*np.clip(1-(y-at)/(1-at),0,1)**.8)[:,None,None]
         g[...,:3]=(g[...,:3]*(1-k)+255*k)*(1-q)
     i=Image.fromarray(g.clip(0,255).astype('u1'))
     if strip: i.alpha_composite(grad(round(13*S),H,[(0,mix(strip,'#FFFFFF',.55)),(.46,mix(strip,'#FFFFFF',.18)),(.47,strip),(1,mix(strip,'#000000',.45))]));i.alpha_composite(solid(round(1.4*S),H,mix(c,'#000000',.85)),(round(13*S),0))
@@ -60,7 +60,7 @@ EDGE=lambda c: GOLD if MORE else rim(c)
 BRIGHT=[(0,'#20304E'),(.3,'#6C86B4'),(.55,'#B9CCE8'),(.8,'#F1F6FF'),(1,'#FFFFFF')] # polished steel
 RIM=pick(STEEL,BRIGHT)
 for k in ('button','danger','physical','heal','support','magic'): button('button-'+k,BUTTON[k],EDGE(BUTTON[k]),width=pick(4.6,5.6),lights=GLOW if k=='button' else LT)
-button('button-chosen',BUTTON['chosen'],GOLD);button('button-tab',BUTTON['tab'],RIM)
+button('button-chosen',BUTTON['chosen'],GOLD)
 arrow=lambda w,h:[(46,0),(w,0),(w,h),(46,h),(0,h/2)]
 for n in ('back','back-button'): button(n,BUTTON['back'],EDGE(BUTTON['back']),156,110,(52,0),pick(4.6,5.6),poly=arrow)
 # the one call: gold as before, with the same hard band
@@ -88,7 +88,7 @@ sky=np.asarray(raw('home_heroes').convert('L')).astype('f4')
 def relief(W,H,wide,high):
     """The stones of Home without their light: how much brighter or darker each point is, -1 to 1. wide, high: how large it stands on the screen."""
     h_,w_=sky.shape;k=min(w_/wide,h_*.5/high);p=sky[int(h_*.98-high*k):int(h_*.98),int((w_-wide*k)/2):int((w_+wide*k)/2)];p=cv2.resize(p,(W,H),interpolation=cv2.INTER_AREA);p=p-cv2.GaussianBlur(p,(0,0),W/24);return np.clip(p/(2.2*p.std()+1e-3),-1,1)
-def layers(w,h,c,cut,wide,high,head=(.135,.085),field=(.026,.015),strong=.12,body=.30):
+def layers(w,h,c,cut,wide,high,head=(.104,.078),field=(.026,.015),strong=.12,body=.30):
     """cut: where the head ends, in shares of the height, 0: it is all field, 1: all head."""
     W,H=w*S,h*S;y=np.linspace(0,1,H);g=np.zeros((H,W,4),'f4');g[...,3]=255;up=dull(c,strong);low=dull(c,body)
     f=np.clip((y-cut)/(1-cut+1e-6),0,1)[:,None];g[...,:3]=(hexc(vivid(low,field[0]))*(1-f)+hexc(vivid(low,field[1]))*f)[:,None]
@@ -96,7 +96,7 @@ def layers(w,h,c,cut,wide,high,head=(.135,.085),field=(.026,.015),strong=.12,bod
         t=np.clip(y/cut,0,1)[:,None];a=hexc(vivid(hot(up),head[0]))*(1-t)+hexc(vivid(up,head[1]))*t;m=(y<cut)[:,None,None];a=a[:,None]*(1+.17*relief(W,H,wide,high)[...,None])
         g[...,:3]=np.where(m,a,g[...,:3])
         if cut<1: # a lit line closes the head, and it throws a shadow on the field
-            d=(y-cut)*h;l=np.exp(-(d/1.2)**2)[:,None,None]*.95;g[...,:3]=g[...,:3]*(1-l)+hexc(vivid(hot(c),.165))*l;q=(np.clip(1-(d-1.5)/12,0,1)*(d>1.5)*.5)[:,None,None];g[...,:3]*=1-q
+            d=(y-cut)*h;l=np.exp(-(d/1.2)**2)[:,None,None]*.95;g[...,:3]=g[...,:3]*(1-l)+hexc(vivid(hot(c),.128))*l;q=(np.clip(1-(d-1.5)/12,0,1)*(d>1.5)*.5)[:,None,None];g[...,:3]*=1-q
     i=Image.fromarray(g.clip(0,255).astype('u1'));i.info=dict(edge=.75 if cut else .4,line=.0,floor=.3,c=c);return i
 def through(im,cut,c,r,k=.88):
     """Under the head the plate lets a little through."""
@@ -125,7 +125,7 @@ def window(w,h,a_,b_,c_):
 for n in ('popup','popup-raised'): save(n,window(256,256,4.6,7,2.6),44)
 save('window',window(256,256,3.4,2.6,1.7),40)
 # ---- tabs
-for n in ('tab','tab-tab'): button(n,'#4257A0',RIM,width=2.6,cut=9,lights=pick((.085,.058,.028),(.100,.07,.03)),band=.04,drop=3)
+for n in ('tab-tab',): button(n,'#4257A0',RIM,width=2.6,cut=9,lights=pick((.085,.058,.028),(.100,.07,.03)),band=.04,drop=3)
 for n in ('tab_on','tab_on-chosen'): save(n,plate(96,96,enamel(96,96,'#2F7BFF',*pick((.15,.125,.07),(.150,.13,.07)),band=.05,edge=.8,line=0),GOLD,3.0,c=9),30)
 # ---- titles
 slant=lambda w,h:[(-12,0),(w,0),(w-42,h),(-12,h)]
@@ -141,13 +141,14 @@ TAGL=(.145,.125,.06)
 save('ribbon',plate(88,52,gray(88,52),LIGHT,2.4,poly=tag,drop=4),(22,0));save('band_points',plate(120,56,gray(120,56),LIGHT,2.6,poly=points,drop=4),(34,0))
 for k,c in FLAG.items():
     e=lambda w,h: enamel(w,h,c,*TAGL,band=.05,edge=.55,line=0)
-    save('band_points-'+k,plate(120,56,e(120,56),GOLD,2.6,poly=points,drop=4),(34,0));save('ribbon-'+k,plate(88,52,e(88,52),GOLD,2.6,poly=tag,drop=4),(22,0))
+    save('band_points-'+k,plate(120,56,e(120,56),GOLD,2.6,poly=points,drop=4),(34,0))
+    if k not in ('title','off'): save('ribbon-'+k,plate(88,52,e(88,52),GOLD,2.6,poly=tag,drop=4),(22,0))
     if k not in('off',): save('pill-'+k,plate(72,72,enamel(72,72,c,*pick((.14,.105,.05),(.145,.12,.055)),band=.05,edge=.5,line=0),pick(rim(c),GOLD),2.6,c=16),24)
 for k,c in ELEMENT.items():
     save('pill-element_'+k,plate(72,72,enamel(72,72,c,.165,.11,.05,band=.02,edge=.5,line=0),rim(hot(c)),2.6,c=16),24)
     save('pill-deep_'+k,plate(72,72,enamel(72,72,c,.036,.026,.014,edge=.25,line=0),rim(c,.9),2.6,c=16),24)
 save('pill-well',plate(72,72,enamel(72,72,'#3A55B8',*pick((.030,.022,.012),(.040,.028,.013)),edge=.25,line=.22),rim('#5B74D0',pick(.7,1)),2.4,c=16),24)
-save('pill-chosen',plate(72,72,enamel(72,72,'#2F7BFF',.17,.12,.06,band=.14,edge=.7),GOLD,2.6,c=16),24)
+save('pill-chosen',plate(72,72,enamel(72,72,'#2F7BFF',.145,.12,.06,band=.05,edge=.5,line=0),GOLD,2.6,c=16),24)
 # ---- marks behind labels
 lean=lambda w,h:[(9,0),(w,0),(w-9,h),(0,h)]
 MARK=dict(hp='#1FA83C',atk='#F0401E',**{'def':'#1F7BEA'},count=pick('#1A2A66','#101C4E'),players='#8A4CF0')
@@ -184,6 +185,8 @@ def night(n):
     h=a.shape[0];y=np.linspace(0,1,h)[:,None];v=(l*.95+9+13*np.clip(y*1.25,0,1) if 'top' in n else l*.95+24-14*y)[...,None]*np.array([1.08,.72,2.05],'f4');a[...,:3]=c*gold+v*(1-gold);im=Image.fromarray(a.clip(0,255).round().astype('u1'));im.save(f'{OUT}/Pictures/{n}.png',optimize=True)
 for n in ('bar_top','bar_top-bar','bar_top-panel','bar_bottom','bar_bottom-bar'): night(n)
 # ---- colors, letters
+for g in ('button-tab','button-tab_down','tab_down','ribbon-title','ribbon-off'): # gray ones, which live from their tint
+    if os.path.exists(f'{OUT}/Pictures/{g}.png'): os.remove(f'{OUT}/Pictures/{g}.png')
 F=OUT+'/look.json';L=json.load(open(F));C=L['color']
 def col(n,h): C[n]={'$value':{'colorSpace':'srgb','components':[round(float(v),4) for v in hexc(h)/255],'hex':h}}
 def brightest(name): # what hangs has a shadow under it, and its lower rim is no place for words
@@ -191,7 +194,7 @@ def brightest(name): # what hangs has a shadow under it, and its lower rim is no
 top=lambda *ns: max((brightest(k) for k in ns),key=lum)
 P=dict(row=top(*['row-'+k for k in HUE]),panel_=top(*['panel-'+k for k in HUE]),raised=brightest('popup-raised'),window=brightest('window'),tab=brightest('tab-tab'),well=brightest('pill-well'),chosen=brightest('tab_on-chosen'),title=top('title-title','pill-title','band_points-title'),**{k:brightest('title-'+k) for k in HUE},**{k:top('title-'+k,'pill-'+k) for k in OWN},**{'deep_'+k:brightest('pill-deep_'+k) for k in ELEMENT},bar=top('bar_top-bar','bar_bottom-bar'))
 for k in ('danger','physical','heal','support','defense','magic','button','off'): P[k]=top(*[p+'-'+k for p in ('button','band_points','ribbon','pill') if os.path.exists(f'{OUT}/Pictures/{p}-{k}.png')])
-for k,h in dict(HUE,**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F2EDE4'),raised='#2A2450',well='#141A3A',title='#4A6AC8',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallGold='#FF9A1C',fallGain='#22D46A',fallMain='#7A2A00',edge='#A9A0C8').items(): col(k,h)
+for k,h in dict(HUE,**{'deep_'+k:v for k,v in ELEMENT.items()},**{'plate_'+k:v for k,v in P.items()},quiet=pick('#E6E0D6','#F7F3EB'),raised='#2A2450',well='#11131C',title='#4A6AC8',onMain='#2A1405',fallCream='#FFD27A',fallCool='#A9C8FF',fallGold='#FF9A1C',gain='#94FABA',fallGain='#22D46A',fallMain='#7A2A00',edge='#A9A0C8').items(): col(k,h)
 def grow(a,b,**v): R[a]=json.loads(json.dumps(R.get(a) or R[b]));R[a]['$extensions']['game.uikit'].update(v)
 R=L['role'];own=lambda n,**v:R[n]['$extensions']['game.uikit'].update(v)
 for n in ('title','section'): own(n,firm=True,fall='fallCream',width='word')
@@ -200,7 +203,7 @@ own('tabOn',firm=True,fall='fallGold')
 for n in ('number','numberBig'): own(n,firm=True,slant=True,fall='fallCream',outline='outline')
 own('gain',firm=True,slant=True,fall='fallGain')
 if MORE:
-    own('main',color='text',outline='outline',width='word',firm=True,fall='fallCream')
+    own('main',color='text',outline='outline',width='word',firm=True,fall='fallCream');own('mainSmall',color='text',outline='outline')
     for n in ('body',): own(n,firm=True,outline='outline')
 for n in ('hp','atk','def'): own(n,color='text',mark=n,firm=True)
 grow('flag','number',color='text',slant=False,firm=True,fall='text');grow('count','label',color='text',mark='count',firm=True);grow('players','label',color='text',mark='players',firm=True)
@@ -208,4 +211,7 @@ for g,d in (('slice',0),('sliceDown',1)):
     for n,v in SL.items():
         if g=='slice' or v[0]!=v[1]: L[g][n]={'$value':{'value':v[d],'unit':'px'}}
         else: L[g].pop(n,None)
+P_=max(('main-main','call-main'),key=lambda n:lum(brightest(n)));col('plate_main',brightest(P_));col('plate_main_down',brightest('main-main_down'))
+for g in ('slice','sliceDown'):
+    for n in [n for n in L[g] if not n.startswith('$') and not os.path.exists(f'{OUT}/Pictures/{n}.png')]: L[g].pop(n)
 json.dump(L,open(F,'w'),indent=1)

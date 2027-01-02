@@ -80,12 +80,12 @@ namespace Game.UiKit.Tests
             Assert.That(Size("button") / Size("text"), Is.GreaterThanOrEqualTo(1.1f));
             Assert.That(Size("text") / Size("small"), Is.GreaterThanOrEqualTo(1.1f));
             // A value is as large as the text and stronger. Everything else that is read is light.
-            var values = new[] { "number", "low", "gain", "full" };
+            var values = new[] { "number", "low", "gain", "full", "flag" }; // flag: a tag says how things stand as loudly as a value (T-282)
             foreach (var (name, role) in kinds["text"].Concat(kinds["small"])) Assert.AreEqual(values.Contains(name) ? 700 : 600, role.Weight, name);
 
             // What a value is can be told by its color, and what is a label is quieter than what it is the label of.
-            Assert.AreEqual(3, new[] { "hp", "atk", "def" }.Select(n => Ours.Color(Ours.Role(n).Color).Hex).Distinct().Count());
-            foreach (var n in new[] { "hp", "atk", "def", "gain", "full" }) Assert.AreNotEqual(Ours.Color("text").Hex, Ours.Color(Ours.Role(n).Color).Hex, n);
+            Assert.AreEqual(3, new[] { "hp", "atk", "def" }.Select(n => Ours.Role(n).Mark).Where(m => m != "").Distinct().Count(), "each on a mark in its own color (T-282)");
+            foreach (var n in new[] { "gain", "full" }) Assert.AreNotEqual(Ours.Color("text").Hex, Ours.Color(Ours.Role(n).Color).Hex, n);
             Assert.AreEqual("quiet", Ours.Role("label").Color);
             Assert.AreEqual("text", Ours.Role("number").Color);
         }
@@ -117,27 +117,27 @@ namespace Game.UiKit.Tests
                 }
         }
 
-        /// <summary>An outline is for a word that lies on a picture. In a box it only makes noise.</summary>
+        /// <summary>An outline is for a word that lies on a picture. In a box it only makes noise, but for what is to be seen first: titles, buttons and values keep theirs (T-282, Role.Firm).</summary>
         [Test]
         public void NoOutlineInsideABox()
         {
-            Element Words(string id, float y, string role = "number") => Part(id, "text", 100, y, 400, 50, e => (e.Text, e.Role) = ("1,460", role));
+            Element Words(string id, float y, string role = "label") => Part(id, "text", 100, y, 400, 50, e => (e.Text, e.Role) = ("1,460", role));
             var page = Page("x", Part("Place", "art", 0, 0, 1080, 2340, e => e.Art = "place"), Words("On the picture", 300), Part("Box", "panel", 60, 500, 960, 400, e => e.Text = "Values"), Words("In the box", 700),
                 Part("Face", "art", 60, 1000, 960, 400, e => e.Art = "face"), Words("On the face", 1100), Part("Half", "panel", 60, 1500, 200, 400), Words("Half out", 1600), Part("Row", "list-row", 60, 2000, 960, 140, e => e.Text = "A row"));
             bool Bare(string id) => Ours.Role(page.Single(p => p.Id == id)).Outline == "";
             Assert.IsFalse(Bare("On the picture"));
-            Assert.IsTrue(Bare("Box/Title"));
+            Assert.IsTrue(page.Single(p => p.Id == "Box/Title").Bare == false && !Bare("Box/Title"), "a title");
             Assert.IsTrue(Bare("In the box"));
             Assert.IsFalse(Bare("On the face"));
             Assert.IsFalse(Bare("Half out"));
-            Assert.IsTrue(Bare("Row/Name"));
-            Assert.AreNotEqual("", Ours.Role("number").Outline, "the role itself still has one");
+            Assert.IsFalse(Bare("Row/Name"), "what a row is called");
+            Assert.AreNotEqual("", Ours.Role("label").Outline, "the role itself still has one");
 
             // The painted button is a picture, a plain one is a box.
             Assert.IsFalse(Page("x", Part("B", "second-button", 60, 500, 353, 160, e => (e.Icon, e.Text) = ("arena", "Arena"))).Where(p => p.Kind == PieceKind.Word).Any(p => p.Bare));
             foreach (var part in new[] { "second-button", "main-button", "danger-button", "tab", "title-plate", "name-plate" })
                 foreach (var state in new[] { State.Normal, State.Pressed, State.Selected })
-                    Assert.IsTrue(Page("x", Part("B", part, 60, 500, 420, 112, e => (e.Text, e.State) = ("Go", state))).Where(p => p.Kind == PieceKind.Word).All(p => p.Bare), part + " " + state);
+                    Assert.IsFalse(Page("x", Part("B", part, 60, 500, 420, 112, e => (e.Text, e.State) = ("Go", state))).Where(p => p.Kind == PieceKind.Word).Any(p => p.Bare), part + " " + state);
         }
 
         /// <summary>48 dp on a phone 360 dp wide, on the pages of the kit. PreviewFile asks the same of every page of every feature.</summary>
@@ -166,7 +166,7 @@ namespace Game.UiKit.Tests
         [Test]
         public void ANumberOnASignKeepsItsOutline()
         {
-            Piece[] On(string art, float x) => Page("x", Part("Box", "panel", 60, 500, 960, 400), Part("Sign", "art", x, 600, 84, 84, e => (e.Art, e.Tint) = (art, "ready")), Part("Number", "text", 500, 616, 80, 52, e => (e.Text, e.Role, e.Align) = ("2", "number", "center")));
+            Piece[] On(string art, float x) => Page("x", Part("Box", "panel", 60, 500, 960, 400), Part("Sign", "art", x, 600, 84, 84, e => (e.Art, e.Tint) = (art, "ready")), Part("Number", "text", 500, 616, 80, 52, e => (e.Text, e.Role, e.Align) = ("2", "label", "center")));
             foreach (var art in new[] { "icon_star", "orb", "orb_on", "element_fire" })
             {
                 Assert.IsFalse(On(art, 498).Single(p => p.Id == "Number").Bare, art);
@@ -242,7 +242,7 @@ namespace Game.UiKit.Tests
             Assert.AreEqual("row-panel", Row("nobody knows it"));
         }
 
-        /// <summary>The ground steps back: dark and nearly without color. Rows are a clear step brighter, and buttons brighter than rows.</summary>
+        /// <summary>The ground steps back: dark and nearly without color. Rows are a clear step brighter, and buttons brighter than what rows say in them.</summary>
         [Test]
         public void TheGroundIsQuietAndAButtonIsBrightest()
         {
@@ -252,8 +252,11 @@ namespace Game.UiKit.Tests
                 Assert.That(Chroma(Ours.Color(ground)), Is.LessThanOrEqualTo(8), ground);
             }
             double row = Lightness(Ours.Plate("row"));
-            Assert.That(row, Is.InRange(18, 32), "a row");
-            foreach (var button in new[] { "button", "danger", "heal" }) Assert.That(Lightness(Ours.Plate(button)), Is.GreaterThan(row + 3), button);
+            // A row has two layers since T-282: its head has the strong color, and what is small stands on the field below, which is as dark as a whole row was.
+            double field = Lightness(Ours.Plate("panel_"));
+            Assert.That(field, Is.InRange(18, 32), "the field of a row");
+            Assert.That(row, Is.InRange(field + 6, 46), "its head");
+            foreach (var button in new[] { "button", "danger", "heal" }) Assert.That(Lightness(Ours.Plate(button)), Is.GreaterThan(field + 12), button);
             Assert.That(Lightness(Ours.Plate("main")), Is.GreaterThan(Lightness(Ours.Plate("button")) + 20), "gold is the only thing that shines");
         }
 
@@ -292,7 +295,7 @@ namespace Game.UiKit.Tests
             Assert.That(Metal("window"), Is.GreaterThan(4), "a large panel has it too, narrower");
         }
 
-        /// <summary>The contrast of a bare word is reckoned with the color that the look gives for a plate. So no picture may be brighter under its words than that color says, or darker where the letters are dark.</summary>
+        /// <summary>The contrast of a bare word is reckoned with the color that the look gives for a plate. So no picture may be brighter under its words than that color says. On gold they are light too, with an outline, since T-282.</summary>
         [Test]
         public void NoPlateIsBrighterThanItsColorSays()
         {
@@ -304,13 +307,16 @@ namespace Game.UiKit.Tests
                 var file = File.ReadAllBytes(Path.Combine(folder, name + ".png"));
                 if (!KitFiles.IsPicture(file)) Assert.Ignore("the pictures are not here, only their pointers (Git LFS)");
                 var (wide, step, rows) = ReadableWords.Rows(file);
-                var lights = rows.Take(rows.Length * 7 / 8).Skip(rows.Length / (name.EndsWith("_down", StringComparison.Ordinal) ? 4 : 8)).SelectMany(r => Enumerable.Range(wide / 3, wide / 3).Select(x => Light(r, x * step))).ToArray();
+                var lights = rows.Take(Hangs(name) ? rows.Length * 3 / 4 : rows.Length * 7 / 8).Skip(rows.Length / (name.EndsWith("_down", StringComparison.Ordinal) ? 4 : 8)).SelectMany(r => Enumerable.Range(wide / 3, wide / 3).Select(x => Light(r, x * step))).ToArray();
                 var c = Ours.PlateOf(new Piece("", PieceKind.Picture, default) { Picture = name })!.Value;
                 var says = Light(new[] { (byte)Math.Round(c.R * 255), (byte)Math.Round(c.G * 255), (byte)Math.Round(c.B * 255) }, 0);
-                if (name.Contains("-main") ? lights.Min() < says - .01f : lights.Max() > says + .006f) faults.Add(name + ": " + lights.Min() + " to " + lights.Max() + ", says " + says);
+                if (lights.Max() > says + .006f) faults.Add(name + ": " + lights.Min() + " to " + lights.Max() + ", says " + says);
             }
             CollectionAssert.IsEmpty(faults);
         }
+
+        /// <summary>It throws a shadow, and above that lies its lower rim: no words come there.</summary>
+        private static bool Hangs(string name) => name.StartsWith("button-", StringComparison.Ordinal) || name.StartsWith("ribbon", StringComparison.Ordinal) || name.StartsWith("band_points", StringComparison.Ordinal);
 
         private static IEnumerable<string> Kinds() => Ours.Names.Where(n => n.StartsWith("color.hue_", StringComparison.Ordinal)).Select(n => n.Substring(6)).Append("panel");
 
