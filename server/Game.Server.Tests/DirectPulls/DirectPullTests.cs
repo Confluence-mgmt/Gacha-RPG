@@ -136,6 +136,8 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
             pulls++;
             Assert.Equal((pulls, pulls, (int)pulls), (await CountAsync(buyer, "pulls"), await CountAsync(buyer, "equipment"), (await WaitingAsync(buyer)).Length));
         }
+        // Each booking left its one note for the store, those that broke off left none, and nobody touched a note.
+        Assert.Equal((pulls, pulls), (await shop.CountAsync("purchase_closings"), await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE tries = 0")));
     }
 
     [Theory]
