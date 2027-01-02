@@ -33,7 +33,7 @@ namespace Game.BattleOverlay
             {
                 var mark = _groups[i].Marks[0];
                 if (_groups[i].On && _groups[i].Turn != 0) LayRay(map, _groups[i], mark, _colors[i].Light, _groups[i].Alpha * mark.Alpha * _colors[i].Alpha);
-                else if (_groups[i].On) map.Lay(new LightBox(mark.Box.X, mark.Box.Y, mark.Box.Right, mark.Box.Bottom), _colors[i].Light, _groups[i].Alpha * mark.Alpha * _colors[i].Alpha);
+                else if (_groups[i].On) map.Lay(new LightBox(mark.Box.X + _groups[i].X, mark.Box.Y + _groups[i].Y, mark.Box.Right + _groups[i].X, mark.Box.Bottom + _groups[i].Y), _colors[i].Light, _groups[i].Alpha * mark.Alpha * _colors[i].Alpha);
             }
             var shows = _gate.Shows();
             for (var i = 0; i < _groups.Length; i++)

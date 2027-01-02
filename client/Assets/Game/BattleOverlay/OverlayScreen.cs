@@ -106,7 +106,7 @@ namespace Game.BattleOverlay
             if (_art != null) KitArt.All.Return(Look.Plain); // the pictures go only after everything that shows them
         }
 
-        private void Comfort() => Overlay!.Calm = GameComfort.Settings.ReducedFlashes ? .25f : 1;
+        private void Comfort() => (Overlay!.Calm, Overlay.IsStill) = (GameComfort.Settings.ReducedFlashes ? .25f : 1, GameComfort.Settings.ReducedShake);
 
         private void Fit(FieldLayout field)
         {
