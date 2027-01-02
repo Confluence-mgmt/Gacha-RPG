@@ -163,10 +163,8 @@ namespace Game.Units
             {
                 if (_beating.Length == 0) return;
                 _beat += milliseconds;
-                var rests = _beat >= Beats * BeatFor;
-                var more = rests ? 0 : 5 * (float)Math.Sin(2 * Math.PI * _beat / BeatFor);
+                var more = 5 * (float)Math.Sin(2 * Math.PI * (_beat % BeatFor) / BeatFor);
                 foreach (var i in _beating) Change(Arrow(i, more));
-                if (rests) _beating = Array.Empty<int>();
                 return;
             }
             _since += milliseconds;
@@ -324,7 +322,7 @@ namespace Game.Units
             {
                 if (card != null)
                 {
-                    (e.Form, e.Art, e.Icon, e.Text, e.Count, e.Max) = (card.Form, card.Art, card.Icon, card.Text, card.Count, card.Max);
+                    (e.Form, e.Art, e.Icon, e.Icons, e.Tint, e.Text, e.Count, e.Max) = (card.Form, card.Art, card.Icon, card.Icons, card.Tint, card.Text, card.Count, card.Max);
                     return;
                 }
                 if (place.Icon != null)
@@ -436,7 +434,7 @@ namespace Game.Units
         private static string Letters(string word, float age, float all) => word.Substring(0, Math.Max(1, Math.Min(word.Length, 1 + (int)(age / all * word.Length))));
 
         /// <summary>
-        /// Something is chosen and can be done: the arrows to the new values beat three times, slowly, so that the eye finds what the tap brings, and then the page rests. They only get a little larger and
+        /// Something is chosen and can be done: the arrows to the new values beat slowly for as long as it lies there, so that the page goes on inviting. They only get a little larger and
         /// smaller, and stand still for a player who wants less movement.
         /// </summary>
         private int[] _beating = Array.Empty<int>();
@@ -446,7 +444,6 @@ namespace Game.Units
         public static Func<bool>? Still { get; set; }
 
         private const float BeatFor = 1200, WordComes = 260;
-        private const int Beats = 3;
         private float _beat;
 
         private static bool Grows(GrowValue value) => value.Then is { } then && then != value.Now;
