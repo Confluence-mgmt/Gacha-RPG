@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.App;
 using Game.UiKit;
 using UnityEngine;
@@ -50,6 +51,7 @@ namespace Game.Menu
 
             public void Change(string id, Action<Element> change) => _screen.Change(id, change);
             public void Roll(string id, long from, long to) => _screen.Roll(id, from, to);
+            public void HandTo(IMenuScreen next, IReadOnlyDictionary<string, string> heirs) => _screen.HandTo(((KitLayer)next)._screen, heirs);
             public void Close() => _screen.Close();
 
             /// <summary>With the scene everything is gone already.</summary>

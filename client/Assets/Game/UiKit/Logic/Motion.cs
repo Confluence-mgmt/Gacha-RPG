@@ -252,6 +252,14 @@ namespace Game.UiKit
             return true;
         }
 
+        /// <summary>This part was pressed on another stage, whose clock says otherwise: it is pressed here since then.</summary>
+        public void Hold(string id, Stage before, string was)
+        {
+            var (a, b) = (_actors[id], before._actors[was]);
+            (a.Down, a.PressedAt, a.RingsAt) = (b.Down, _now - (before._now - b.PressedAt), _now - (before._now - b.RingsAt));
+            b.Down = false;
+        }
+
         /// <summary>inside: the finger is still on the part. Beside it, letting go takes the press back. True: it was a tap.</summary>
         public bool Release(string id, float now, bool inside = true)
         {

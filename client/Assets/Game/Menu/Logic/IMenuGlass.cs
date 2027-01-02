@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.UiKit;
 
 namespace Game.Menu
@@ -16,6 +17,10 @@ namespace Game.Menu
         float ListAt { get; set; }
         void Change(string id, Action<Element> change);
         void Roll(string id, long from, long to);
+
+        /// <summary>The next one takes its place. A finger that is down here is down there from now on, on the same part, or has pressed nothing when that is not there.</summary>
+        /// <param name="heirs">For a part that the next one does not have: which one it goes on as.</param>
+        void HandTo(IMenuScreen next, IReadOnlyDictionary<string, string> heirs);
 
         /// <summary>It leaves in its own way and says Closed.</summary>
         void Close();

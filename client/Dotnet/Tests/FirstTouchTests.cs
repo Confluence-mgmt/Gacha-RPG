@@ -344,6 +344,7 @@ namespace Game.Client.Tests
             public void Touch(string part, Box place, Hand hand) => _at.Add(part, place);
             public void LetThrough() => _at.Clear();
             public void Vanish() { }
+            public void Hold(string part, IKitSurface before, string was) { }
             public float ListAt { get; set; }
             public void List(Box window, float height) { }
             public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) { }

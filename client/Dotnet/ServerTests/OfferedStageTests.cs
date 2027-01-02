@@ -275,6 +275,7 @@ public sealed class OfferedStageTests(PostgresFixture postgres)
             public void Tap(string id) => Tapped?.Invoke(id);
             public void Change(string id, Action<Element> change) => change(layout.Elements.Single(e => e.Id == id));
             public void Roll(string id, long from, long to) { }
+            public void HandTo(IMenuScreen next, IReadOnlyDictionary<string, string> heirs) { }
             public void Close() => _closes = true;
             public void Drop() => Gone = true;
 

@@ -100,6 +100,9 @@ namespace Game.UiKit
         /// <param name="letsThrough">Fingers go to what lies behind it from now on. Not where a second tap would do harm there: a page over buttons swallows it.</param>
         public void Close(bool letsThrough = false) => _live.Close(letsThrough);
 
+        /// <summary>The same page stands there anew, and every finger that is down goes along. LiveScreen says how.</summary>
+        public void HandTo(KitScreen next, System.Collections.Generic.IReadOnlyDictionary<string, string>? heirs = null) => _live.HandTo(next._live, heirs);
+
         internal void ShowWords(bool on) => _surface.ShowWords(on);
 
         /// <summary>For tests: a finger goes down on this part, and comes up again. True when the part answers.</summary>

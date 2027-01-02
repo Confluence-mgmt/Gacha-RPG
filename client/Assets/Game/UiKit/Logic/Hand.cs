@@ -18,7 +18,7 @@ namespace Game.UiKit
         private readonly Action<int>? _swipe;
         private readonly Action<float>? _pull;
         private float _startX, _startY, _x;
-        private bool _down, _sideways;
+        private bool _down, _sideways, _slipped, _isTaken;
 
         /// <summary>letGo: true for a tap. swipe: 1 to the next one, the finger went to the left, -1 to the one before. pull: how far down it is, 0 at the end.</summary>
         public Hand(bool inList, Action<float, float> press, Action<bool> letGo, Action<float>? slide, Action<int>? swipe, Action<float>? pull = null)
@@ -31,6 +31,19 @@ namespace Game.UiKit
             _pull = pull;
         }
 
+        /// <summary>It is on the glass, and ours.</summary>
+        public bool IsDown => _down;
+
+        /// <summary>
+        /// The finger that is down on the same part of a screen that goes: it is down here now, as if it had come here, and nobody hears of it. What moved away under a finger that stands still was meant all
+        /// the same (T-278).
+        /// </summary>
+        public void Take(Hand from)
+        {
+            (_startX, _startY, _x, _down, _sideways, _slipped, _isTaken) = (from._startX, from._startY, from._x, from._down, from._sideways, from._slipped, true);
+            from._down = false;
+        }
+
         /// <summary>This finger slides or swipes, and does not tap any more.</summary>
         public bool Sideways => _down && _sideways;
 
@@ -39,7 +52,7 @@ namespace Game.UiKit
             _startX = _x = x;
             _startY = y;
             _down = true;
-            _sideways = false;
+            _sideways = _slipped = _isTaken = false;
             _press(x, y);
             // In a list it may be the list that shall move: a slider there waits until it is clear.
             if (!_inList) _slide?.Invoke(x);
@@ -52,6 +65,7 @@ namespace Game.UiKit
             _x = x;
             _pull?.Invoke(Math.Max(0, y - _startY));
             float side = Math.Abs(x - _startX), along = Math.Abs(y - _startY);
+            _slipped |= Math.Max(side, along) > Slip;
             if (!_sideways && Math.Max(side, along) > Slip)
             {
                 if (side > along && (_slide != null || _swipe != null))
@@ -75,6 +89,7 @@ namespace Game.UiKit
         {
             if (!_down) return;
             _down = false;
+            inside |= _isTaken && !_slipped;
             _pull?.Invoke(0);
             if (_sideways && _slide == null)
             {

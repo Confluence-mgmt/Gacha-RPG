@@ -33,6 +33,9 @@ namespace Game.UiKit
         void Touch(string part, Box place, Hand hand);
         void Pose(string part, Pose pose);
 
+        /// <summary>The finger that is down on a part of the surface before is down on this one here, and stays with it until it lifts. Its Hand is told by whoever calls this.</summary>
+        void Hold(string part, IKitSurface before, string was);
+
         /// <summary>No part takes a finger any more, and none of them keeps one from what lies behind this screen.</summary>
         void LetThrough();
 
