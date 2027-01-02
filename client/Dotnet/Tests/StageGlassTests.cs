@@ -52,7 +52,6 @@ namespace Game.Client.Tests
         public void TheFadeIsSoft()
         {
             var file = System.IO.Path.Combine(ClientFolder.Path, "Assets/Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_fade.png");
-            if (System.IO.File.ReadAllBytes(file)[0] != 0x89) Assert.Ignore("the pictures are not fetched: git lfs pull");
             var picture = Impact.Tests.PaintedGlass.Image.OfFile(file);
             var there = Enumerable.Range(0, picture.High).Select(y => picture.Pixel(picture.Wide / 2, y).Alpha).ToArray();
             Assert.That(there[0], Is.LessThan(.01f));
