@@ -51,7 +51,7 @@ namespace Game.Results
             {
                 var unit = team[i]!;
                 yield return Make.Part("Member/" + i, "unit-card", "top", 540 - 105 * team.Length + 210 * i + 21, 624, 168, 168, e =>
-                    (e.Form, e.Art, e.Icon, e.Text) = ("list", Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit), words.Text(Quests.TextIds.UnitLevel, ("level", unit.Level))));
+                    (e.Means, e.Form, e.Art, e.Icon, e.Text) = (unit.Id.ToString(), "list", Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit), words.Text(Quests.TextIds.UnitLevel, ("level", unit.Level))));
             }
             for (var i = 0; i < lines.Length; i++)
                 foreach (var e in Line(lines[i].Id, 812 + 68 * i, lines[i].Text, lines[i].Number)) yield return e;

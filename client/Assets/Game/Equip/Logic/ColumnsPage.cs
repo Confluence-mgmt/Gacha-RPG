@@ -122,12 +122,13 @@ namespace Game.Equip
                 for (var slot = 0; slot < Slots; slot++)
                 {
                     var at = Make.Part("Slot/" + i + "/" + slot, "item-card", "bottom", x + 9, 1425 + 144 * slot, 239, 139);
+                    at.Means = unit.Id + " free"; // whose column it is, and below which item he wears there
                     if (worn == null) at.State = State.Loading;
                     else if (slot >= worn.Slots.Length) continue;
                     else if (worn.Slots[slot].Item is { } item)
                     {
                         var card = ItemCards.Small(Desk, item.Item);
-                        (at.Art, at.Icon, at.Tint, at.Text, at.Count, at.On) = (card.Art, card.Icon, card.Tint, Things.Name(words, item.Item.Item), card.Count, card.On);
+                        (at.Means, at.Art, at.Icon, at.Tint, at.Text, at.Count, at.On) = (unit.Id + " " + card.Means, card.Art, card.Icon, card.Tint, Things.Name(words, item.Item.Item), card.Count, card.On);
                     }
                     else
                     {

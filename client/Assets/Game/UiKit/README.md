@@ -57,6 +57,8 @@ While a screen fades it swallows fingers: a second tap must not hit what comes b
 - **A picture that words stand on**: `art` with form `plate` and a line under `slice`. It gets taller with its list for larger words. Any other picture keeps its shape.
 - **Shapes of the elements**: a thing whose `tint` is `element_...` (`item-card`, or `art` with an `icon_`) gets the badge of the element in a corner when the
   player wants it. Any other picture in such a color is red in `client/Dotnet/Tests/ShapeTests` until its badge or its reason is there.
+- **A finger outlives its screen, but only for what it pressed** (T-278): when the same page is opened anew, `Layer` lets the screen before keep its fingers until the next one is built, and then hands them over (`LiveScreen.HandTo`, `Hand.Take`): same part, same start, same time. When it lifts, `Element.SaysTheSame` asks whether the button is still what it was when the finger came down: `Target`, `Means`, words, price, picture, dull or not. Else it does nothing, also where the page only changed in place: "Ready" that became "Start" is another button.
+  For a page: what stands at a numbered place (`Card/3`) says whose it is in `Means`, or a press on it does not outlive a change (`LostPressTests.NoPageLosesAPress` demands it of every page). `MenuPage.Target` says what all of its buttons are about, if that can change (the hero, the team, how many); `MainMeans` what the main button takes, if its word does not say it. `Follows`: two places between which a thing goes by itself, as an offer of Home; the finger follows it. `Runs`: the second line is a time that runs down. `Lives`: the picture is one of several drawings of the same figure.
 - **Fingers**: what is smaller than 144 x 144 (48 dp on a phone 360 wide) is hit beside its edges too, up to the middle to the next one: `Touches`. No page does anything for it. What is still smaller stands in `TouchesTests.Smaller` with its reason.
 - **Contrast without Unity**: `ReadableWords.Of(pieces, look, pushed up)` in `Tests/Logic` says how well each word stands out in its weakest row: on its outline, its
   plate or the brightest backdrop, and under what lies over it. `EveryWordOnAutoIsReadable` asks it at every place of a list. A fade over words needs it.
@@ -77,7 +79,7 @@ the tests of your own feature, with `"Game.UiKit.Tests"` in their asmdef, and in
 ```
 
 - `OpenHome` is your `IEnumerator`: it loads the scene and ends when the screen stands. It is called once, and then the same page is
-  drawn in the three sizes, with every clock of the game stopped. A fight says `eachAnew: true` and is opened for each size.
+  drawn in the three sizes, with every clock of the game stopped. A fight says `eachAnew: true` and is opened for each size. Whoever lays screens out by the size of the glass is an `ILooksAgain`: he is asked between the sizes, or a small phone is drawn with the page of a tall one.
   Wait with an end, never `while (!ready)`: a test has three minutes.
 - All `KitScreen`s of the scene are found, brought to rest and measured together. What moves by itself, such as a fight, you hold still.
 - **Its name is a new line in `client/ci/screens.txt`** (sorted), or `UnityJobTests.NoPictureIsLost` goes red. What it costs: `client/README.md`.

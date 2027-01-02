@@ -40,7 +40,7 @@ namespace Game.SummonScreens.Tests
 
         /// <summary>At the end they come one after the other, the best one last with its ring, each a little too large at first. A tap shows all and does nothing else. In their order nothing changes.</summary>
         [Test]
-        public void AllOfThemComeOneAfterTheOther([Values("waits", "taps", "still")] string how, [Values(0, 1, 2)] int glass)
+        public void AllOfThemComeOneAfterTheOther([Values("waits", "taps", "still")] string how, [Values(0, 1, 2, 3)] int glass)
         {
             using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass);
             menu.Start();
@@ -274,7 +274,7 @@ namespace Game.SummonScreens.Tests
 
         /// <summary>Who is new can be told, on the hero and among all of them, on every glass: in large letters, on the glass, and never over his face.</summary>
         [Test]
-        public void OneSeesWhoIsNew([Values(0, 1, 2)] int glass, [Values(1, 11)] int count)
+        public void OneSeesWhoIsNew([Values(0, 1, 2, 3)] int glass, [Values(1, 11)] int count)
         {
             using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass);
             menu.Start();

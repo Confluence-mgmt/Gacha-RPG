@@ -50,6 +50,8 @@ namespace Game.Units
         /// <summary>It stands lower than on the other pages: there are no tabs.</summary>
         public override bool HasBack => false;
 
+        public override string? Target => _all[_at].ToString();
+
         private UnitInfo? Unit => _growth?.Unit.Id == _all[_at] ? _growth.Unit : Desk.Player.Unit(_all[_at]);
 
         public override async Task LoadAsync()
@@ -85,7 +87,7 @@ namespace Game.Units
             var (left, top, wide, high) = HeroArt.Stand(unit.Unit, side, from, broad, tall);
             yield return Make.Part("Picture/" + unit.Id, "art", "between", left, top, wide, high, e => // in the shape of the paintings, and right of the values
             {
-                (e.Art, e.Swipe) = (Things.Figure(unit.Unit), "Unit");
+                (e.Means, e.Art, e.Swipe) = (unit.Id.ToString(), Things.Figure(unit.Unit), "Unit");
                 // Between the arrows, and clear of everything else that a finger may mean.
                 // On a higher glass than drawn the picture grows by so much around its middle, and the finger's place lies as much lower as he does.
                 float grows = (high + more) / high, edge = left + (wide - wide * grows) / 2;

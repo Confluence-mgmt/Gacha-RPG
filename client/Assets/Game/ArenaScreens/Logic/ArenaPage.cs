@@ -184,7 +184,7 @@ namespace Game.ArenaScreens
                 var (his, y) = (info.Opponents[i], First + Down * i);
                 yield return Make.Part(Row + i, "list-row", "list", 47, y, 986, 190, e =>
                 {
-                    e.Text = "";
+                    (e.Means, e.Text) = (his.Id.ToString(), "");
                     if (info.Refused != null) e.Tint = "off"; // a tap says why
                 });
                 yield return Make.Part(Row + i + "/Sign", "art", "list", 66, y + 45, 100, 100, e => e.Art = his.House != null ? "icon_home" : "icon_arena");

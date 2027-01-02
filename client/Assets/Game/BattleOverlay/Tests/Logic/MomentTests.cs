@@ -297,7 +297,7 @@ namespace Game.BattleOverlay.Tests
                 comes += Fights.Picture;
                 if (letters[0].X == before[0] && letters[6].Alpha == 0) early++;
             }
-            Assert.LessOrEqual(comes, .68f);
+            Assert.LessOrEqual(comes, .68f); // .6 s, and two pictures more: only the one after shows that nothing has moved, and time goes in steps of a picture
             Assert.Greater(early, 0, "one by one");
             desk.Rest(1);
             IsAsWideAsItShould(desk, letters);
@@ -335,6 +335,66 @@ namespace Game.BattleOverlay.Tests
             }
             if (comes < 1) Assert.That(stood, Is.InRange(1.25f, 1.6f), "all of it, from the beginning");
             else Assert.AreEqual(0, stood, "he has read it");
+        }
+
+        /// <summary>
+        /// With a cut-in every half second it came after 22 s, and the ring and the Arts Chain waited for its place as long. It stands whole within 3 s of the battle, or it is dropped.
+        /// </summary>
+        [Test]
+        public void TheLastBattleIsNotSaidLate()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
+            desk.Until(() => desk.Fight.Moment.LeadsToTheLast);
+            var begins = desk.Fight.Moment.Since + BattleView.Moment.BetweenTicks;
+            bool IsWord() => desk.Overlay.Sheet.Groups.Any(g => g.On && g.Id.StartsWith("Last/", StringComparison.Ordinal));
+            var (cuts, ring) = (0, false);
+            for (var next = begins - 12; desk.Fight.Clock.Time < begins + 240; next = desk.Fight.Clock.Time + 15)
+            {
+                desk.Until(() => desk.Fight.Clock.Time >= next);
+                desk.Fight.Clock.Set(Hold.CutIn, true);
+                for (var i = 0; i < 12; i++) desk.Picture();
+                Assert.IsFalse(IsWord());
+                desk.Fight.Clock.Set(Hold.CutIn, false);
+                cuts++;
+                ring |= desk.Group("Next blow").On;
+            }
+            Assert.Greater(cuts, 10);
+            Assert.IsTrue(ring, "the ring does not wait for a word that will not come");
+            for (var i = 0; i < 60 * 5; i++)
+            {
+                desk.Picture();
+                Assert.IsFalse(IsWord(), "nor when it is quiet again, " + (desk.Fight.Clock.Time - begins) / 30 + " s after the start");
+            }
+        }
+
+        /// <summary>The last gate of light knows where the word stands now, and not where it was made: in the sky, on every glass.</summary>
+        [Test]
+        public void TheGateKnowsThePlaceOfTheWord([Values(0, 1, 2)] int glass)
+        {
+            var desk = new Desk(Fights.Start(1), glass);
+            desk.Until(() => desk.Group("Last/1").On);
+            desk.Rest(.45f);
+            var band = desk.Group("Last/Band");
+            var (drawn, half) = (band.Marks[0].Box, band.Marks[0].Box.Height / 2 - 30);
+            float Hides(float y) => desk.Fight.Gate.Hides(LightSheet.Words, new LightBox(60, y - half, desk.Glass.Width - 60, y + half));
+            Assert.Greater(Math.Abs(band.Y), drawn.Height, "it is far from where it was made");
+            Assert.Greater(Hides(drawn.MiddleY + band.Y), .5f, "there it is");
+            Assert.Less(Hides(drawn.MiddleY), .05f, "and there it is not");
+        }
+
+        /// <summary>The rays, the rings and the light of a victory come out of its word, wherever in the sky that stands.</summary>
+        [Test]
+        public void TheLightOfAVictoryGoesWithItsWord([Values(0, 1, 2)] int glass)
+        {
+            var desk = new Desk(Fights.Start(1), glass);
+            desk.Until(() => desk.Overlay.End.Phase == EndPhase.Word);
+            desk.Rest(.9f);
+            var word = desk.Group("Victory/4");
+            var middle = word.Box.MiddleY + word.Y;
+            Assert.Greater(Math.Abs(word.Y), 150);
+            var lights = desk.Overlay.Sheet.Groups.Where(g => g.On && (g.Id.StartsWith("Victory/Ray", StringComparison.Ordinal) || g.Id.StartsWith("Victory/Ring", StringComparison.Ordinal) || g.Id == "Victory/Heart")).ToArray();
+            Assert.GreaterOrEqual(lights.Length, 10);
+            foreach (var light in lights) Assert.AreEqual(middle, light.Box.MiddleY + light.Y, 12, light.Id);
         }
 
         /// <summary>T-274: it goes out in rays that grow, and the last gate of light knows each of them.</summary>

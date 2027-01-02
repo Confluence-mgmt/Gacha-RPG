@@ -38,7 +38,7 @@ namespace Game.Menu.Tests
         private static bool IsThere(PaperMenu menu, string id) => BoxOf(menu, id).Bottom > 0;
 
         [Test]
-        public void TheEndIsSoft([Values(0, 1, 2)] int glass)
+        public void TheEndIsSoft([Values(0, 1, 2, 3)] int glass)
         {
             using var menu = Open(20, glass);
             Box foot = BoxOf(menu, "List/Foot edge"), row = BoxOf(menu, "Row/0");
@@ -129,7 +129,7 @@ namespace Game.Menu.Tests
 
         /// <summary>T-273: few rows get higher until the page is full, by a third at most. A long list stays as drawn, and so does a button on a row.</summary>
         [Test]
-        public void AFewRowsFillThePage([Values(0, 1, 2)] int glass, [Values(2, 5, 20)] int rows)
+        public void AFewRowsFillThePage([Values(0, 1, 2, 3)] int glass, [Values(2, 5, 20)] int rows)
         {
             using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Few", () => new Few(rows)));
             menu.Start();
@@ -156,7 +156,7 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public void AtRestItEndsWithAWholeRowAndAnArrow([Values(0, 1, 2)] int glass)
+        public void AtRestItEndsWithAWholeRowAndAnArrow([Values(0, 1, 2, 3)] int glass)
         {
             using var menu = Open(20, glass);
             bool Seen(string id) => menu.Moved().Any(p => p.Id == id);

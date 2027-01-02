@@ -31,6 +31,8 @@ namespace Game.Quests
         private bool IsNext => Choice.Next && _next != null;
         private string First => IsNext ? _next! : _stage;
 
+        public override string? Target => IsNext + " " + Choice.Many;
+
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
@@ -50,7 +52,7 @@ namespace Game.Quests
             {
                 var many = Choices[i];
                 yield return Make.Part("Many/" + many, "tab", "middle", 110 + 220 * i, 1134, 200, 104, e =>
-                    (e.Text, e.State) = (many == 0 ? words.Text(TextIds.KeepNoLimit) : words.Text(TextIds.KeepTimes, ("count", many)), many == Choice.Many ? State.Selected : State.Normal));
+                    (e.Means, e.Text, e.State) = (many.ToString(), many == 0 ? words.Text(TextIds.KeepNoLimit) : words.Text(TextIds.KeepTimes, ("count", many)), many == Choice.Many ? State.Selected : State.Normal));
             }
             // Without a limit one stage has no sum, only a price for each time.
             var each = !IsNext && Choice.Many == 0;

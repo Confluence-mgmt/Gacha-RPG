@@ -598,7 +598,7 @@ namespace Game.Equip.Tests
 
         /// <summary>Between the columns one sees the dark ground and nothing of the stage: its red and gold foot looked out there (T-271).</summary>
         [Test]
-        public void NothingLooksOutBetweenTheColumns([Values(0, 1, 2)] int glass)
+        public void NothingLooksOutBetweenTheColumns([Values(0, 1, 2, 3)] int glass)
         {
             using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
             menu.Player.WithUnits().WithGear().WithItems();

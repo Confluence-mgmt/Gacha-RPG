@@ -541,7 +541,7 @@ namespace Game.Units.Tests
 
         /// <summary>On every glass, before, in and after the show: nothing of it crosses the plate with the values, and on a tall phone no hole is left under it (review of 55118eaa) and no empty plane in it.</summary>
         [Test]
-        public void NothingCrossesTheValues([Values("Units_enhance", "Units_break", "Units_evolve")] string page, [Values(0, 1, 2)] int glass)
+        public void NothingCrossesTheValues([Values("Units_enhance", "Units_break", "Units_evolve")] string page, [Values(0, 1, 2, 3)] int glass)
         {
             using var menu = page == "Units_evolve" ? Open(page, 110, p => p.Units.Add(FakePlayer.Unit(110, "u01", 1, 60)), glass) : Open(page, 104, null, glass);
             if (menu.Has("Fill")) menu.Tap("Fill");
@@ -572,7 +572,7 @@ namespace Game.Units.Tests
         /// Each word that a step can end with, on every glass, by its letters: from the first to the last one it stands on the glass, beside the values and under what he says (review of defc2e85: LIMIT BREAK lost its K).
         /// </summary>
         [Test]
-        public void EveryWordStaysOnTheGlass([Values(0, 1, 2)] int glass)
+        public void EveryWordStaysOnTheGlass([Values(0, 1, 2, 3)] int glass)
         {
             var words = new[] { TextIds.LevelUp, TextIds.Stronger, TextIds.Evolved, TextIds.Awakened, TextIds.Ascended, TextIds.Broken, TextIds.Changed };
             // A new step brings its word along: it has to be in here.
@@ -1295,7 +1295,7 @@ namespace Game.Units.Tests
 
         /// <summary>T-245, on every glass: what he used begins where it lay and ends at his feet, on the platform.</summary>
         [Test]
-        public void TheMaterialFliesFromItsPlace([Values(0, 1, 2)] int glass)
+        public void TheMaterialFliesFromItsPlace([Values(0, 1, 2, 3)] int glass)
         {
             using var menu = Open("Units_enhance", 104, null, glass);
             menu.Tap("Fill");

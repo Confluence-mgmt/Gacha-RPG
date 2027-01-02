@@ -341,6 +341,7 @@ namespace Game.UiKit.Tests
             public void Pose(string part, Pose pose) { }
             public void LetThrough() { }
             public void Vanish() { }
+            public void Hold(string part, IKitSurface before) { }
             public IReadOnlyList<Box> InkOf(Piece piece) => Array.Empty<Box>();
             public void ShowWords(bool on) { }
             public void Dispose() { }

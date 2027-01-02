@@ -405,6 +405,7 @@ namespace Game.SummonScreens
                 {
                     // The glass lays out once where a finger can go down, when the page is built: so on every page of the stage it is where the buttons of his page will stand. The page that goes takes no taps.
                     if (slot == New && Plays) (e.Swipe, e.HitNumbers) = (Swipe, new[] { x, Bottom - AllHigh, 260, AllHigh });
+                    e.Means = one == null ? "none" : about + " " + i; // whose move it is
                     if (one == null || !there)
                     {
                         e.Art = "clear";

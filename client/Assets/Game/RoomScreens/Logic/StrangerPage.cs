@@ -110,7 +110,7 @@ namespace Game.RoomScreens
             var mine = seat == 0 ? Units().Select(Desk.Player.Unit).FirstOrDefault(u => u != null) : null;
             if (mine != null)
                 yield return Make.Part("Unit/0", "unit-card", "top", x, 386, Wide, 339, e =>
-                    (e.Form, e.Art, e.Icon, e.Text) = ("team", Things.Figure(mine.Unit), Things.ElementOf(Desk.Config, mine.Unit), words.Text(TextIds.Level, ("level", mine.Level))));
+                    (e.Means, e.Form, e.Art, e.Icon, e.Text) = (mine.Id.ToString(), "team", Things.Figure(mine.Unit), Things.ElementOf(Desk.Config, mine.Unit), words.Text(TextIds.Level, ("level", mine.Level))));
             else
             {
                 var found = _search?.State == SearchState.Found && seat < (_search.Found?.Players ?? Most);

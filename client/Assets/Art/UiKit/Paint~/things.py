@@ -207,6 +207,9 @@ ALL = {
 for _e in ELEMENTS:
     for _n in ('gem_small', 'gem_medium', 'gem_large', 'shard'): ALL[_n + '_' + _e] = lambda e=_e, n=_n: of(e, ALL[n]())
     ALL['book_' + _e] = lambda e=_e: of(e, load('book'))
+# Painted since T-261: art-src/items/into_app.py makes these out of bought sheets, with the crown, the badges and the signs from here. What is drawn for them above is no longer written, it only served as the plan for the painter.
+PAINTED = {n for n in ALL if n.startswith(('gem_', 'shard', 'stone_', 'seed_'))} | {'hymn', 'gear_brass', 'ribbon', 'rope', 'nails', 'acorn', 'powder', 'ingots', 'core'}
 if __name__ == '__main__':
-    for name, make in ALL.items(): make().save(P + name + '.png', optimize=True)
-    print(len(ALL), 'signs')
+    mine = {n: make for n, make in ALL.items() if n not in PAINTED}
+    for name, make in mine.items(): make().save(P + name + '.png', optimize=True)
+    print(len(mine), 'signs')

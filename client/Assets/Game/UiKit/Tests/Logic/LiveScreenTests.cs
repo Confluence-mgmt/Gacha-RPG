@@ -263,6 +263,35 @@ namespace Game.UiKit.Tests
             Assert.IsTrue(turned.HasVanished);
         }
 
+        /// <summary>A finger goes along to the same page that is opened anew, once, with the time it presses already. To another page, or one that leaves, it does not go: it has pressed nothing (T-278).</summary>
+        [TestCase("same", true)]
+        [TestCase("another", false)]
+        [TestCase("leaves", false)]
+        public void AFingerGoesAlong(string what, bool counts)
+        {
+            LiveScreen Page(string name, Paper paper, List<string> heard)
+            {
+                var live = new LiveScreen(new ScreenLayout(name, new[] { E("Yes", "main-button", "middle", e => e.Text = "Yes") }), Way.Fade);
+                live.Tapped += id => heard.Add(name + "/" + id);
+                live.Build(paper, KitFiles.Plain(), Tall);
+                live.Now = 1000;
+                return live;
+            }
+            var heard = new List<string>();
+            var (a, b) = (new Paper(), new Paper());
+            var (old, next) = (Page("Buy", a, heard), Page(what == "another" ? "Sell" : "Buy", b, heard));
+            a.Hands["Yes"].Down(500, 1200);
+            old.Now += 100;
+            if (what == "leaves") next.Close();
+            old.HandTo(next);
+            next.Now += 1;
+            Assert.AreEqual(counts, b.Poses["Yes"].Scale < 1, "it is pressed there, as far down as here");
+            if (counts) Assert.AreEqual(.96f, b.Poses["Yes"].Scale, .001f);
+            Assert.AreEqual((false, counts), (a.Hands["Yes"].IsDown, b.Hands["Yes"].IsDown), "one of them has it, or a swipe would count twice");
+            foreach (var hand in new[] { a.Hands["Yes"], b.Hands["Yes"] }) hand.Up(true);
+            CollectionAssert.AreEqual(counts ? new[] { "Buy/Yes" } : Array.Empty<string>(), heard);
+        }
+
         [Test]
         public void TheFigureOfHomeTakesATapAndASwipe()
         {
@@ -491,6 +520,7 @@ namespace Game.UiKit.Tests
             /// <summary>As uGUI has it: whatever is posed or put up after it is seen again.</summary>
             public bool HasVanished { get; private set; }
             public void Vanish() => HasVanished = true;
+            public void Hold(string part, IKitSurface before) { }
             public void LetThrough()
             {
                 Hands.Clear();

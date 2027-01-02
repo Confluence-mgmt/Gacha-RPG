@@ -58,7 +58,8 @@ def parts(rgba, things):
 
 def measured(rgba, pic):
     """Every number of MOST, by another way than cut(): by how far a pixel is from the ground in colour."""
-    far = np.abs(pic - ground_of(pic)).max(-1); alpha = rgba[..., 3].astype(int); c = rgba[..., :3].astype(int); inner = cv2.erode((far > 130).astype("u1"), np.ones((7, 7), "u1")) > 0
+    far = np.abs(pic - ground_of(pic)).max(-1); alpha = rgba[..., 3].astype(int); c = rgba[..., :3].astype(int); shade = np.maximum(pic[..., 0], pic[..., 2]) < .4 * pic[..., 1]  # ground in the shadow of the thing, as in the holes of the button: pure green, only darker
+    inner = cv2.erode(((far > 130) & ~shade).astype("u1"), np.ones((7, 7), "u1")) > 0
     solid = (alpha > 60).astype("u1"); n, _, stats, _ = cv2.connectedComponentsWithStats(solid); large = [stats[i] for i in range(1, n) if stats[i, 4] > 4000]
     beside = lambda s: any(s[0] < b[0] + b[2] + 40 and b[0] < s[0] + s[2] + 40 and s[1] < b[1] + b[3] + 40 and b[1] < s[1] + s[3] + 40 for b in large)
     border = np.concatenate([alpha[0], alpha[-1], alpha[:, 0], alpha[:, -1]])

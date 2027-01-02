@@ -120,7 +120,7 @@ namespace Game.Town.Tests
         /// edge), and the page lays nobody over them: only the painted town, the dark over its roofs, houses, names and arrows. Somebody who comes one day stands whole on an island, and as high as a person one can read.
         /// </summary>
         [Test]
-        public void NobodyStandsInTheAir([Values(0, 1, 2)] int glass)
+        public void NobodyStandsInTheAir([Values(0, 1, 2, 3)] int glass)
         {
             const float Readable = 200;
             using var menu = Open(PaperMenu.Glasses[glass].Glass);

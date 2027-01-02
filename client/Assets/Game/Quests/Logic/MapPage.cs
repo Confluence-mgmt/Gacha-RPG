@@ -70,7 +70,7 @@ namespace Game.Quests
                 }
                 yield return Make.Part(Emblem + chapter, "icon-button", "list", middle.X - 95, middle.Y - 95, 190, 190, e =>
                 {
-                    (e.Form, e.Icon, e.Text, e.Swipe) = ("round", Icons[i % Icons.Length], Desk.Words.Text(TextIds.Chapter, ("chapter", chapter)), Moved);
+                    (e.Means, e.Form, e.Icon, e.Text, e.Swipe) = (chapter.ToString(), "round", Icons[i % Icons.Length], Desk.Words.Text(TextIds.Chapter, ("chapter", chapter)), Moved);
                     if (!Desk.Player.Loaded) e.State = State.Loading;
                     else if (standing == Standing.Closed) e.Tint = "off"; // a tap says why
                     else if (Stages.Flag(standing) is { } flag) (e.Flag, e.FlagTint) = (Desk.Words.Text(flag.Text), flag.Tint);

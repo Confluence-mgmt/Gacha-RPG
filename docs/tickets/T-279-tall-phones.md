@@ -4,11 +4,11 @@
 
 **Lane:** serial
 
-**Read:** This file, rulings R59, R120, `client/Assets/Game/Menu/README.md`, `PaperMenu.WithoutHigh`
+**Read:** This file, rulings R59, R120, `client/Assets/Game/Menu/README.md`, `PaperMenu.Glasses`
 
 **Borrows:** `EmptyEnd`, `LeadsTo` and the rows that get higher (T-273). Nothing is bought, downloaded or painted
 
-**Owns:** `client/Assets/Game/RoomScreens/Logic/RoomPage.cs`, `client/Assets/Game/RoomScreens/Logic/JoinPage.cs`, `client/Assets/Game/RoomScreens/Logic/StrangerPage.cs`, `client/Assets/Game/Town/Logic/TownPage.cs`, `client/Assets/Game/Units/Logic/TeamStrip.cs`, `client/Assets/Game/MenuPages/Logic/PersonalDataPage.cs`, `client/Assets/Game/Home/Logic/ItemsPage.cs`, `client/Assets/Game/Home/Logic/GiftsPopUp.cs`, `docs/pictures/T-279/`
+**Owns:** `client/Assets/Game/RoomScreens/Logic/RoomPage.cs`, `client/Assets/Game/RoomScreens/Logic/JoinPage.cs`, `client/Assets/Game/RoomScreens/Logic/StrangerPage.cs`, `client/Assets/Game/Town/Logic/TownPage.cs`, `client/Assets/Game/Units/Logic/TeamStrip.cs`, `client/Assets/Game/MenuPages/Logic/PersonalDataPage.cs`, `client/Assets/Game/Home/Logic/ItemsPage.cs`, `client/Assets/Game/Home/Logic/GiftsPopUp.cs`, `client/Assets/Game/Units/Logic/UnitPage.cs`, `client/Assets/Game/Units/Logic/GrowPage.cs`, `client/Assets/Game/Results/Logic/ResultPage.cs`, `docs/pictures/T-279/`
 
 **Stays out of:** the summon page (T-276), `Layer.cs` (T-278), rules, server. `ResultPage` and `UnitPage` only after T-274 and T-245 are on main
 
@@ -23,6 +23,7 @@
    - Personal data while the account is being deleted 30 % empty, and 40 % else
    - Result of a fight: 278 of air between the rank and Next, its limit is 240
    - Hero page, all heroes: 38 of the platform are cut by the glass, and the worn things reach 39 into the picture
+   - Hero who grows: what is used up lands 75 under the feet
    - Arena ranking: no fault, only its test counts three rows on "tall" alone
 2. The gifts say how many wait as they are, also when the box was asked before they came
 3. In the bag no word of our own: the tab is called after what one does there, and it speaks of heroes. The energy is blue like its neighbours. The tokens say when they come: only for one more copy of a hero with all limit breaks

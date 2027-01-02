@@ -24,7 +24,7 @@ jobs:
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: .git/lfs
-          key: check-lfs-${{ hashFiles('client/Assets/Art/**/*.png', 'art-src/units/*/still/pixels/pixels.png', 'art-src/units/*/poses/*.png', 'art-src/units/u02/motion/*.png') }}
+          key: check-lfs-${{ hashFiles('client/Assets/Art/**/*.png', 'art-src/units/*/still/pixels/pixels.png', 'art-src/units/*/poses/*.png', 'art-src/units/u02/motion/*.png', 'art-src/units/items/still/items_*/level-0-1/generated.png', 'art-src/units/menu/still/signs_3/level-0-1/generated.png') }}
           restore-keys: |
             check-lfs-
             lfs-
