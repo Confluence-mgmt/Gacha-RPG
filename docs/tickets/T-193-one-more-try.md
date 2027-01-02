@@ -12,7 +12,7 @@
 
 **Stays out of:** fights together and the arena: there is no continuing
 
-**Blocked by:** T-074, T-188, T-190, T-198, T-199, T-201, T-208, T-210, T-216, T-219, T-221, T-236, T-246, T-252, T-258, T-267, T-274, T-261
+**Blocked by:** T-074, T-188, T-190, T-198, T-199, T-201, T-208, T-210, T-216, T-219, T-221, T-236, T-246, T-252, T-258, T-261, T-267, T-273, T-274
 
 **Done when:**
 1. The server takes the crystals once, writes the continuing into the inputs, and its check of the fight comes to the same end → `ContinueTests.PaidOnceAndChecked`

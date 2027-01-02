@@ -11,10 +11,10 @@ namespace Game.ShopScreens.Tests
         internal static readonly (string Id, float Left, float Right, float Top, float Bottom)[] Table =
         {
             ("MoreRoom", 30, 221, 66, 168),
-            // T-249: without the shop for money the groups begin right under the head (bottom 181), and two of them grow by a quarter. Before: 487, 570 and 1114.
+            // T-249: without the shop for money the groups begin right under the head (bottom 181), and two of them grow by two fifths (a quarter until T-273: the page still ended in nothing). Before: 487, 570 and 1114.
             ("Group/sh_market", 208, 872, 205, 271),
-            ("Offer/sh_market/market_pack", 87, 993, 288, 734),
-            ("Offer/sh_tokens/tokens_break", 87, 993, 921, 1367),
+            ("Offer/sh_market/market_pack", 87, 993, 288, 787),
+            ("Offer/sh_tokens/tokens_break", 87, 993, 974, 1474),
         };
 
         [Test]

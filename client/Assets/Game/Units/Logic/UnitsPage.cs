@@ -14,6 +14,8 @@ namespace Game.Units
     /// </summary>
     public sealed class UnitsPage : MenuPage
     {
+        public override bool HasScene => true;
+
         private readonly TeamPower _power = new TeamPower();
         private readonly TeamLife _life = new TeamLife();
         private int _number;

@@ -446,7 +446,7 @@ namespace Game.Home.Tests
         [Test]
         public void ThePicturesOfHomeAreThere()
         {
-            foreach (var name in new[] { "home_console", "home_ground", BannerArt.Missions, BannerArt.Quiet })
+            foreach (var name in new[] { "home_console", "home_ground", BannerArt.Missions, BannerArt.GroundOf("hue_quests") })
                 Assert.IsTrue(File.Exists(Path.Combine(KitFiles.Assets, "Art/Banners/Resources/Looks/Plain/Pictures", name + ".png")), name);
         }
     }

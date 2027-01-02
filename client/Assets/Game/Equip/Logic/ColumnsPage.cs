@@ -17,6 +17,8 @@ namespace Game.Equip
     /// </summary>
     public sealed class ColumnsPage : MenuPage
     {
+        public override bool HasScene => true;
+
         private const int Slots = 3;
 
         /// <summary>Everything that was somewhere else when the page opened: which unit, which slot, which item. 0: nothing.</summary>

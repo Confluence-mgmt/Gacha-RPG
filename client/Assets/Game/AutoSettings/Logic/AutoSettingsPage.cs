@@ -19,6 +19,8 @@ namespace Game.AutoSettings
     /// </summary>
     public sealed class AutoSettingsPage : MenuPage
     {
+        public override bool HasScene => true;
+
         private static readonly (AutoMode Mode, string Id, string Word)[] Modes = { (AutoMode.On, "On", TextIds.On), (AutoMode.BossOnly, "Boss", TextIds.Boss), (AutoMode.Off, "Off", TextIds.Off) };
 
         /// <summary>What a tablet has more than a phone, up to the widest that is still easy to read. The panels and all that can be tapped get it.</summary>

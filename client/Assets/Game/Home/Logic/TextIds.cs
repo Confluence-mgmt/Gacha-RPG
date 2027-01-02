@@ -50,6 +50,9 @@ namespace Game.Home
         public const string Later = "home.later";
         public const string MissionsToday = "home.missions_today";
         public const string MissionsNew = "home.missions_new";
+        public const string MissionDaily = "home.mission_daily";
+        public const string MissionWeekly = "home.mission_weekly";
+        public const string MissionOnce = "home.mission_once";
         public const string MissionsNone = "home.missions_none";
         public const string MissionsNoneClaimed = "home.missions_none_claimed";
         public const string ToClaimed = "home.to_claimed";

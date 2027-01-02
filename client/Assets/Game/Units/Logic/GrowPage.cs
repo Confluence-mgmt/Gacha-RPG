@@ -17,6 +17,8 @@ namespace Game.Units
     /// </summary>
     public abstract class GrowPage : MenuPage
     {
+        public override bool HasScene => true;
+
         /// <summary>
         /// After the answer, in milliseconds, as measured in the recording: light from the places, a flash on the figure, the word beside the values.
         /// Then the figure says something, the values are at their end at once, and the bar runs one step after the other. At each step it

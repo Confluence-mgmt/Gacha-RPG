@@ -20,6 +20,8 @@ namespace Game.Home
         private readonly List<long> _pages = new List<long> { 0 };
         private GetMailReply? _mail;
 
+        public override float MostStretch => 1; // a window ends where it ends, and higher rows would only tear a gift and its reason apart
+
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
