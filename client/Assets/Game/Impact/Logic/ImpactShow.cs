@@ -762,7 +762,7 @@ namespace Game.Impact
             }
             // Nobody else cuts my own one short.
             var isWaiting = (_waits > 0 && (_waiting[0].IsMine || !_now.IsMine)) || ArtsArePressed();
-            if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs && (HasBeenSeen || IsItsTimeOver(ms)))
+            if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs && (HasBeenSeen || (IsItsTimeOver(ms) && (!_came || _ms - _cameAt >= KnownAfterMs))))
             {
                 if (_waits > 0)
                 {

@@ -103,6 +103,9 @@ namespace Game.Impact
         /// <summary>So long each needs, its light included, for its picture to be seen. In ms.</summary>
         private const float EachNeedsMs = 500;
 
+        /// <summary>Whom one has seen for so long one knows: nobody who has come goes sooner for the next one. In ms.</summary>
+        private const float KnownAfterMs = 220;
+
         /// <summary>A latecomer is seen for so long, and the fight stands for it. In ms.</summary>
         private const float LateMs = 420;
 

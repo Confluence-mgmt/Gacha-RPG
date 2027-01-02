@@ -11,7 +11,7 @@ namespace Game.Impact
     public sealed partial class ImpactShow
     {
         /// <summary>In seconds on a real clock, with a picture to spare.</summary>
-        private const float ClimaxApart = .25f, APicture = 1 / 30f;
+        private const float ClimaxApart = .3f, APicture = 1 / 30f;
 
         /// <summary>It never stands quite still: that would look as if the app hangs.</summary>
         private const float Slowest = .06f;

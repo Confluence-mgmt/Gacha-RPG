@@ -460,8 +460,10 @@ namespace Game.Impact
                 else x = BesideHerLeap;
             }
             var (atX, atY) = (right - FromTheRight - ((x - FromTheRight) * Together(layout)), Math.Min(layout.BandBottom - _higher, _low) - up);
-            if (!seat.IsBack && Lead >= 0 && !isHerLeap && (_seats[Lead].IsBack || _seats[Lead].Row != seat.Row) && IsClose(_fight.Figures[Lead]) && Math.Abs(_seats[Lead].FrontY - atY) < InHisRow)
-                atX = Math.Max(atX, Math.Min(_seats[Lead].FrontX + RoomOfTheLead, right - LeastFromTheRight - Math.Max(0, RoomBehind(figure) - UsualBehind)));
+            // She runs there with a plain attack too, on the way of her own sheet.
+            var (leadX, leadY) = Lead < 0 ? (0, 0) : isHerLeap ? (Bodies!.Of(Lead)!.Value.X, Bodies.Of(Lead)!.Value.Ground) : (_seats[Lead].FrontX, _seats[Lead].FrontY);
+            if (!seat.IsBack && Lead >= 0 && !(isHerLeap && _seats[Lead].Casts) && (_seats[Lead].IsBack || _seats[Lead].Row != seat.Row) && IsClose(_fight.Figures[Lead]) && Math.Abs(leadY - atY) < InHisRow)
+                atX = Math.Max(atX, Math.Min(leadX + RoomOfTheLead, right - LeastFromTheRight - Math.Max(0, RoomBehind(figure) - UsualBehind)));
             return (Math.Min(atX, right - RoomBehind(figure)), atY);
         }
 
