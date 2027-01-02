@@ -67,4 +67,9 @@ Pictures: `docs/pictures/T-263/`. The glass of the fight is drawn, 1080 x 1483 o
 
 Also said: the name "White Blade" beside an orange fire, few flecks below the bar, the aura a little like a sticker. These are names and effects of Impact, for all heroes.
 
-Pictures: `fight-three-steps.jpg`, `super-in-the-fight-tall.jpg`, `super-moments-and-screens.jpg`, `super-cut-light-and-dark.jpg`.
+**After the review of the cut (2 January 2027), nothing paid:**
+- The step that turns glow into light took gold on her clothes for fire. So dark cloth in a hole of the coat became a pale brown spot, the field shone through her belt beside the buckle, and pale cloth at sleeve, waist and hip had orange stains. Now it works only where she burns (`burns`, marked by hand), and never on what is darker than any glow. New measure `faded`: 1690 pixels before, 0 now, at most 60 (True Arts has 35, in slim gaps between locks), with its planted faults. `mauve` rose from 524 to 797 of 800, because the real shade on her coat is back; there is no smoke in it.
+- `KaedasWholeSwordIsOnTheGlass`: pommel, guard and point, on three screens, in every moment she stands there. Of the sword that points down, half of the painted blade is asked for.
+- R121 is closed in the tool: every further try is refused.
+
+Pictures: `super-cloth-before-and-after.jpg`, `fight-three-steps.jpg`, `super-in-the-fight-tall.jpg`, `super-moments-and-screens.jpg`, `super-cut-light-and-dark.jpg`.

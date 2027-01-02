@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Game.BattleView;
 using Game.UiKit;
 
@@ -8,7 +9,7 @@ namespace Game.BattleOverlay
     {
         /// <summary>Victory: letter after letter spins in from the lower left, and leaves the same way.</summary>
         Spin,
-        /// <summary>The last battle: it stands at once, over a band, and goes with a flash.</summary>
+        /// <summary>The last battle: it strikes as one line, over a band, and bursts into rays.</summary>
         Strike,
         /// <summary>Defeat: it sinks into its place.</summary>
         Sink,
@@ -17,13 +18,23 @@ namespace Game.BattleOverlay
     /// <summary>One of the few very large words of a fight, letter by letter.</summary>
     public sealed class BigWord
     {
-        private const float LetterSeconds = 0.32f, LetterLeaves = 0.2f, RowHigh = 160, AllSeconds = 0.6f, FlashSeconds = 0.3f;
+        private const float LetterSeconds = 0.25f, LetterLeaves = 0.2f, AllSeconds = 0.6f, FlashSeconds = 0.3f;
+
+        /// <summary>So much of the glass a word takes across (the recording: 80 to 85 %). On a tablet no more than on a wide phone: it would hide the field.</summary>
+        private const float Across = .84f, MostAcross = 1180;
+
+        /// <summary>So thick are its letters.</summary>
+        private const float Depth = 7;
+
+        private const int RayCount = 10;
 
         private readonly Group[] _letters;
         private readonly Group _band, _light;
+        private readonly Group[] _rays = Array.Empty<Group>();
+        private readonly float _large = 1;
         private readonly WordWay _way;
         private readonly string _text;
-        private readonly bool[] _asked = new bool[3], _shines = new bool[3]; // each of its lights, in their order
+        private readonly bool[] _asked = new bool[2], _shines = new bool[2]; // each of its lights, in their order
 
         internal BigWord(Sheet sheet, string id, string text, Element place, Box box, WordWay way, string bandTint, Func<string, string, float> width, Action? behind = null)
         {
@@ -32,45 +43,48 @@ namespace Game.BattleOverlay
             var role = place.Role ?? "battle";
             _band = sheet.Add(id + "/Band", box);
             _band.Picture("", new Box(0, box.Y, sheet.Glass.Width, box.Height), "line", bandTint);
+            if (way == WordWay.Strike)
+            {
+                // Painted, and not one flat red: it is deep at its edges and glows in its middle, between two lines of gold that run out at their ends. Only its plain ground is counted by the gate of light:
+                // what lies over it makes it darker.
+                var wide = sheet.Glass.Width;
+                _band.Picture("/Deep", new Box(0, box.Y, wide, box.Height), "line", "shade").Alpha = .5f;
+                _band.Picture("/Glow", new Box(-wide * .1f, box.Y + box.Height * .2f, wide * 1.2f, box.Height * .6f), "band", bandTint).Alpha = .28f;
+                foreach (var (name, y) in new[] { ("/Top", box.Y), ("/Foot", box.Bottom - 26) }) _band.Picture(name, new Box(0, y, wide, 26), "line", "shade").Alpha = .45f;
+                foreach (var (name, y) in new[] { ("/Over", box.Y - 4), ("/Under", box.Bottom - 4) }) _band.Picture(name, new Box(0, y, wide, 8), "band", "skill");
+            }
             _band.On = false;
             _light = sheet.Add(id + "/Light", box);
             _light.Picture("", new Box(0, box.Y - 30, sheet.Glass.Width, box.Height + 60), "line", "sign");
             _light.On = false;
             behind?.Invoke(); // what stands behind the letters and before the band
-            _letters = new Group[text.Length];
-            // The struck one stands in two lines, over and under the middle of its band.
-            var cut = way == WordWay.Strike ? NearestSpace(text) : -1;
-            Line(0, cut < 0 ? text.Length : cut, cut < 0 ? 0 : -RowHigh / 2);
-            if (cut < 0) return;
-            _letters[cut] = sheet.Add(id + "/" + (cut + 1), box);
-            _letters[cut].Word("", box, role, "center", " ");
-            _letters[cut].On = false;
-            Line(cut + 1, text.Length, RowHigh / 2);
-
-            void Line(int from, int to, float down)
+            if (way == WordWay.Strike)
             {
-                var all = width(text.Substring(from, to - from), role);
-                // A long word in another language stays on the glass.
-                var fits = Math.Min(1, (sheet.Glass.Width - 60) / all);
-                var x = box.MiddleX - all * fits / 2;
-                for (var i = from; i < to; i++)
+                _rays = new Group[RayCount];
+                var from = new Box(box.MiddleX - 1, box.MiddleY - 1, 2, 2);
+                for (var i = 0; i < RayCount; i++)
                 {
-                    var wide = width(text.Substring(i, 1), role) * fits;
-                    var at = new Box(x, box.Y + down, wide, box.Height);
-                    _letters[i] = sheet.Add(id + "/" + (i + 1), at);
-                    _letters[i].Word("", at, role, "center", text.Substring(i, 1));
-                    _letters[i].On = false;
-                    x += wide;
+                    var (wide, high) = i % 2 == 0 ? (150, 900) : (110, 680);
+                    _rays[i] = sheet.Add(id + "/Ray " + (i + 1), from);
+                    _rays[i].Picture("/Light", new Box(box.MiddleX - wide / 2, box.MiddleY - high, wide, high), "victory_ray", i % 2 == 0 ? "main" : "skill");
+                    _rays[i].On = false;
                 }
             }
-        }
-
-        private static int NearestSpace(string text)
-        {
-            var best = -1;
+            _letters = new Group[text.Length];
+            var all = width(text, role);
+            _large = Math.Min(MostAcross, sheet.Glass.Width * Across) / all;
+            var x = box.MiddleX - all * _large / 2;
             for (var i = 0; i < text.Length; i++)
-                if (text[i] == ' ' && (best < 0 || Math.Abs(2 * i - text.Length) < Math.Abs(2 * best - text.Length))) best = i;
-            return best;
+            {
+                var wide = width(text.Substring(i, 1), role) * _large;
+                var at = new Box(x, box.Y, wide, box.Height);
+                _letters[i] = sheet.Add(id + "/" + (i + 1), at);
+                // Its side, in bronze, and before it its face: so it has a body.
+                _letters[i].Word("/Side", at.Moved(0, Depth), role, "center", text.Substring(i, 1)).WordColor = "bronze";
+                _letters[i].Word("", at, role, "center", text.Substring(i, 1));
+                _letters[i].On = false;
+                x += wide;
+            }
         }
 
         /// <summary>How long it takes when it stands still for so long.</summary>
@@ -80,13 +94,13 @@ namespace Game.BattleOverlay
         private static float Leaves(WordWay way) => way == WordWay.Spin ? 0.65f : 0.35f;
 
         /// <summary>What lies over the whole width of the field.</summary>
-        internal Group[] Covering => new[] { _band, _light };
+        internal Group[] Covering => _rays.Prepend(_light).Prepend(_band).ToArray();
 
         /// <summary>From the top of its letters to their foot, also in the moment when they strike and are larger. Nothing else belongs there.</summary>
         internal Box Place => new Box(0, _band.Box.MiddleY - Half, _band.Marks[0].Box.Width, 2 * Half);
 
-        /// <summary>Of the struck word in its two lines: how far it goes up and down from the middle.</summary>
-        internal const float Half = RowHigh / 2 + 104;
+        /// <summary>How far the largest letters go up and down from the middle, also when they strike.</summary>
+        internal const float Half = 184;
 
         public bool IsOn => _letters.Length > 0 && Array.Exists(_letters, l => l.On);
 
@@ -113,14 +127,16 @@ namespace Game.BattleOverlay
                 {
                     case WordWay.Spin:
                         (g.X, g.Y, g.Turn) = (-420 * far + 260 * goes * goes, 330 * far - 180 * goes * goes, 300 * far - 120 * goes);
-                        g.Scale = Math.Max(.2f, 1 - .7f * far - .5f * goes);
+                        g.Scale = _large * (Math.Max(.2f, 1 - .7f * far - .5f * goes) + Lands(since - i * step - LetterSeconds) + .05f * Wave(since - AllSeconds - i * .07f));
                         break;
                     case WordWay.Strike:
-                        (g.X, g.Y) = ((g.Box.MiddleX - _band.Box.MiddleX) * .5f * far, 0);
-                        g.Scale = 1 + .5f * far;
+                        // It strikes from before the glass, trembles for a moment, and at the end it flies apart.
+                        (g.X, g.Y) = ((g.Box.MiddleX - _band.Box.MiddleX) * (.5f * far + .55f * goes * goes), 7 * (1 - Part((since - .18f) / .22f)) * (since < .18f ? 0 : (float)Math.Sin(since * 95 + i)));
+                        g.Scale = _large * (1 + .5f * far + .35f * goes);
                         break;
                     default:
                         g.Y = -90 * far;
+                        g.Scale = _large;
                         break;
                 }
                 g.Alpha = Math.Min(Part(comes * 2.5f), 1 - goes);
@@ -128,12 +144,35 @@ namespace Game.BattleOverlay
             if (_band.On != isOn) guard.Change(); // it goes across the whole glass
             if (!isOn) Array.Clear(_asked, 0, _asked.Length);
             _band.On = isOn;
-            _band.Alpha = .72f * Math.Min(Part(since / .2f), 1 - Part(leaves / leaveSeconds));
-            // Light when the struck word stands, when all of it is there, and once more when it goes. A victory has its own, without any white: VictoryLight.
-            var flash = !isOn || _way != WordWay.Strike ? 0 : Math.Max(Shine(0, since, guard), Math.Max(Shine(1, since - AllSeconds, guard), Shine(2, leaves, guard)));
+            // A victory stands on its own light alone, and not on a bar.
+            _band.Alpha = _way == WordWay.Spin ? 0 : .9f * Math.Min(Part(since / .12f), 1 - Part(leaves / (leaveSeconds * .6f)));
+            Burst(isOn ? leaves : -1, leaveSeconds, calm);
+            // Light when the struck word stands, when all of it is there, and when it goes its rays. A victory has its own, without any white: VictoryLight.
+            var flash = !isOn || _way != WordWay.Strike ? 0 : Math.Max(Shine(0, since, guard), Shine(1, since - AllSeconds, guard));
             _light.On = flash > 0;
             _light.Alpha = .7f * flash * calm;
         }
+
+        /// <summary>The struck word goes out in rays. They grow out of its middle and are gone with it: one light, and the gate has the word about it (Covers).</summary>
+        private void Burst(float since, float seconds, float calm)
+        {
+            var part = since / seconds;
+            for (var i = 0; i < _rays.Length; i++)
+            {
+                var ray = _rays[i];
+                ray.On = part > 0 && part < 1;
+                if (!ray.On) continue;
+                ray.Turn = 360f / RayCount * i + 9 + 14 * part;
+                ray.Scale = .25f + .75f * Soft(part);
+                ray.Alpha = .8f * (calm < 1 ? .5f : 1) * Math.Min(1, part * 6) * (1 - part * part);
+            }
+        }
+
+        /// <summary>A letter that has come knocks into its place.</summary>
+        private static float Lands(float since) => since <= 0 || since >= .16f ? 0 : .14f * (float)Math.Sin(since / .16f * Math.PI);
+
+        /// <summary>While the word stands, one wave goes through it from the first letter to the last.</summary>
+        private static float Wave(float since) => since <= .12f || since >= .47f ? 0 : (float)Math.Sin((since - .12f) / .35f * Math.PI);
 
         private float Shine(int light, float since, FlashGuard guard)
         {

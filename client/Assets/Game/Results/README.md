@@ -37,6 +37,12 @@ Again begins the same stage with the same team and the tick as it stands there, 
 Nobody is held: Again, OK and Back do what they always did. Measured with the robot (`TheGlowingWayGetsPastTheFirstWall`): 1-10 is won within three tries by 40 of 40 new players, with the books alone by about two of three.
 A defeat after the time limit of the battle (`timeLimitMs`) says "Time is up", also in a room (`RoomScreens/ResultPopUp`). There the last tick that the server told decides; a phone that was cut off at the end says "Defeat".
 
+## The place and who won it (T-274)
+
+Behind both pages lies the place of the stage (`WonGround`, the pictures `ground_*` from `Preview~/grounds.py`), dimmed, with a few sparks that rise. After a win stands on it who did the most damage, at least 45 % of the glass high and breathing;
+after the first tap nothing makes anybody wait. The drops take the largest size that fits (`DropsPage.Sizes`), and the edge of a rare one breathes. `FilledPagesTests` paints the pages and holds that less than 40 % of each is flat and dark
+(it was about 70 and 84 %). Waiting, between two fights and the sum of many stay on the quiet ground: there is no one place to show. Pictures and films: `docs/pictures/T-274/`. The hero ends behind one opaque plate (`Floor`) that holds the goals and the numbers: between single rows slivers of his coat and his fire showed (`HeEndsBehindOnePlate`, every painted hero).
+
 ## The chests (T-223)
 
 `ChestShow` is the whole sequence as plain numbers over time, `DropsPage` gives it the time and its words, `ChestCanvas` paints it in Unity into the part "Show" of the page, so a window lies over it. All pictures and ways are made once, and nothing
@@ -47,10 +53,12 @@ is made while it runs. Only a number or a word that is new goes through the page
 | .35 s | the chests fall .1 s apart, each .24 s, land flat, hop once |
 | .18 s after the last landing | the common ones duck and open in a wave, each with a flash as large as its card |
 | .19 s later | what is counted flies .05 s apart, .4 s each, in a bow to its counter at the foot. That lights up, stays lit until its last one is there, and counts; over it stands how much came |
-| .95 s after the last common one, when all that is collected | the rare ones (`Drops.IsRare`: a hero, crystals, equipment with the most stars): the rest goes dark, the chest trembles, glows and opens with rays. A single rare thing stands large in the middle with its name for .9 s, and then goes back and knocks into its place |
+| .95 s after the last common one, when all that is collected | the rare ones (`Drops.IsRare`: a hero, crystals, equipment with the most stars): the rest goes dark, the chest trembles, glows and opens with rays. A single rare thing stands large in the middle with its name for 1.05 s, and then goes back and knocks into its place |
 
 - No chest opens later than before (`NothingWaitsLonger`), and OK, Again and Details work all the time. One tap above the foot, or a window, and everything is there at once.
 - Every light goes through the `LightGate` of the fight (R85, `ChestLight`). `TheLightHolds` looks at the show with an eye that does not know the gate, `TheGateHoldsLightAtItsWorst` at light made up to get past it. Fewer flashes: no flash and no rays. Less shaking: nothing trembles, hops or swells.
+- What a win brings beside the drops (`Drops.Beside`: for the first win of a stage and for its goals) has no chest and stands over "Total" in two groups of its own, "First win" and "Goals". The first page counts it into "Gold earned". The robot read 2,500 there and 1,000
+  here after 1-5: the purse had got 2,500, 1,000 from the chest and 1,500 for the first win. `GoldOfAWinTests` compares both pages with the purse at the real server, for a first and a second win.
 - The goods of an event come from no list of drops. `Drops.OfEvents` finds them in what was received, for both pages and the one between two fights.
 - The closed and the rare chest are made out of our own painted one: `Preview~/chests.py`. To look at the film: `CHEST_FILM=1 dotnet test client/Dotnet/Tests --filter Name~ChestFilm`, then `Preview~/film.mjs`.
 
@@ -75,8 +83,8 @@ Seconds are those of the full tour; the recording and its frames are not in the 
 
 | Capture | Second | The same | Not the same, and why |
 |---|---|---|---|
-| `Results-one` | 253 to 255 | in the menu frame without tabs: title, stage, time, goals with a shield and their reward, the line below them in gold, gold and XP run up for 2 seconds, rank bar, Next. A tap ends the running up, the next one goes on | the gold line has no reward: our goals pay one by one. Gold, XP and rank are larger and follow the height of the glass, beside them stands who did the most damage (find 18 of `docs/tickets/round-2-look.md`). Below the rank stand notes when there are any: new rank, free stage, sold copies, mail |
-| `Results-chests`, `Results-two` | 256 to 259, 270 | stage, drops, Luck bonus, chests that land one after the other, wait and open, "Total" with what is held, Again, Auto, OK, Details | the name of the stage stands more to the left, beside it Keep going. The chests themselves are not in the preview, which knows only the parts of a page: their film is. A tap on a thing says its name: our pictures are only those of its kind yet |
+| `Results-one` | 253 to 255 | in the menu frame without tabs: title, stage, time, goals with a shield and their reward, the line below them in gold, gold and XP run up for 2 seconds, rank bar, Next. A tap ends the running up, the next one goes on | the gold line has no reward: our goals pay one by one. Gold, XP and rank are larger and follow the height of the glass, over them stands who did the most damage (T-274), the time at the left of him. Below the rank stand notes on a plate of their own when there are any: new rank, free stage, sold copies, mail |
+| `Results-chests`, `Results-two` | 256 to 259, 270 | stage, drops, Luck bonus, chests that land one after the other, wait and open, "Total" with what is held, Again, Auto, OK, Details | the name of the stage stands more to the left, beside it Keep going. The things are larger, with their names where there is room (T-274). The chests themselves are not in the preview, which knows only the parts of a page: their film is. A tap on a thing says its name: our pictures are only those of its kind yet |
 | `Results-details` | 260 to 269 | panel with four tabs, a row for each unit with face, name, number, bar, the best first, Close. The numbers run up | a star for the crown, as in the fight. No level at the face: the fight knows none |
 | `Results-lost` | none | - | the recording has no defeat |
 | `Results-between`, `Results-sum` | none | - | ours: between two fights that follow by themselves, and after the last one. No picture from Unity: their time is used up (`NoPictureIsLeftOut`) |

@@ -301,7 +301,7 @@ namespace Game.Results.Tests
             }
             Assert.Greater(seen.Count, 2, "it counts up from " + start + ": " + string.Join(", ", seen));
             Assert.AreEqual("x39", Total());
-            Assert.AreEqual("x800", at.Menu.Part("Drop/0").Text);
+            Assert.AreEqual("x800", at.Menu.Part("Drop/0/Count").Text);
             Assert.AreEqual(built + 1, at.Menu.Opened.Count);
         }
 
@@ -313,6 +313,7 @@ namespace Game.Results.Tests
             at.ToTheDrops();
             var page = (DropsPage)at.Menu.Desk.Page!;
             var said = 0;
+            var card = SpotOf(page.Now!, "Drop/2");
             while (page.Now != null)
             {
                 at.Menu.Pass(One);
@@ -320,6 +321,7 @@ namespace Game.Results.Tests
                 if (SpotOf(page.Now, "Drop/2").Alpha > 0 && !page.Now.IsInPlace(2)) Assert.AreEqual("", at.Menu.Part("Count/Drop/1").Text, "no count of another card lies over it, from its first picture to its last");
                 if (page.Now.Large < 0) continue;
                 said++;
+                Assert.Less(card.Box.Bottom, at.Menu.Place("Rare/2").Y + 40, "the name stands under it, and not on it");
                 Assert.AreEqual(PaperMenu.Words.Name("item.eq_yoke_hammer"), at.Menu.Part("Rare/2").Text);
                 Assert.AreEqual("", at.Menu.Part("Count/Drop/0").Text);
             }
@@ -410,8 +412,8 @@ namespace Game.Results.Tests
             Assert.AreEqual("12", at.Menu.Part("Event/rope_strand").Text);
             at.Menu.Tap(AfterPage.Anywhere);
             at.Menu.Pass(6000);
-            Assert.AreEqual("x12", at.Menu.Part("Drop/0").Text);
-            Assert.AreEqual("x800", at.Menu.Part("Drop/1").Text);
+            Assert.AreEqual("x12", at.Menu.Part("Drop/0/Count").Text);
+            Assert.AreEqual("x800", at.Menu.Part("Drop/1/Count").Text);
             Assert.IsTrue(at.Menu.Has("Total/rope_strand"));
             at.Menu.Tap("Drop/0");
             at.Menu.Pass(300);
@@ -427,7 +429,7 @@ namespace Game.Results.Tests
             at.Calls.Also = reply => reply.Received.Lines = reply.Received.Lines.Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "rope_strand", Count = 12 }).ToArray(); // and the 5 stand there already
             at.ToTheDrops();
             at.Menu.Pass(6000);
-            CollectionAssert.AreEqual(new[] { "x12", "x800", "x5" }, Enumerable.Range(0, 3).Select(i => at.Menu.Part("Drop/" + i).Text));
+            CollectionAssert.AreEqual(new[] { "x12", "x800", "x5" }, Enumerable.Range(0, 3).Select(i => at.Menu.Part("Drop/" + i + "/Count").Text));
         }
 
         /// <summary>After a win stands who did the most damage, wherever he stands in the team; after a defeat with books the one they are for.</summary>
@@ -644,6 +646,9 @@ namespace Game.Results.Tests
             public Func<UnitSums[], UnitSums[]>? Sums { get; set; }
             public FightResult Kept { get; private set; } = null!;
 
+            /// <summary>The pages take it for a win of this stage. Null: the one that was fought.</summary>
+            public string? As { get; set; }
+
             public void Fight()
             {
                 if (Calls.Says == BattleResult.Lost)
@@ -663,6 +668,7 @@ namespace Game.Results.Tests
                 Kept = AfterTheFight.Keeper.Of(SignIn.Player)!;
                 if (Books) Menu.Player.Units.Single(u => u.Id == Kept.Team[2]).Level = 5;
                 if (Sums != null) AfterTheFight.Keeper.Keep(Kept = new FightResult(Kept.Player, Kept.Stage, Kept.Team, Kept.End, Sums(Kept.Units), Kept.UntilMs, Kept.WithinMs));
+                if (As != null) AfterTheFight.Keeper.Keep(Kept = new FightResult(Kept.Player, As, Kept.Team, Kept.End, Kept.Units, Kept.UntilMs, Kept.WithinMs));
                 Menu.ComeBack();
             }
 
