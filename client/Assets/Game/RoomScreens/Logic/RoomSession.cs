@@ -34,6 +34,14 @@ namespace Game.RoomScreens
         /// <summary>The first is right after the line broke, and the last one again and again.</summary>
         public static readonly float[] Pauses = { 300, 1000, 2000, 4000, 8000 };
 
+        /// <summary>
+        /// While a fight runs the server speaks several times a second. Silent for so long, it stands still, whatever the line says. In a lobby silence says nothing.
+        /// </summary>
+        public static readonly float SilentMs = (float)NetTimes.OneTry.TotalMilliseconds;
+
+        /// <summary>One picture counts for no more: while a scene loads nobody looks what has come.</summary>
+        private const float MostOfOnePicture = 500;
+
         private const int KeepsPhrases = 60;
 
         private readonly GameConnection _server;
@@ -48,7 +56,7 @@ namespace Game.RoomScreens
         private bool _tries, _ended, _faultTold;
         private Exception? _fault;
         private int _tried;
-        private float _wait;
+        private float _wait, _silent;
 
         public RoomSession(GameConnection server) => _server = server;
 
@@ -174,7 +182,7 @@ namespace Game.RoomScreens
                     if (answer.Refused != null) return true;
                 }
                 if (hub == null || Line != RoomLine.Open) return false;
-                return !NotNow(await hub.Leave(new RoomRequest { RequestId = Guid.NewGuid() }));
+                return !NotNow(await Hubs.InTimeAsync(hub.Leave(new RoomRequest { RequestId = Guid.NewGuid() })));
             }
             catch (Exception e) when (IsLine(e)) { return false; }
             finally
@@ -221,6 +229,13 @@ namespace Game.RoomScreens
                 fresh |= said.Age < Said.ShownMs && said.Age + milliseconds >= Said.ShownMs;
                 said.Age += milliseconds;
             }
+            _silent = fresh || Line != RoomLine.Open || Room?.Stage != RoomStage.Fighting || Result is { } over && over.Fight == Fight?.Info.Fight ? 0 : _silent + Math.Min(milliseconds, MostOfOnePicture);
+            if (_silent >= SilentMs)
+            {
+                _silent = 0;
+                Broke();
+                return true;
+            }
             if (Line != RoomLine.Lost || _tries) return fresh;
             _wait -= milliseconds;
             if (_wait > 0) return fresh;
@@ -245,7 +260,7 @@ namespace Game.RoomScreens
         private async Task<RoomAnswer?> AskAsync(Func<IRoomHub, Task<RoomAnswer>> ask)
         {
             if (!(_hub is { } hub) || Line != RoomLine.Open) return null;
-            try { return await ask(hub); }
+            try { return await Hubs.InTimeAsync(ask(hub)); }
             catch (RpcException e) when (ServerFaults.CodeOf(e) is { } code)
             {
                 return new RoomAnswer { Refused = code }; // the line is well, only this one did not work
@@ -300,7 +315,7 @@ namespace Game.RoomScreens
             _hub = hub;
             Watch(hub, ear);
             RoomAnswer answer;
-            try { answer = await hub.Join(Way("", null)); }
+            try { answer = await Hubs.InTimeAsync(hub.Join(Way("", null))); }
             catch (Exception) when (_ended || ear != _ear) { return null; }
             if (_ended || ear != _ear) return null;
             (Sits, _sit) = (answer.Refused == null, null);

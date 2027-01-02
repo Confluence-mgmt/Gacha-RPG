@@ -24,6 +24,7 @@ namespace Game.RoomScreens.Tests
         private readonly Action<Exception> _report = RoomPlaces.Report;
         private readonly Func<MenuDesk, RoomSession, bool>? _show = RoomPlaces.ShowFight;
         private readonly Func<float, Task> _pause = Goodbye.Pause;
+        private readonly Func<TimeSpan, Task> _limit = Hubs.Pause;
         private Line? _line;
 
         public FakeRooms(FakePlayer player, GameConfig config)
@@ -46,6 +47,7 @@ namespace Game.RoomScreens.Tests
                 _pauses.Add((_time + milliseconds, pause));
                 return pause.Task;
             };
+            Hubs.Pause = time => Goodbye.Pause((float)time.TotalMilliseconds);
             Strangers = new FakeStrangers(this);
             RoomPlaces.ShowFight = null; // the room itself says how the fight goes, until a test shows it
             RoomPlaces.Copy = text => Clipboard = text;
@@ -135,6 +137,9 @@ namespace Game.RoomScreens.Tests
 
         /// <summary>The line is dead, and nobody knows it: what goes over it arrives nowhere and has no answer. A new one works.</summary>
         public void Freeze() => _line!.IsDead = true;
+
+        /// <summary>Every line is alive, and a new one too, but the server answers nothing and says nothing: a part of it stands still.</summary>
+        public bool IsMute { get; set; }
 
         /// <summary>What the player had seen, with his last "ready".</summary>
         public int Seen { get; private set; }
@@ -252,7 +257,10 @@ namespace Game.RoomScreens.Tests
             Strangers.Pass(milliseconds);
         }
 
-        internal void Tell(Action<IRoomHubReceiver> what) => _line?.Say(what);
+        internal void Tell(Action<IRoomHubReceiver> what)
+        {
+            if (!IsMute) _line?.Say(what);
+        }
 
         private RoomAnswer Do(Line line, string name, Func<string?> deed)
         {
@@ -321,7 +329,7 @@ namespace Game.RoomScreens.Tests
         public void Dispose()
         {
             RoomSession.Connect = _before;
-            Goodbye.Pause = _pause;
+            (Goodbye.Pause, Hubs.Pause) = (_pause, _limit);
             Goodbye.Forget();
             RoomFights.Forget();
             (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, _show);
@@ -378,7 +386,7 @@ namespace Game.RoomScreens.Tests
             private Task<RoomAnswer> Do<T>(string name, T request, Func<T, string?> deed) where T : IChangeRequest
             {
                 if (request.RequestId == Guid.Empty) throw new InvalidOperationException("a request without an id");
-                if (IsDead) return new TaskCompletionSource<RoomAnswer>().Task;
+                if (IsDead || _all.IsMute) return new TaskCompletionSource<RoomAnswer>().Task;
                 if (!_all.HoldRequests || name == "Back") return Now(name, request, deed);
                 var later = new TaskCompletionSource<RoomAnswer>();
                 _all._under.Add(async () =>
@@ -491,7 +499,11 @@ namespace Game.RoomScreens.Tests
 
         // ---- The fight
 
-        public void Steps(int tick, params RoomInput[] inputs) => _all.Tell(r => r.OnSteps(new RoomSteps { Tick = tick, Inputs = inputs }));
+        public void Steps(int tick, params RoomInput[] inputs)
+        {
+            _told = tick;
+            _all.Tell(r => r.OnSteps(new RoomSteps { Tick = tick, Inputs = inputs }));
+        }
 
         public void End(RoomOutcome outcome, RoomReward? reward = null)
         {
@@ -613,8 +625,17 @@ namespace Game.RoomScreens.Tests
         /// <summary>The fight takes its time to begin: the room stays in that moment.</summary>
         public bool IsSlow { get; set; }
 
+        private float _spoke;
+        private int _told;
+
         public void Pass(float milliseconds)
         {
+            // While a fight runs the server speaks all the time. Of one that is only a name it says that nothing new happened.
+            if (Stage == RoomStage.Fighting && Running == null && (_spoke += milliseconds) >= 1000)
+            {
+                _spoke = 0;
+                Steps(_told);
+            }
             if (You is { Here: false } you && (you.LostMs += (long)milliseconds) >= (Gathers ? FakeStrangers.GatherMs : HoldMs) && Stage == RoomStage.Lobby) Go(you);
             if (Stage != RoomStage.Countdown || (_left -= milliseconds) > 0) return;
             Stage = RoomStage.Starting;
@@ -632,7 +653,7 @@ namespace Game.RoomScreens.Tests
                 Changed(true);
                 return;
             }
-            (Stage, Fight, Gathers) = (RoomStage.Fighting, Guid.NewGuid(), false);
+            (Stage, Fight, Gathers, _told) = (RoomStage.Fighting, Guid.NewGuid(), false, 0);
             Running = Runs?.Invoke(Fight);
             Changed(false);
             TellFight();

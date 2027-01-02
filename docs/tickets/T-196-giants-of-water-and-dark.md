@@ -12,7 +12,7 @@
 
 **Stays out of:** pictures: they fight as plain shapes until their art is allowed
 
-**Blocked by:** T-134, T-141, T-145
+**Blocked by:** T-134, T-141, T-145, T-284
 
 **Done when:**
 1. Water and Dark at Advanced, and all three at Pro and Awoken as far as launch goes (R79), each measured with the balance tool: win rate, time, work for each tick → `GiantTests.EachIsMeasured`

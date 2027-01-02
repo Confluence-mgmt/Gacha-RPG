@@ -86,7 +86,7 @@ public sealed class PlayerTablesTests
 
         // A list of players is looked at as a list, and children go before their parents.
         PlayerTablesNow now = new([PlayerTable.Removed("fights", "a", ["players"], Show("log", "x")), PlayerTable.Removed("clears", "a", Me) with { AlsoRemovedBy = ["fight_id"] }], catalog);
-        Assert.Equal("@me = ANY(\"players\")", now.RowsOf(now.Tables[0], true));
+        Assert.Equal("\"players\" @> ARRAY[@me]", now.RowsOf(now.Tables[0], true));
         Assert.Equal(("\"player_id\" = @me", "\"player_id\" = @me OR \"fight_id\" = @me"), (now.RowsOf(now.Tables[1], false), now.RowsOf(now.Tables[1], true)));
         Assert.Equal(["clears", "fights"], now.InOrderOfRemoval().Select(table => table.Name));
         PlayerTablesNow all = new([PlayerTable.Removed("energy", "a", Me), PlayerTable.Removed("logins", "a", Me)], catalog);
