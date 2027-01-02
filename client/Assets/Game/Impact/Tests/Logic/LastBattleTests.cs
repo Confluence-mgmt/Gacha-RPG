@@ -88,7 +88,7 @@ namespace Game.Impact.Tests
             // The shortest is that of a friend in a room, alone: about half a second, 34 pictures.
             Assert.Greater(held / plays, 25, "there are cut-ins at all, in pictures of each play");
             TestContext.Out.WriteLine($"in time {inTime}");
-            if (second <= 0) Assert.Greater(inTime, 4, "and it is not dropped where there was time");
+            if (second <= 0) Assert.GreaterOrEqual(inTime, plays / 4, "and it is not dropped where there was time"); // in a room the time of the fight goes on under the cut-in, and fewer are left
             CollectionAssert.IsEmpty(faults.Distinct());
         }
     }
