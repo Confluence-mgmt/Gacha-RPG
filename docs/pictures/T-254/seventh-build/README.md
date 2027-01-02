@@ -1,0 +1,20 @@
+# The seventh build, 2 January 2027: fifteen minutes from a fresh install
+
+Build `a6c67350` (robot run 53294181442), 1080x2400. Times are of the whole play. First part; taps and double taps follow.
+
+**Nowhere stuck in 15 min 40 s.** Home after 6 min 9 s, then 1-4 to 1-9 with Auto at 1x, with the story read, a weapon enhanced and the missions claimed. All fights won. No exception in the app's log. Gold and crystals agree with the pages each time. [The walk as a list](walk.md).
+
+**The pale flash is gone.** A search through the whole film finds none; the same search found all six in the build before.
+
+## What a player stumbles over, worst first
+
+1. **From 1-3 to 1-9 it is one and the same fight, seven times.** [1-4 to 1-9, 3.7 to 4 s after "Battle"](01-1-4-to-1-9-one-and-the-same-fight.jpg): the same mage, hound and shield in the same places, the same ruin behind them. Then the same three in another order, then the Crimson Knight. 1-7 and 1-8 look the same down to the numbers. In `config/stages.json` the enemies of 1-3 to 1-9 differ only in their level, and the hard ones too; chapters 2 and 3 are made the same way. The page before the fight promises a burning street, a market, a citadel, and the fight is always in the ruin. Without the story, 1-5 and 1-7 to 1-9 have nothing that is new.
+2. **Kaeda speaks from behind a shield** in the stories of 1-4 and 1-6. Dorrin's shield hides all of her but the head, also while she speaks ([picture](02-kaeda-behind-the-shield.jpg)).
+3. Small: the card "Enhance equipment: You have what the first one costs" leads to a page with two weapons in a sky and no word about what to do ([picture](03-enhance-page-without-a-word.jpg)). "Choose what you want to enhance" would be enough.
+
+Known and already in repair, seen again: one empty picture after a cut-in at 1x (45.4, 639.57, 665.4, 720.83, 803.77, 828.03, 835.57, 916.97 and more).
+
+## Better than in the build before
+
+- The equipment page fills the tall phone: figures large and low, with the values under them.
+- The weapon list has its free places down the page, and no large sky with a foreign banner in it.
