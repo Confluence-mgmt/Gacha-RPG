@@ -12,7 +12,7 @@ Build `a6c67350` (robot run 53294181442), 1080x2400. Times are of the whole play
 2. **Kaeda speaks from behind a shield** in the stories of 1-4 and 1-6. Dorrin's shield hides all of her but the head, also while she speaks ([picture](02-kaeda-behind-the-shield.jpg)).
 3. Small: the card "Enhance equipment: You have what the first one costs" leads to a page with two weapons in a sky and no word about what to do ([picture](03-enhance-page-without-a-word.jpg)). "Choose what you want to enhance" would be enough.
 
-Known and already in repair, seen again: one empty picture after a cut-in at 1x (45.4, 639.57, 665.4, 720.83, 803.77, 828.03, 835.57, 916.97 and more).
+Known and already in repair, seen again: one empty picture after a cut-in at 1x, three times (45.4, 437.2, 476.0). After the other cut-ins that my search pointed at, all were there at once; I looked at each of them.
 
 ## Better than in the build before
 
